@@ -1,0 +1,308 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Breakaway · Race studio</title>
+<!-- %%LICENSE%% -->
+<style>
+@font-face{font-family:Barlow;src:url(data:font/ttf;base64,%%BARLOW%%)}
+@font-face{font-family:Race;src:url(data:font/ttf;base64,%%FONT%%)}
+*{box-sizing:border-box}body{margin:0;color:#242621;font:14px Arial,sans-serif;--accent:#fa5325;--border:#dedfda;--soft:#f4f4f1}button,select,input,textarea{font:inherit;color:inherit}button,select,input{background:white;border:1px solid var(--border);border-radius:8px;padding:9px 12px;cursor:pointer}button{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:600;white-space:nowrap}button:hover,select:hover{background:#f2f2ef}button:disabled{opacity:.35;cursor:default}button>svg,.icon{width:17px;height:17px;flex:none}.row,header,nav,footer{display:flex;align-items:center;gap:10px}.push{margin-left:auto}header{height:66px;border-bottom:1px solid var(--border);padding:0 24px}header b{font-size:21px;letter-spacing:-1px}#logo{display:flex;gap:3px;transform:skew(-24deg);margin:0 4px}#logo i{background:var(--accent);width:7px;height:24px}#logo i:first-child{height:14px;align-self:end}#logo i:nth-child(2){height:19px;align-self:end}.sub{color:#747671;font-size:13px}.line{height:21px;width:1px;background:var(--border);margin:0 8px}.dark,.dark:hover{background:#22241f;color:white;border-color:#22241f}.dark:hover{background:#454741}.dot{background:#60916b;border-radius:50%;width:7px;height:7px;display:inline-block;margin-right:5px}
+main{display:grid;grid-template-columns:218px minmax(0,1fr) 233px;height:calc(100dvh - 66px);min-height:635px}aside{padding:22px 18px;overflow:auto;border-right:1px solid var(--border)}aside:last-child{border:0;border-left:1px solid var(--border)}h3{font-size:15px;margin:0;letter-spacing:-.3px}.label{font:bold 10px Arial;letter-spacing:1.35px;text-transform:uppercase;color:#767973}.mini{display:block;width:100%;padding:0;border:none;text-align:left;background:none!important;margin-top:20px}.thumb{width:100%;aspect-ratio:5/3;position:relative;overflow:hidden;border-radius:6px;outline:1px solid #c5c6c1;box-shadow:0 2px 6px #0001}.selected .thumb{outline:2px solid var(--accent);outline-offset:3px}.caption{margin-top:11px;display:flex;align-items:center;gap:9px;font-size:13px}.caption span{font:12px monospace;color:#898b84}.selected .caption span{color:#e14519}.selected .caption:after{content:'';margin-left:auto;border-radius:50%;width:7px;height:7px;background:var(--accent)}.sep{border-top:1px solid var(--border);margin:22px 0 16px}.plain{background:none;border:none;padding:6px}.small{font-size:12px}.block{display:flex;width:100%;margin-top:6px;padding:8px 9px;justify-content:start;font-size:13px;font-weight:500;cursor:grab;height:43px}.block>svg:first-child{height:24px;width:31px}.block>svg:last-child{margin-left:auto;color:#999}.active{background:#fff2eb!important;box-shadow:inset 0 0 0 1px #ff916b}.group{margin:19px 0 8px}.tip{font-size:12px;color:#686b65;line-height:1.45;margin:8px 0}
+#middle{min-width:0;display:flex;flex-direction:column}#canvas{background:radial-gradient(#d2d3cd .85px,transparent 1px) 0 0/16px 16px,#f2f3ef;position:relative;flex:1;overflow:hidden;touch-action:none}nav,.zoom{background:white;box-shadow:0 2px 6px #2426240d;border:1px solid var(--border);border-radius:10px;padding:4px;position:absolute;z-index:3;gap:3px}nav{top:18px;left:50%;transform:translateX(-50%)}nav button,.zoom button{padding:8px;border:0;border-radius:6px}nav .line,.zoom .line{margin:0 3px}.zoom{bottom:16px;right:18px;font-size:12px}#art{position:absolute;top:50%;left:50%;width:800px;height:480px;transform-origin:center;box-shadow:0 10px 24px #2223,0 1px 4px #2222;outline:1px solid #25252530}.tag{position:absolute;top:-30px;width:100%;font-size:15px;color:#60645d;letter-spacing:.25px}.tag b{color:#343732}.screen{background:#090b0b;color:white;width:800px;height:480px;position:absolute;left:0;top:0;overflow:hidden;white-space:normal;text-align:left;font:normal 18px Arial;transform-origin:top left}.section{position:relative;overflow:hidden}.section:nth-child(1){height:92px}.section:nth-child(2){height:286px}.section:nth-child(3){height:102px}.editable .section{cursor:pointer}.editable .section:hover,.editable .section.focus{outline:2px solid var(--accent);outline-offset:-2px;z-index:1}.editable .section.target{outline:4px dashed var(--accent);outline-offset:-5px;background:#ffe9df}.grab{cursor:grab}.grab .screen{pointer-events:none}
+footer{padding:16px 20px 20px;border-top:1px solid var(--border);display:grid;grid-template-columns:auto minmax(130px,1fr) auto;gap:12px}footer label{display:block;margin-bottom:8px}footer select{width:100%;height:38px;min-width:0;font-size:13px}#daybar{gap:0;border:1px solid var(--border);border-radius:8px}#daybar>*{padding:7px;border:0;font-size:13px;height:36px}#daybar input{width:128px}.reveal{cursor:pointer;display:flex;align-items:center;gap:12px}.note{position:absolute;z-index:2;background:#fff2a1;width:176px;padding:5px 10px 10px;box-shadow:0 5px 12px #0002;cursor:move}.note textarea{background:none;border:0;width:100%;min-height:78px;resize:vertical;line-height:1.4}.note button{background:none}.note .row{font-size:11px;letter-spacing:1px}.note:focus-within{z-index:4}
+dialog{border:none;border-radius:15px;padding:20px;width:min(94vw,860px);max-height:94vh}dialog::backdrop{background:#161912a6}.frame{position:relative;aspect-ratio:5/3;overflow:hidden;outline:1px solid #bbb;margin:16px auto;width:100%;max-width:800px}#pop{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);border-radius:8px;padding:11px 18px;color:white;background:#222;z-index:6}#pop:empty{display:none}
+@media(max-width:1100px){main{grid-template-columns:175px minmax(0,1fr) 196px}aside{padding:18px 12px}footer{padding:12px;gap:6px}footer select{padding:5px}header .sub{display:none}}
+@media(max-width:900px){main{display:flex;flex-direction:column;height:auto}header{padding:8px;height:56px;gap:5px}header .line,header .path,header button span{display:none}aside{padding:14px!important}#middle{order:-1}#canvas{height:68vw;min-height:395px;flex:none}#ideas{display:flex;gap:16px}.mini{width:30%;margin-top:12px}.caption{font-size:11px}.caption span{display:none}#library{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.block{font-size:12px;padding:5px}.block>svg:last-child{display:none}.block>svg:first-child{width:20px}.group{grid-column:1/-1;margin:4px}footer{grid-template-columns:1fr 1fr}footer>div:nth-child(2){grid-row:2;grid-column:1/-1}.zoom{bottom:5px}nav{top:7px}.sep{margin:12px 0}}
+@media(min-width:901px) and (max-height:820px){aside{padding-top:14px;padding-bottom:10px}.block{height:34px;margin-top:4px}.group{margin:11px 0 5px}.sep{margin:14px 0 10px}.tip{margin:4px 0}.mini{margin-top:15px}#scenario{margin:7px 0!important}.caption{margin-top:9px}}
+
+.reveal{position:absolute;right:17px;top:50%;transform:translateY(-50%);color:#ffda00;background:transparent;border:none;font:21px Barlow;padding:0}
+.pair .reveal{top:auto;bottom:15px;right:32px;transform:none}
+.reveal:hover{background:#333}.reveal svg{width:82px;height:82px}
+#choose{overflow:hidden;text-overflow:ellipsis;display:block;width:100%;text-align:left;font-size:13px;height:38px}
+.picker{display:flex;align-items:center;gap:14px;padding:14px 10px;border-top:1px solid var(--border);cursor:pointer;font-weight:bold}
+.picker:hover{background:var(--soft)}.picker small{display:block;color:#656965;font-weight:400;margin-top:5px}
+.picker input{width:18px;height:18px;accent-color:#e35321}
+#options{max-height:52vh;overflow-y:auto;margin:15px 0}
+#perRace label{display:block;font-size:12px;margin:12px 0 0;font-weight:bold}
+#zone,#priority,#delay,#panel,#perRace select,#view{width:100%;font-size:13px;margin:6px 0;font-weight:400}
+#automatic button{height:auto;min-height:44px;white-space:normal;width:100%;margin-top:12px;justify-content:start;text-align:left;line-height:1.45}
+#automatic .selected{background:#ffede4;border-color:#ff5724}
+aside select{max-width:100%}
+@media (min-width:901px){main:has(#editing[hidden]) #view{display:none}}#notice{line-height:1.55}
+body:not([data-panel="color"]) .screen{background:#000}
+body:not([data-panel="color"]) .reveal{color:white}
+body[data-panel="x"] #art,body[data-panel="x"] .screen{height:600px}
+body[data-panel="x"] .thumb,body[data-panel="x"] .frame{aspect-ratio:4/3}
+body[data-panel="x"] .section:nth-child(1){height:110px;padding-top:9px}
+body[data-panel="x"] .section:nth-child(2){height:300px;padding-top:7px}
+body[data-panel="x"] .section:nth-child(3){height:190px}
+body[data-panel="x"] .reveal{top:auto;bottom:18px;transform:none;flex-direction:column-reverse;gap:6px}
+body[data-panel="x"] .reveal svg{height:112px;width:112px}
+body[data-panel="x"] .section .reveal{right:42px}
+body[data-panel="x"] .pair .reveal{right:70px;bottom:35px}
+body[data-panel="bw"] .screen{filter:grayscale(1) url(#tones2)}
+body[data-panel="og"] .screen{filter:grayscale(1) url(#tones4)}
+body[data-panel="x"] .screen{filter:grayscale(1) url(#tones16)}
+.lead,.runner{position:relative;overflow:hidden}
+.lead svg,.runner svg{display:block}
+.lead .reveal{top:auto;bottom:25px;right:36px;transform:none}
+.runner .reveal,body[data-panel="x"] .runner .reveal{top:auto;right:28px;bottom:15px;transform:none;flex-direction:row}
+.runner .reveal svg,body[data-panel="x"] .runner .reveal svg{width:82px;height:82px}
+#calendar{font-size:12px;padding:5px 8px;height:29px}
+#calendar-head,#totals,#frequency{display:flex;gap:12px;margin:18px 0}
+#calendar-head select{min-width:0;font-size:14px;flex:auto}
+#totals div{flex:1;font-size:13px;color:#53574f}
+#totals b{font-size:30px;color:#222;display:block}
+#totals div:last-child b{color:#d53c09}
+#frequency{height:10px;overflow:hidden;border-radius:4px;gap:0}
+#calendar-days{max-height:47vh;overflow:auto;margin-top:16px}
+#calendar-days button{display:grid;grid-template-columns:125px 1fr 30px;text-align:left;width:100%;height:auto;white-space:normal;line-height:1.55;border:none;border-top:1px solid #ddd;border-radius:0;padding:13px 6px;font-size:13px}
+#calendar-days span{font-weight:400}
+#calendar-days strong{text-align:right}
+@media(max-width:600px){#calendar-days button{grid-template-columns:1fr 24px}#calendar-days span{grid-row:2;grid-column:1/3}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="filters"></defs></svg>
+<header><div id="logo"><i></i><i></i><i></i></div><b>Breakaway</b><div class="line"></div><span class="path">TRMNL studio</span><div class="push sub" id="saved"></div><button id="share" title="Save an editable copy" data-icon="share"><span>Share board</span></button><button class="dark" id="preview" title="Preview display" data-icon="play">Preview</button></header>
+<main><aside><div id="automatic" hidden></div><div id="concepts"><div class="row"><h3>Concepts</h3><span class="push sub">03</span></div><div id="ideas"></div><div class="sep"></div><button class="plain small" id="restore" data-icon="reset">Reset concept</button></div></aside>
+<div id="middle"><div id="canvas"><nav id="toolbar"></nav><div id="art"></div><div id="notes"></div><div id="zoom" class="row zoom"></div></div>
+<footer><div><label class="label" for="day">Simulation date</label><div id="daybar" class="row"><button id="prev" title="Previous day" data-icon="left"></button><input id="day" type="date"><button id="next" title="Next day" data-icon="right"></button></div></div><div style="min-width:0"><label class="label" for="choose">Follow races</label><button id="choose"></button></div><div><label class="label" for="mode">Results</label><select id="mode"><option value="hidden">Spoiler-free</option><option value="timed">Timed reveal</option><option value="live">Show all</option></select></div></footer></div>
+<aside><div class="row"><h3>Race simulator</h3><button class="push" id="calendar">Calendar</button></div><label class="label" for="panel" style="display:block;margin-top:16px">Display</label><select id="panel"></select><select id="zone" aria-label="Start time zone"><option value="device">Device time</option><option value="venue">Race local time</option><option value="Europe/London">London</option><option value="Europe/Paris">Paris</option><option value="America/New_York">New York</option><option value="Asia/Tokyo">Tokyo</option><option value="Australia/Sydney">Sydney</option></select><select id="scenario" style="width:100%;margin:12px 0;font-size:13px"></select><select aria-label="Reveal delay" id="delay" hidden><option value="1">After 1 hour</option><option value="3">After 3 hours</option><option value="6">After 6 hours</option><option value="12">After 12 hours</option><option value="24">After 24 hours</option></select><label id="pinLabel" class="label" for="priority">Priority race</label><select id="priority"></select><select id="view" aria-label="Screen view"></select><select id="phase" style="width:100%;font-size:13px"><option value="0">Start of day</option><option value="1">After the finish</option><option value="2">24 hours later</option></select><div id="perRace"></div><button class="plain small" id="forget" data-icon="reset">Clear reveals</button><div class="sep"></div><p id="notice" class="tip"></p><div id="editing"><h3>Block library</h3><p class="tip">Drag a block onto the display or click to swap it in.</p><div id="library"></div></div></aside></main>
+<div id="pop"></div><dialog id="modal"></dialog>
+<script>%%QR%%</script>
+<script id="data" type="application/json">%%DATA%%</script>
+<script id="initial" type="application/json">null</script>
+<script>
+const $=s=>document.getElementById(s),data=JSON.parse($('data').textContent),days=Object.keys(data),seed=JSON.parse($('initial').textContent),original=document.documentElement.outerHTML
+const paths={share:'M12 16V3m-5 5 5-5 5 5M4 13v7h16v-7',play:'M6 4v16l13-8Z',reset:'M4 5v6h6M4 11a8 8 0 1 1 1 6',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',select:'M4 3l16 9-7 1-3 7Z',hand:'M7 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v8q0 6-7 6-4 0-9-9-1-3 2-2l2 3Z',note:'M4 3h16v12l-6 6H4ZM14 21v-6h6M8 8h8M8 12h4',undo:'M9 5l-6 6 6 6M3 11h11q7 0 7 8',redo:'M15 5l6 6-6 6m6-6H10q-7 0-7 8',minus:'M5 12h14',plus:'M5 12h14M12 5v14',fit:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',close:'M5 5l14 14M19 5 5 19',grip:'M9 5h.2M15 5h.2M9 12h.2M15 12h.2M9 19h.2M15 19h.2'}
+function icon(k){return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='grip'?3:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'}
+document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)))
+$('filters').innerHTML=[2,4,16].map(n=>{
+ const steps=Array.from({length:n},(_,i)=>i/(n-1)).join(' ')
+ return '<filter id="tones'+n+'" color-interpolation-filters="sRGB"><feComponentTransfer>'+
+  ['R','G','B'].map(c=>'<feFunc'+c+' type="discrete" tableValues="'+steps+'"/>').join('')+
+  '</feComponentTransfer></filter>'
+}).join('')
+const labels=['Roadbook','Final climb','Race desk'],base=[[0,3,6],[1,4,8],[2,5,7]],blocks=['Race masthead','Stage number','Date strip','Road profile','Final climb','Race list','Standings','Last climb','Up next']
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const sample=[['Alpe d’Huez','2026-07-24','Tour de France'],['Pyrenees','2026-07-06','Tour de France'],['Tour Femmes','2026-08-03','Tour de France Femmes'],['Both Roubaix races','2026-04-12','Paris-Roubaix'],['Rest day','2026-07-13','Tour de France'],['Cyclocross','2026-12-13','UCI World Cup Glasgow'],['CX schedule','2026-12-19','UCI World Cup Antwerpen'],['Both Sanremo races','2026-03-21','Milano-Sanremo','Milano-Sanremo Donne'],['Four CX races','2026-12-13','UCI World Cup Glasgow','CX La Montagnetta Bari'],['One day · Roubaix','2026-04-12','Paris-Roubaix']]
+const key='breakaway-v7-'+(seed?.copy||'main')
+let s=seed||{layouts:structuredClone(base),idx:0,date:sample[0][1],id:null,mode:'hidden',phase:0,phases:{},page:0,solo:false,follow:[data[sample[0][1]][0].id],seen:{},notes:[]}
+try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
+s.hours??=24
+s.panel??='color'
+s.zone??='device'
+s.pin??=null
+let scale=1,pan=[0,0],tool='select',focus=-1,past=[],future=[],timer
+function toast(m){$('pop').textContent=m;clearTimeout(timer);timer=setTimeout(()=>$('pop').textContent='',2400)}
+function save(){try{localStorage.setItem(key,JSON.stringify(s));$('saved').innerHTML='<i class="dot"></i> Saved locally'}catch{$('saved').innerText='Session only'}}
+function change(fn){past.push(structuredClone(s));if(past.length>60)past.shift();future=[];fn();render()}
+const fmt=(d,long=false)=>new Date(d+'T12:00Z').toLocaleDateString('en-GB',{weekday:long?'long':'short',month:long?'long':'short',day:'numeric',timeZone:'UTC'})
+const category=r=>r.category==='unknown'?'Unlisted':r.category==='women'?'Women':'Men'
+const stage=r=>r.rest_day?'Rest day':r.stage==='p'?'Prologue':r.stage?'Stage '+r.stage:r.discipline==='cx'?'Cyclocross':r.start===r.end?'One day':'Stage race'
+const name=r=>r.name+(r.category==='unknown'?'':' · '+category(r))
+const svg=(w,h,body)=>'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+body+'</svg>'
+%%DISPLAYS%%
+$('panel').innerHTML=Object.entries(panels).map(([id,p])=>'<option value="'+id+'">'+esc(p.label)+'</option>').join('')
+$('zone').onchange=e=>change(()=>s.zone=e.target.value)
+$('priority').onchange=e=>change(()=>{s.pin=e.target.value?+e.target.value:null;s.page=0;s.solo=false})
+$('panel').onchange=e=>change(()=>s.panel=e.target.value)
+function size(){
+ const el=$('canvas'),fit=Math.min((el.clientWidth-64)/800,(el.clientHeight-158)/height(),1.3)
+ $('art').style.transform='translate(-50%,-50%) translate('+pan[0]+'px,'+pan[1]+'px) scale('+fit*scale+')'
+ $('percent').innerText=Math.round(fit*scale*100)+'%'
+ document.querySelectorAll('.thumb,.frame').forEach(t=>{if(t.firstChild)t.firstChild.style.transform='scale('+t.clientWidth/800+')'})
+}
+const drawings=['M2 5h20M2 10h28M2 14h25','M1 3h29v14H1Zm4 5h19M5 12h12','M2 3h8v14H2Zm13 3h14m-14 5h10','M1 17l7-9 5 5 8-11 9 15Z','M3 16l8-10 5 7 6-5 7 8ZM22 3h1','M2 4h3m4 0h19M2 10h3m4 0h19M2 16h3m4 0h19','M3 3v14m8-14v14m9-14v14m8-14v14','M1 10h28m-7-7 7 7-7 7','M1 4h28M1 9h18M1 14h12']
+function apply(n){focus=Math.floor(n/3);change(()=>s.layouts[s.idx][focus]=n)}
+function btn(k,t,disabled=false){return '<button id="'+k+'" title="'+t+'" aria-label="'+t+'" '+(disabled?'disabled':'')+'>'+icon(k)+'</button>'}
+function render(){
+ document.body.dataset.panel=s.panel
+ $('panel').value=s.panel
+ $('zone').value=s.zone
+ save();updatePicker()
+ const list=followToday(),active=pageRaces(),auto=$('editing').hidden
+ $('automatic').hidden=!auto
+ $('concepts').hidden=auto
+ const title=!active.length?'Calendar':active.length>1?(pinned()?'Priority view':'Split screen'):openResult(active[0])?'Race results':'0'+(s.idx+1)+'　'+labels[s.idx]
+ if(auto){
+  $('automatic').innerHTML='<h3>On display</h3><p class="tip">'+fmt(s.date,true)+'</p>'+
+   (list.length>1?Array.from($('view').options,opt=>'<button class="'+(opt.selected?'selected':'')+'" data-key="'+opt.value+'">'+esc(opt.text)+'</button>').join(''):'')+
+   '<button id="manage">Follow races</button>'
+  $('automatic').querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{$('view').value=b.dataset.key;$('view').dispatchEvent(new Event('change'))})
+  $('manage').onclick=()=>$('choose').click()
+  $('ideas').replaceChildren()
+ }else{
+ $('ideas').innerHTML=labels.map((v,i)=>'<button class="mini '+(i===s.idx?'selected':'')+'"><div class="thumb" inert></div><div class="caption"><span>0'+(i+1)+'</span>'+v+'</div></button>').join('')
+ document.querySelectorAll('.mini').forEach((el,i)=>el.onclick=()=>{focus=-1;s.idx=i;render()})
+ document.querySelectorAll('.thumb').forEach((el,i)=>el.innerHTML=screen(i))
+ }
+ $('art').innerHTML='<div class="row tag"><b>'+title+'</b><span class="push">'+panelLabel()+'</span></div>'+screen(s.idx,true)
+ $('library').innerHTML=auto?'':blocks.map((v,i)=>(i%3?'':'<div class="label group">'+['Header','Main','Footer'][i/3]+'</div>')+'<button draggable="true" class="block '+(s.layouts[s.idx].includes(i)?'active':'')+'">'+svg(32,20,'<path stroke="currentColor" fill="none" stroke-width="1.7" d="'+drawings[i]+'"/>')+v+icon('grip')+'</button>').join('')
+ let drag
+ document.querySelectorAll('.block').forEach((el,i)=>{
+ el.onclick=()=>apply(i)
+ el.ondragstart=e=>{drag=i;e.dataTransfer.setData('text/plain',blocks[i]);$('art').querySelectorAll('.section')[Math.floor(i/3)].classList.add('target')}
+ el.ondragend=()=>{drag=undefined;document.querySelector('.target')?.classList.remove('target')}
+ })
+ $('art').ondragover=e=>{if(drag!==undefined)e.preventDefault()}
+ $('art').ondrop=e=>{e.preventDefault();if(drag!==undefined)apply(drag)}
+ $('art').onclick=e=>{if(tool!=='select')return;if(e.target.closest('.reveal'))return reveal(e.target.closest('.reveal'));let slot=e.target.closest('.section');if(slot){focus=+slot.dataset.slot;render();document.querySelectorAll('.group')[focus].scrollIntoView({block:'nearest'})}}
+ $('day').value=s.date
+ $('toolbar').innerHTML=btn('select','Select')+btn('hand','Pan display')+btn('note','Add sticky note')+'<div class="line"></div>'+btn('undo','Undo',!past.length)+btn('redo','Redo',!future.length)
+ $('canvas').classList.toggle('grab',tool==='hand')
+ $(tool).className='dark'
+ $('select').onclick=()=>{tool='select';render()}
+ $('hand').onclick=()=>{tool='hand';render()}
+ $('note').onclick=()=>{change(()=>s.notes.push({i:s.idx,x:8+s.notes.length%4*5,y:12+s.notes.length%4*6,body:''}));$('notes').lastChild.querySelector('textarea').focus()}
+ $('undo').onclick=()=>travel(past,future);$('redo').onclick=()=>travel(future,past)
+ $('notes').innerHTML=''
+ s.notes.forEach((n,j)=>{
+ if(n.i!==s.idx)return
+ let node=document.createElement('div');node.className='note';node.style.left=n.x+'%';node.style.top=n.y+'%';node.innerHTML='<div class="row">'+icon('grip')+'NOTE<button class="push plain" title="Remove note">×</button></div><textarea placeholder="Add feedback…"></textarea>'
+ node.querySelector('button').onclick=()=>change(()=>s.notes.splice(j,1))
+ let t=node.querySelector('textarea');t.value=n.body;t.oninput=()=>{n.body=t.value;save()}
+ node.onpointerdown=e=>{if(e.target.closest('button,textarea'))return;e.stopPropagation();move(e,(dx,dy)=>{n.x=Math.min(100-17600/$('canvas').clientWidth,Math.max(0,n.x+100*dx/$('canvas').clientWidth));n.y=Math.min(80,Math.max(0,n.y+100*dy/$('canvas').clientHeight));node.style.left=n.x+'%';node.style.top=n.y+'%';save()})}
+ $('notes').append(node)
+ })
+ size()
+}
+function move(e,fn){let x=e.clientX,y=e.clientY;window.onpointermove=a=>{fn(a.clientX-x,a.clientY-y);x=a.clientX;y=a.clientY};window.onpointerup=()=>window.onpointermove=null}
+$('canvas').onpointerdown=e=>{if(tool==='hand'&&!e.target.closest('button,textarea'))move(e,(x,y)=>{pan[0]+=x;pan[1]+=y;size()})}
+function travel(a,b){if(a.length){b.push(s);s=a.pop();render()}}
+function go(d,selection){
+ if(!data[d])return
+ change(()=>{
+  s.date=d;s.phase=0;s.phases={};s.page=0;s.solo=false
+  if(selection){s.follow=selection;s.pin=null}
+  s.id=followToday()[0]?.id??null
+ })
+}
+$('day').min=days[0];$('day').max=days.at(-1);$('day').onchange=e=>go(e.target.value)
+$('prev').onclick=()=>go(days[days.indexOf(s.date)-1]);$('next').onclick=()=>go(days[days.indexOf(s.date)+1])
+function calendarDialog(){
+ const wt=r=>r.discipline==='road'&&/\.(UWT|WWT)$/.test(r.classification)
+ const cup=r=>r.discipline==='cx'&&r.classification==='CDM'
+ const groups=[
+  ['WorldTour + CX World Cup',r=>wt(r)||cup(r)],
+  ['WorldTour',wt],['CX World Cup',cup],['All road',r=>r.discipline==='road'],
+  ['All cyclocross',r=>r.discipline==='cx'],['All events',()=>true],
+  ['My followed races',r=>s.follow.includes(r.id)]
+ ]
+ dialog('Race calendar',`<div id="calendar-head"><select aria-label="Calendar filter" id="series">${groups.map(([label],i)=>'<option value="'+i+'">'+label+'</option>').join('')}</select>
+ <select id="minimum" aria-label="Number of races"><option value="3">3+ races</option><option value="2">2+ races</option><option value="1">All race dates</option></select></div>
+ <div id="totals"></div><div id="frequency"></div>
+ <p class="tip">Men’s and women’s races count separately. Known rest days are excluded. Pick a date to simulate the races listed for it.</p><div id="calendar-days"></div>`)
+ function show(){
+  const matches=groups[+$('series').value][1]
+  const selected=days.map(day=>[day,data[day].filter(r=>!r.rest_day&&matches(r))]).filter(([,r])=>r.length)
+  const counts=[0,0,0]
+  for(const [,r] of selected)counts[Math.min(r.length,3)-1]++
+  const n=selected.length
+  $('totals').innerHTML=counts.map((count,i)=>'<div><b>'+count+'</b> '+['one race','two races','three or more'][i]+'</div>').join('')
+  $('frequency').innerHTML=counts.map((v,i)=>'<i style="background:'+['#383c37','#d5d9d4','#ff5724'][i]+';width:'+100*v/(n||1)+'%"></i>').join('')
+  const visible=selected.filter(([,rows])=>rows.length>=+$('minimum').value)
+  $('calendar-days').innerHTML=visible.map(([date,rows],i)=>'<button data-idx="'+i+'"><b>'+fmt(date)+' '+date.slice(0,4)+'</b><span>'+esc(rows.map(name).join('  ·  '))+'</span><strong>'+rows.length+'</strong></button>').join('')||'<p>No dates match. Try a different filter.</p>'
+  $('calendar-days').scrollTop=0
+  $('calendar-days').querySelectorAll('button').forEach(button=>button.onclick=()=>{
+   const [day,rows]=visible[button.dataset.idx]
+   go(day,rows.map(r=>r.id))
+   $('modal').close()
+  })
+ }
+ $('series').onchange=$('minimum').onchange=show
+ show()
+}
+$('calendar').onclick=calendarDialog
+$('choose').onclick=()=>{
+ const rows=data[s.date]
+ const fields=rows.map(r=>'<label class="picker"><input type="checkbox" value="'+r.id+'" '+(s.follow.includes(r.id)?'checked':'')+'><span>'+esc(name(r))+'<small>'+esc([stage(r),r.route,r.start_local&&startSlot(r).join(' ')].filter(Boolean).join(' · '))+'</small></span></label>').join('')
+ dialog('Follow races · '+fmt(s.date),'<p>Two races share the screen. Pin one to keep it on top. Preview rotates the other races below it. Each race keeps its own reveal status.</p><div id="options">'+(fields||'No races scheduled today.')+'</div><div class="row"><button id="allRaces">Select all</button><button class="push dark" id="applyRaces">Apply</button></div>')
+ $('allRaces').onclick=()=>document.querySelectorAll('#options input').forEach(t=>t.checked=true)
+ $('applyRaces').onclick=()=>{
+  const selected=[...document.querySelectorAll('#options input:checked')].map(t=>+t.value)
+  if(rows.length&&!selected.length){$('applyRaces').textContent='Select at least one';return}
+  change(()=>{
+   s.follow=s.follow.filter(id=>!rows.some(r=>r.id===id)).concat(selected)
+   s.id=followToday()[0]?.id;s.page=0;s.solo=false
+  })
+  $('modal').close()
+ }
+}
+$('view').onchange=e=>change(()=>{
+ const choice=e.target.value
+ s.solo=choice.startsWith('race')
+ if(s.solo)s.id=+choice.slice(4)
+ else s.page=+choice
+})
+$('delay').onchange=e=>change(()=>s.hours=+e.target.value)
+$('mode').onchange=e=>change(()=>{
+ s.mode=e.target.value
+ if(s.mode!=='timed'){
+  for(const id of Object.keys(s.phases))s.phases[id]=Math.min(1,s.phases[id])
+ }
+})
+$('phase').onchange=e=>change(()=>{if(race())s.phases[race().id]=+e.target.value})
+$('scenario').innerHTML='<option value="-1" disabled>Choose scenario</option>'+sample.map(([l],i)=>'<option value="'+i+'">'+l+'</option>').join('')
+$('scenario').onchange=e=>{
+ const [,d,...names]=sample[e.target.value],rows=data[d]
+ const selection=rows.filter(r=>names.includes(r.name)&&(e.target.value!=='9'||r.category==='men'))
+ go(d,selection.map(r=>r.id))
+}
+function updatePicker(){
+ const list=followToday(),active=pageRaces(),many=list.length>1,auto=active.length>1||openResult(active[0]||{})
+ $('choose').textContent=(list.length>1?list.length+' races selected':list.length?name(list[0]):'Choose races')+'  ▾'
+ $('priority').hidden=$('pinLabel').hidden=!many
+ $('priority').innerHTML='<option value="">Equal split</option>'+list.map(r=>'<option value="'+r.id+'">'+esc(name(r))+'</option>').join('')
+ $('priority').value=pinned(list)?String(s.pin):''
+ $('view').hidden=!many
+ $('view').innerHTML=Array.from({length:pageCount(list)},(_,i)=>'<option value="'+i+'">'+(list.length===2?(pinned()?'Priority view':'Split screen'):'Page '+(i+1)+' / '+pageCount(list))+'</option>').join('')+list.map(r=>'<option value="race'+r.id+'">'+esc(name(r))+'</option>').join('')
+ $('view').value=s.solo?'race'+s.id:String(s.page)
+ $('delay').hidden=s.mode!=='timed'
+ $('delay').value=s.hours
+ $('phase').options[2].hidden=s.mode!=='timed'
+ $('phase').options[2].textContent='Delay elapsed ('+s.hours+'h)'
+ $('mode').value=s.mode;$('phase').value=active.length?currentPhase(active[0]):0
+ $('perRace').innerHTML=many?list.map(r=>'<label>'+esc(name(r))+'<select data-event="'+r.id+'">'+$('phase').innerHTML+'</select></label>').join(''):''
+ $('perRace').querySelectorAll('select').forEach(el=>{
+  const id=+el.dataset.event
+  el.value=s.phases[id]??s.phase
+  el.onchange=()=>change(()=>s.phases[id]=+el.value)
+ })
+ $('phase').hidden=many
+ $('editing').hidden=!!auto||!active.length
+ $('notice').innerText=!active.length?'Choose another date or follow a race today.':
+  active.length>1?'Each race finishes independently. '+(list.length>2?'Preview changes page every 12 seconds.':'Choose one race to see its full screen.'):
+  auto?'Select Start of day to edit the roadbook.':
+  available(active[0])?'Show results unlocks this race immediately. '+(s.mode==='timed'?'Otherwise the delay applies.':'Tomorrow starts with a new course.'):
+  currentPhase(active[0])&&!available(active[0])?'No results in this snapshot. Showing the last available information.':
+  !currentPhase(active[0])&&s.mode==='hidden'&&active[0].stage&&!previousGC(active[0])?'Choose Show all under Results to preview the latest available standings.':''
+ $('scenario').value=list.length===1&&list[0].name==='Paris-Roubaix'&&list[0].category==='men'?9:sample.findIndex(([,d,...names])=>d===s.date&&list.length&&list.every(r=>names.includes(r.name))&&data[d].filter(r=>names.includes(r.name)).length===list.length)
+}
+$('forget').onclick=()=>{change(()=>s.seen={});toast('Reveals cleared')}
+$('restore').onclick=()=>change(()=>s.layouts[s.idx]=[...base[s.idx]])
+$('zoom').innerHTML=btn('minus','Zoom out')+'<b id="percent"></b>'+btn('plus','Zoom in')+'<div class="line"></div>'+btn('fit','Fit display')
+$('minus').onclick=()=>{scale=Math.max(.4,scale-.15);size()};$('plus').onclick=()=>{scale=Math.min(2.5,scale+.15);size()};$('fit').onclick=()=>{scale=1;pan=[0,0];size()}
+let rotation
+function dialog(label,html){clearTimeout(rotation);let m=$('modal');m.innerHTML='<div class="row"><h3>'+label+'</h3><button class="plain push" id="close" title="Close">'+icon('close')+'</button></div>'+html
+ $('close').onclick=()=>m.close();m.showModal();size()}
+function reveal(button){
+ const r=data[s.date].find(row=>row.id===+button.dataset.race);change(()=>s.seen[s.date+'/'+r.id]=true)
+ dialog('Phone simulation · Display updated','<h2>'+esc(name(r))+'</h2><p>'+fmt(s.date,true)+'</p><div style="white-space:pre-line;line-height:1.55">'+esc(r.result)+'</div>')
+}
+$('preview').onclick=()=>{dialog(panelLabel(),'<div class="frame">'+screen(s.idx)+'</div><p class="sub">Simulator · Click “Show results” to simulate a scan. QR images are placeholders.</p>');$('modal').querySelectorAll('.reveal').forEach(b=>b.onclick=()=>reveal(b))
+ if(followToday().length>2&&!s.solo)rotation=setTimeout(nextPage,12000)
+}
+$('share').onclick=()=>{dialog('Share board','<h2>Send an editable copy</h2><p>Includes all three layouts, notes and the offline race dataset, including results. The copy starts spoiler-free. Changes stay on each person’s device.</p><button class="dark" id="download">Download HTML</button>')
+ $('download').onclick=()=>{
+ const state=JSON.stringify({...s,copy:Date.now(),seen:{},mode:'hidden',phase:0,phases:{}}).replaceAll('<','\\u003c')
+ const source=original.replace(/(<script id="initial"[^>]*>).*?(<\/script>)/s,(_,a,b)=>a+state+b)
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!doctype html>'+source],{type:'text/html'}));a.download='Breakaway-board.html';a.click();$('modal').close();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ }}
+// In preview each interval represents a new device refresh.
+function nextPage(){
+ const count=followToday().length
+ if(count<=2||s.solo||!$('modal').open||!$('modal').querySelector('.frame'))return
+ s.page=(s.page+1)%pageCount()
+ render()
+ $('preview').click()
+}
+window.onresize=size
+Promise.all([document.fonts.load('20px Barlow'),document.fonts.load('20px Race')]).then(render,render)
+</script></html>

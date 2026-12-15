@@ -1,0 +1,25 @@
+CREATE TABLE IF NOT EXISTS agenda(day TEXT PRIMARY KEY, races TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS installs(
+  reader TEXT PRIMARY KEY, phone TEXT UNIQUE NOT NULL
+);
+CREATE TABLE IF NOT EXISTS results(
+  race TEXT NOT NULL, stage INTEGER NOT NULL CHECK(stage>0),
+  day TEXT NOT NULL, winner TEXT NOT NULL, standings TEXT NOT NULL,
+  PRIMARY KEY(race, stage)
+);
+CREATE TABLE IF NOT EXISTS progress(
+  reader TEXT NOT NULL, race TEXT NOT NULL, stage INTEGER NOT NULL,
+  PRIMARY KEY(reader, race)
+);
+CREATE INDEX IF NOT EXISTS results_day ON results(day);
+CREATE TABLE IF NOT EXISTS links(
+  digest TEXT PRIMARY KEY, reader TEXT NOT NULL, race TEXT NOT NULL,
+  stage INTEGER NOT NULL, day TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS published(
+  race TEXT, stage INTEGER, at INTEGER, PRIMARY KEY(race,stage)
+);
+CREATE TRIGGER IF NOT EXISTS publication AFTER INSERT ON results BEGIN
+  INSERT INTO published VALUES(new.race,new.stage,unixepoch()) ON CONFLICT DO NOTHING;
+END;
+INSERT OR IGNORE INTO published SELECT race,stage,unixepoch() FROM results;

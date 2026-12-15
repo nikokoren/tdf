@@ -1,0 +1,1 @@
+{"private":true,"type":"module","scripts":{"test":"node --test backend.test.js"},"devDependencies":{"wrangler":"^4.173.1"},"dependencies":{"qrcode-generator":"^2.0.4"}}

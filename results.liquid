@@ -1,0 +1,60 @@
+{% comment %}Inside the race loop. Keep the date visible for frozen standings.{% endcomment %}
+{% unless race.status == 'rest' %}
+  <div class="label">
+    {% if race.status == 'finished' %}
+      Finished
+    {% elsif race.start_utc and trmnl.user.time_zone_iana != blank %}
+      <time datetime="{{ race.start_utc | escape }}" data-race-day="{{ race.start_day | escape }}"
+        data-race-zone="{{ trmnl.user.time_zone_iana | escape }}">Local start {{ race.start_local | escape }}</time>
+      <script>
+        (() => {
+          document.querySelectorAll('time[data-race-zone]').forEach(el => {
+            try {
+              const fmt = new Intl.DateTimeFormat('en-US', {
+                timeZone: el.dataset.raceZone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit',
+                year: 'numeric', month: '2-digit', day: '2-digit', timeZoneName: 'short'
+              })
+              const p = Object.fromEntries(fmt.formatToParts(new Date(el.dateTime)).map(v => [v.type, v.value]))
+              const day = [p.year,p.month,p.day].join('-')
+              const offset = day === el.dataset.raceDay ? '' : day > el.dataset.raceDay ? ' +1d' : ' −1d'
+              el.textContent = 'Start · ' + p.timeZoneName + ' ' + p.hour + ':' + p.minute + offset
+              el.removeAttribute('data-race-zone')
+            } catch { /* Leave the original venue time visible. */ }
+          })
+        })()
+      </script>
+    {% else %}
+      Local start {{ race.start_local | default: 'TBC' | escape }}
+    {% endif %}
+  </div>
+{% endunless %}
+{% if race.view == 'results' %}
+  <div class="flex flex--row">
+    <div class="flex flex--col">
+      <strong>Podium</strong>
+      {% for row in race.tables.Podium limit: 3 %}<div>{{ row | escape }}</div>{% endfor %}
+    </div>
+    {% if race.tables.GC %}
+      <div class="flex flex--col">
+        <strong>General classification</strong>
+        {% for row in race.tables.GC limit: 3 %}<div>{{ row | escape }}</div>{% endfor %}
+      </div>
+    {% elsif race.tables['World Cup'] %}
+      <div class="flex flex--col">
+        <strong>World Cup</strong>
+        {% for row in race.tables['World Cup'] limit: 3 %}<div>{{ row | escape }}</div>{% endfor %}
+      </div>
+    {% endif %}
+  </div>
+{% elsif race.start_gc %}
+  <div class="bg--black text--white" style="padding:4px 8px;font-size:18px;font-weight:bold">
+    PRE-STAGE GC · THROUGH {{ race.start_gc.day | escape }}
+  </div>
+  {% for row in race.start_gc.rows %}<div>{{ row | escape }}</div>{% endfor %}
+{% endif %}
+{% if race.qr_url %}
+  <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:auto">
+    <div>Show results</div>
+    <img width="130" height="130" src="{{ race.qr_url | escape }}" alt="Show results">
+  </div>
+{% endif %}
