@@ -408,12 +408,20 @@ test('device markup includes the review artwork and only public route annotation
   const {forDevice}=await import('./recipe/device.js')
   const {Liquid}=await import('liquidjs')
   const {sql}=fixture()
-  const race={name:'Roubaix',category:'men',distance_km:258.3,elevation_m:[18,20,19],
+  const race={name:'Paris-Roubaix',category:'men',distance_km:258.3,elevation_m:Array(101).fill(42),
+    departure:'Compiègne',arrival:'Roubaix',header:{title:'Paris-Roubaix',facts:'258.3 km · 1 sector'},
     cobbles:[{number:19,name:'Arenberg',km:163,metres:2300}],result:'FORBIDDEN-RESULT',
     qr_url:'FORBIDDEN-QR',tables:{Podium:['FORBIDDEN-PODIUM']}}
   sql.prepare('UPDATE agenda SET races=? WHERE day=?').run(JSON.stringify([race]),day)
   const template=artwork(sql)
-  assert.ok(template.includes(readFileSync('studio/race-art.js','utf8')))
+  assert.doesNotMatch(template,/replaceChildren|document.fonts|data-races=|JSON.parse/)
+  const engine=new Liquid({strictFilters:true})
+  const card=forDevice({...race,view:'course',result:null,qr_url:null,tables:null})
+  const firstFrame=engine.parseAndRenderSync(template,{date:day,total:1,races:[card]}).split('<script>')[0]
+  assert.match(firstFrame,/<svg class="fr-profile"/)
+  assert.match(firstFrame,/Arenberg/)
+  assert.match(firstFrame,/PARIS-ROUBAIX/)
+  assert.doesNotMatch(firstFrame,/Show results|FORBIDDEN/)
   assert.match(template,/Arenberg/)
   assert.doesNotMatch(template,/FORBIDDEN-|%%[A-Z]+%%/)
   assert.equal(forDevice(race).distance_km,258.3)

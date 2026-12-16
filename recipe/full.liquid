@@ -1,169 +1,251 @@
-{% comment %}Build with recipe/build.js. The native full-screen layout supplies the available viewport and panel classes.{% endcomment %}
+{% comment %}Build with recipe/build.js. Full landscape. All race content renders in Liquid.{% endcomment %}
 <style>
 /* %%LICENSE%% */
 @font-face{font-family:Barlow;src:url(data:font/woff2;base64,%%BARLOW%%) format('woff2')}
 @font-face{font-family:Race;src:url(data:font/woff2;base64,%%DISPLAY%%) format('woff2')}
-.layout.fr {padding:0!important;position:relative;background:black;color:white;overflow:hidden}
-.fr .fr-board {position:absolute;left:0;top:0;width:800px;transform-origin:top left;white-space:normal;text-align:left;font:normal 18px Arial;letter-spacing:normal}
-.fr .fr-board svg {display:block;max-width:none;max-height:none;flex:none}
-.fr .fr-board text {font-weight:400;line-height:normal}
-.fr .fr-board :is(.lead,.runner,.fr-foot){position:relative}
-.fr .fr-board .fr-qr {position:absolute;right:18px;bottom:3px;display:flex;flex-direction:column;align-items:center;gap:2px;color:white;font:16px/17px Barlow,Arial}
-.fr .fr-board .fr-qr img {display:block;width:82px;height:82px;image-rendering:pixelated;background:white}
-.fr .fr-board .pair .fr-qr,.fr .fr-board .lead .fr-qr,.fr .fr-board .runner .fr-qr {right:38px;bottom:12px}
-.fr .fr-board .pair .fr-qr img,.fr .fr-board .lead .fr-qr img {width:106px;height:106px}
-.fr .fr-board .runner .fr-qr img {width:78px;height:78px}
-.fr .fr-board.fr-tall .fr-foot .fr-qr {bottom:18px;right:34px;font-size:19px;line-height:24px}
-.fr .fr-board.fr-tall .fr-foot img {width:124px;height:124px}
-.fr .fr-board.fr-color .fr-qr {color:#ffda00}
+.layout.fr{padding:0!important;background:#000;color:white;--accent:white;--muted:white;--card:black;--paper:white;--flag:black;--sprint:black;--start:black;--hatch:black;--ground:white;--pave:black}
+.screen--2bit .layout.fr,.screen--4bit .layout.fr{--muted:#ccc;--card:#222;--paper:#eee;--ground:#999;--pave:#999;--hatch:#666}
+[class*="screen--color-"] .layout.fr,.screen--6bit .layout.fr,.screen--8bit .layout.fr{--accent:#ffda00;--muted:#bbc4c3;--card:#1d2120;--paper:#e5eae7;--flag:#d83222;--sprint:#17884d;--start:#1b6593;--ground:#ffda00;--pave:#ffda00;--hatch:#d2a900}
+.fr .fr-board{width:100%;height:100%;container-type:size;color:#fff;text-align:left;overflow:hidden}
+.fr .fr-board *{box-sizing:border-box;min-width:0;min-height:0;font-weight:400}
+.fr .fr-page{height:100%;padding:0 2.25cqw;display:flex;flex-direction:column;font:normal 2.2cqw/1.1 Barlow,Arial,sans-serif;letter-spacing:normal;color:#fff}
+.fr .fr-row,.fr .fr-head,.fr .fr-body,.fr .fr-stats,.fr .fr-notes,.fr .fr-columns{display:flex;align-items:center;justify-content:space-between}
+.fr .fr-clip{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr .fr-grow{flex:1}
+.fr .fr-card{display:flex;flex-direction:column;flex:1}
+.fr .fr-head{height:20.4cqh;gap:1.75cqw;flex:none}
+.fr .fr-tag{display:grid;place-items:center;flex:none;background:var(--accent);color:black;height:13.8cqh;width:14.1cqw;font:normal 2.8cqw/1 Race,Arial;text-align:center;padding:0 .4cqw}
+.fr .fr-title{font:normal 4.25cqw/1.12 Race,Arial,sans-serif;letter-spacing:0;margin-top:.9cqw}
+.fr .fr-sub{color:var(--muted);font-size:2cqw}
+.fr .fr-stats{gap:1cqw;flex:none}
+.fr .fr-stats>div{width:10cqw;font-size:2.28cqw;white-space:nowrap}
+.fr small{display:block;color:var(--muted);font:normal 1.53cqw/1.2 Barlow,Arial;letter-spacing:.08cqw;margin-bottom:1.35cqw}
+.fr .fr-clock{width:17cqw;flex:none;text-align:right;font:normal 4.36cqw/1 Race,Arial;color:var(--accent)}
+.fr .fr-clock small{font-size:1.83cqw;letter-spacing:0;margin-bottom:.6cqw}
+.fr .fr-status{font-size:3.47cqw}
+.fr .fr-body{gap:1.6cqw;flex:1;align-items:stretch}
+.fr .fr-main{display:flex;flex-direction:column;flex:1}
+.fr .fr-profile{display:block;width:100%;height:57cqh;flex:none;font-family:Barlow,Arial;fill:#000}
+.fr .fr-condensed{font-family:Race,Arial}
+.fr .fr-foot{display:flex;align-items:stretch;gap:1.6cqw;flex:1;padding-top:1.6cqh;padding-bottom:1cqh}
+.fr .fr-notes{flex:1}
+.fr .fr-notes>div{flex:1}
+.fr .fr-notes small{color:var(--accent);font-size:1.46cqw;margin-bottom:1.8cqw}
+.fr .fr-notes b{font:normal 2.72cqw/1.1 Barlow,Arial}
+.fr .fr-est{margin-top:1cqw;color:var(--muted);font-size:2.06cqw}
+.fr .fr-qr{align-self:flex-end;flex:none;display:flex;flex-direction:column;align-items:center;color:var(--accent);font-size:1.92cqw;gap:.22cqw}
+.fr .fr-qr img{width:min(17cqh,15cqw);height:min(17cqh,15cqw);display:block;background:white;image-rendering:pixelated}
+.fr .fr-banner{background:var(--accent);color:black;font-size:2.03cqw;padding:.82cqw 1.25cqw}
+.fr .fr-riders,.fr .fr-col{display:flex;flex:1;flex-direction:column;justify-content:space-evenly}
+.fr .fr-columns{flex:1;align-items:stretch;gap:1.6cqw;padding-bottom:3.5cqh}
+.fr .fr-col .fr-banner{font-size:2.26cqw;padding:1.15cqw 1.4cqw}
+.fr .fr-rank{flex:1;display:flex;align-items:center;background:var(--card);border-bottom:1px solid var(--muted);padding:0 1.4cqw;font-size:2.55cqw}
+.fr .fr-solo .fr-rank{font-size:4.15cqw;padding-left:2.8cqw}
+.fr .fr-person{flex:1;padding:0 1cqw;font-size:2.18cqw}
+.fr .fr-panel{background:var(--card);display:flex;flex-direction:column;justify-content:center;flex:1;padding:1.8cqw 2.1cqw;gap:1.4cqw}
+.fr .fr-venue{font:normal 6cqw/1 Race,Arial}
+.fr .fr-accent{color:var(--accent)}
+.fr .fr-rounds{display:flex;align-items:end;gap:.7cqw;width:79%;height:1.6cqw}
+.fr .fr-rounds>i{background:var(--muted);flex:1;height:.4cqw}
+.fr .fr-rounds>i.fr-active{height:1.6cqw;background:var(--accent)}
+.fr .fr-strip{height:8.3cqh;flex:none}
+.fr .fr-small{margin-bottom:2cqh;background:var(--card)}
+.fr .fr-small.fr-lead{flex:1.5}
+.fr .fr-small .fr-head,.fr .fr-up .fr-head{background:var(--card);height:13.4cqh;padding-right:2cqw;border-bottom:1px solid var(--muted)}
+.fr .fr-small .fr-tag,.fr .fr-up .fr-tag{height:100%}
+.fr .fr-small .fr-title,.fr .fr-up .fr-title{font-size:3.55cqw;margin-top:.4cqw}
+.fr .fr-small .fr-body{padding:.75cqw 1.6cqw}
+.fr .fr-small .fr-foot,.fr .fr-small .fr-columns{padding:0}
+.fr .fr-small .fr-rank{font-size:2.2cqw}
+.fr .fr-small .fr-banner{font-size:2cqw;padding:.58cqw 1cqw}
+.fr .fr-small .fr-venue{font-size:4.3cqw}
+.fr .fr-small .fr-panel{padding:.6cqw 1cqw;gap:.6cqw}
+.fr .fr-small .fr-person{font-size:2cqw}
+.fr .fr-mini{width:100%;height:100%;flex:1}
+.fr .fr-up{display:flex;flex-direction:column;height:100%;justify-content:space-evenly}
+.fr .fr-count{font:normal 8cqw/1 Race,Arial;color:var(--accent);margin-bottom:1.7cqw}
+.fr .fr-next{border-top:1px solid var(--muted);padding:1.5cqw 0;font-size:2.55cqw}
+.fr .fr-space{padding:1cqw 0}
+.fr .fr-tag.fr-long{font-size:2cqw}
+.fr .fr-stage .fr-sub{font-family:Race,Arial;font-size:1.73cqw}
+.fr .fr-stage .fr-title{font-size:3.47cqw;white-space:normal;line-height:1.03}
+.fr .fr-stage .fr-long{font-size:2.9cqw}
+.fr .fr-small .fr-title{font-size:3.16cqw}
+.fr .fr-small .fr-sub{font-size:1.84cqw}
+.fr .fr-small .fr-route{font:normal 1.8cqw/1.1 Race,Arial;white-space:normal}
+.fr .fr-hidden{margin:auto;text-align:center;padding:1.1cqw 2cqw;background:black;color:#fff;font-size:2.46cqw}
+.fr .fr-ticks{display:flex;justify-content:space-between;font-size:1.72cqw;color:var(--muted)}
+.fr .fr-wait{background:repeating-linear-gradient(90deg,transparent 0 5px,var(--muted) 5px 6px) center/100% 4px no-repeat}
+.fr .fr-clock [data-day]{white-space:nowrap}
+.fr .fr-clock [data-shift]{font-size:3.2cqw}
 </style>
-<div class="layout layout--col fr" data-zone="{{ trmnl.user.time_zone_iana | escape }}"
- data-day="{{ date | escape }}" data-replay="{{ replay | escape }}" data-page="{{ page }}" data-pages="{{ pages }}" data-total="{{ total }}"
- data-races="{{ races | json | escape }}" {% if upcoming %}data-next="{{ upcoming | json | escape }}"{% endif %}
- {% if following %}data-later="{{ following | json | escape }}"{% endif %}>
-  <span class="label">{{ date | date: "%A %d %B" | upcase }}</span>
-  {% for race in races %}
-    <span class="title">{{ race.header.title | escape }} · {% if race.status == 'finished' %}Finished{% else %}{{ race.start_local | escape }}{% endif %}</span>
-  {% else %}
-    <span class="title">{% if upcoming %}Up next · {{ upcoming.races.first.header.title | escape }}{% else %}No upcoming races{% endif %}</span>
-  {% endfor %}
+<div class="layout layout--col fr" data-fr-zone="{{ trmnl.user.time_zone_iana | escape }}">
+<div class="fr-board"><div class="fr-page">
+{% assign day = date | date: "%Y-%m-%d" %}
+{% assign short_day = date | date: "%a %d %b" | upcase %}
+{% assign multi = false %}
+{% if total > 1 %}
+  {% assign multi = true %}
+  <div class="fr-row fr-strip"><span>{{ date | date: "%A %d %B" | upcase }}</span>
+    <span class="fr-accent">{% if replay %}REPLAY / {% endif %}{{ total }} FOLLOWED RACES TODAY{% if pages > 1 %} · {{ page }}/{{ pages }}{% endif %}</span></div>
+{% endif %}
+{% for r in races %}
+  {% assign h = r.header %}
+  {% assign km = h.facts | split: ' · ' | first %}
+  {% capture route_key %}{{ day }}/{{ r.name }}/{{ r.category }}/{{ km }}{% endcapture %}
+  {% assign sectors = nil %}{% assign pave = nil %}
+  {% case route_key %}%%FACTS%%{% endcase %}
+  {% assign badge = h.badge %}
+  {% if replay and sectors and multi == false %}{% assign badge = 'Replay' %}{% endif %}
+  <section class="fr-card{% if multi %} fr-small{% endif %}{% if r.priority %} fr-lead{% endif %}">
+    <div class="fr-head">
+      {% if badge != blank %}<div class="fr-tag{% if badge.size > 9 %} fr-long{% endif %}">{{ badge | upcase | escape }}</div>{% endif %}
+      <div class="fr-grow{% if r.stage and multi == false %} fr-stage{% endif %}">
+        {% capture meta %}{% if multi %}{{ h.context }}{% else %}{% if r.stage and h.route != blank %}{{ h.title }} / {% elsif sectors and replay %}{{ r.category }} / {% elsif h.route != blank and sectors == nil %}{{ h.route }} / {% endif %}{% if h.context != blank %}{{ h.context }} / {% endif %}{% if replay and sectors == nil %}REPLAY / {% endif %}{{ short_day }}{% endif %}{% endcapture %}
+        {% if meta != blank %}<div class="fr-clip fr-sub">{{ meta | upcase | escape }}</div>{% endif %}
+        <div class="fr-title fr-clip{% if h.route.size > 19 %} fr-long{% endif %}">{% if r.stage and h.route != blank and multi == false %}{% if r.departure and r.arrival %}{{ r.departure | upcase | escape }} → {{ r.arrival | upcase | escape }}{% else %}{{ h.route | upcase | escape }}{% endif %}{% else %}{{ h.title | upcase | escape }}{% endif %}</div>
+      </div>
+      {% if multi %}
+        {% if h.facts != blank or h.route != blank %}
+          <div class="fr-grow"><div class="fr-clip fr-sub fr-route">{{ h.route | escape }}</div><div class="fr-clip">{{ h.facts | escape }}</div></div>
+        {% endif %}
+      {% else %}
+        <div class="fr-stats">
+          {% if r.terrain and sectors == nil %}<div><small>TYPE</small>{{ r.terrain | replace: 'mountains','mountain' | replace: 'hills','hilly' | capitalize | escape }}</div>{% endif %}
+          {% if km contains ' km' %}<div><small>DISTANCE</small>{{ km | escape }}</div>{% endif %}
+          {% if sectors %}<div><small>SECTORS</small>{{ sectors }}</div><div><small>COBBLES</small>{{ pave }} km</div>
+          {% elsif r.ascent_m %}<div><small>D+</small>{% if route_key == '2026-07-24/Tour de France/men/127.9 km' %}3 900{% else %}{{ r.ascent_m | round }}{% endif %} m</div>{% endif %}
+        </div>
+      {% endif %}
+      <div class="fr-clock">
+      {% if r.status == 'finished' %}<span class="fr-status">FINISHED</span>
+      {% elsif r.status == 'cancelled' %}<span class="fr-status">CANCELLED</span>
+      {% elsif r.status == 'awaiting' %}<span class="fr-status">Awaiting results</span>
+      {% elsif r.rest_day %}
+      {% elsif r.start_local %}<small>{% if r.status == 'start_passed' %}SCHEDULED{% else %}VENUE START{% endif %}</small><span data-fr-time="{{ r.start_utc | escape }}" data-day="{{ r.start_day | escape }}">{{ r.start_local | escape }}</span>
+      {% else %}<span class="fr-status">Time unknown</span>{% endif %}
+      </div>
+    </div>
+    <div class="fr-body">
+    {% if r.view == 'results' and r.tables.Podium %}
+      <div class="fr-main">
+        <div class="fr-columns{% unless r.tables.GC or r.tables['World Cup'] %} fr-solo{% endunless %}">
+          {% assign sections = 'Podium|GC|World Cup' | split: '|' %}
+          {% for section in sections %}
+            {% assign standings = r.tables[section] %}
+            {% if standings.size > 0 %}
+              <div class="fr-col">
+                <div class="fr-banner">{% if section == 'Podium' %}{% if r.stage %}STAGE PODIUM{% else %}FINAL PODIUM{% endif %}{% elsif section == 'GC' %}GENERAL CLASSIFICATION{% else %}WORLD CUP STANDINGS{% endif %}</div>
+                {% for line in standings limit: 3 %}<div class="fr-rank"><span class="fr-clip">{{ line | escape }}</span></div>{% endfor %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+        {% unless multi %}
+          {% assign leaders = 'Points|Mountains|Youth' | split: '|' %}
+          {% if r.tables.Points or r.tables.Mountains or r.tables.Youth %}
+          <div class="fr-columns">{% for key in leaders %}{% if r.tables[key] %}
+            <div class="fr-panel"><span class="fr-accent">{{ key | upcase }}</span><span class="fr-clip">{{ r.tables[key].first | escape }}</span></div>
+          {% endif %}{% endfor %}</div>
+          {% endif %}
+        {% endunless %}
+      </div>
+    {% else %}
+      <div class="fr-main">
+      {% if multi and r.status == 'finished' %}
+        {% comment %}Reserve the full height of the card for the protected result and QR.{% endcomment %}
+      {% elsif r.discipline == 'cx' %}
+        <div class="fr-panel">
+          <div class="fr-accent">{% if r.cup_round %}WORLD CUP · {{ r.cup_round }} / {{ r.cup_total }}{% else %}{{ r.classification | escape }}{% endif %}</div>
+          <div class="fr-venue fr-clip">{{ r.venue | split: ',' | last | strip | upcase | escape }}</div>
+          {% if r.cup_total %}<div class="fr-rounds">{% for n in (1..r.cup_total) %}<i{% if n == r.cup_round %} class="fr-active"{% endif %}></i>{% endfor %}</div>{% endif %}
+        </div>
+      {% elsif r.course %}
+        {% assign profile_key = route_key %}
+        {% if multi %}{% assign profile_key = 'compact' %}{% endif %}
+        {% case profile_key %}
+        %%PROFILES%%
+        {% else %}
+          {% unless multi %}<div class="fr-row fr-space"><span>START</span><span>HIGH POINT · {{ r.course.peak }} M</span><span>FINISH</span></div>{% endunless %}
+          {% unless multi and r.start_gc %}
+          <svg class="fr-mini" viewBox="0 0 1000 112" preserveAspectRatio="none">
+            <polygon points="0,90 {{ r.course.track | escape }} 1000,90" fill="var(--accent)"/>
+            {% for p in r.course.summits %}<path d="M{{ p.x }} 0V{{ p.y }}" stroke="white" stroke-width="2" stroke-dasharray="4 3"/>{% endfor %}
+            {% for c in r.course.sectors %}<rect x="{{ c.x }}" y="94" width="{{ c.width }}" height="16" fill="white"/>{% endfor %}
+          </svg>
+          {% if multi %}<div class="fr-ticks"><span>0 km</span><span>HIGH POINT · {{ r.course.peak }} M</span><span>{{ km | escape }}</span></div>{% endif %}
+          {% endunless %}
+          {% unless multi %}<div class="fr-row fr-space">{% for label in r.course.legend %}<span class="fr-clip">{{ label | escape }}</span>{% endfor %}</div>{% endunless %}
+        {% endcase %}
+      {% elsif r.rest_day %}
+        {% unless r.start_gc %}<div class="fr-panel fr-venue">Rest day</div>{% endunless %}
+      {% elsif r.status != 'finished' %}<div class="fr-panel">Route profile unavailable</div>
+      {% endif %}
+      {% assign cobble_footer = false %}
+      {% if sectors and multi == false %}{% assign cobble_footer = true %}{% endif %}
+      {% if r.start_gc or r.qr_url or cobble_footer or r.status == 'finished' %}
+        <div class="fr-foot">
+          <div class="fr-riders{% if multi and r.status == 'finished' and r.start_gc == nil %} fr-wait{% endif %}">
+          {% if r.start_gc %}
+            <div class="fr-banner fr-row"><span>{% unless r.rest_day %}PRE-STAGE / {% endunless %}GC THROUGH {% if r.start_gc.stage == 'p' %}PROLOGUE{% else %}STAGE {{ r.start_gc.stage | escape }}{% endif %} / {{ r.start_gc.day | date: "%a %d %b" | upcase }}</span>
+            {% if r.qr_url and r.qr_day != date %}<span>Stage {{ r.qr_stage | escape }} results</span>{% endif %}</div>
+            <div class="fr-row fr-grow">
+              {% for row in r.start_gc.rows limit: 3 %}<span class="fr-person">{{ row | escape }}</span>{% else %}<span class="fr-person">Standings {% if r.start_gc.hidden %}hidden{% else %}unavailable{% endif %}</span>{% endfor %}
+            </div>
+          {% elsif sectors and multi == false %}
+            <div class="fr-notes">{% case route_key %}%%NOTES%%{% endcase %}</div>
+          {% elsif r.status == 'finished' %}<span class="fr-hidden">Results hidden</span>{% endif %}
+          {% if r.reveal_at %}<span class="fr-accent" data-fr-reveal="{{ r.reveal_at }}">Timed reveal</span>{% endif %}
+          </div>
+          {% if r.qr_url %}<div class="fr-qr"><img src="{{ r.qr_url | escape }}" alt="Show results"><span>Show results</span></div>{% endif %}
+        </div>
+      {% endif %}
+      </div>
+    {% endif %}
+    </div>
+    {% if r.next_race %}<div class="fr-row fr-next"><span class="fr-clip">NEXT · {{ r.next_race.name | upcase | escape }}{% if r.next_category %} · {{ r.next_category | upcase | escape }}{% endif %}</span><span>{{ r.next_race.day | date: "%a %d %b" | upcase }}</span></div>{% endif %}
+  </section>
+{% else %}
+  <div class="fr-up">
+    <div class="fr-sub">{{ date | date: "%A %d %B" | upcase }}</div>
+    {% if upcoming %}
+      <div><div class="fr-count">{% if upcoming.days == 1 %}TOMORROW{% else %}IN {{ upcoming.days }} DAYS{% endif %}</div>{{ upcoming.day | date: "%A %d %B" | upcase }}</div>
+      {% for event in upcoming.races %}
+      <div class="fr-head">
+        {% if event.header.badge != blank %}<span class="fr-tag{% if event.header.badge.size > 9 %} fr-long{% endif %}">{{ event.header.badge | upcase | escape }}</span>{% endif %}
+        <div class="fr-grow"><div class="fr-sub fr-clip">{{ event.header.context | upcase | escape }}</div><div class="fr-title fr-clip">{{ event.header.title | upcase | escape }}</div></div>
+        <div class="fr-clock">{% if event.start_local %}<small>VENUE START</small><span data-fr-time="{{ event.start_utc | escape }}" data-day="{{ event.day }}">{{ event.start_local | escape }}</span>{% else %}<span class="fr-status">Time unknown</span>{% endif %}</div>
+      </div>
+      {% endfor %}
+      {% if following %}<div class="fr-row fr-next"><span>THEN / {{ following.header.title | upcase | escape }}</span><span class="fr-accent">{{ following.day | date: "%a %d %b" | upcase }}</span></div>{% endif %}
+    {% else %}<div class="fr-title">No upcoming races</div><div>Check your selection or the season calendar.</div>{% endif %}
+  </div>
+{% endfor %}
+</div></div>
 </div>
-{% raw %}
 <script>
 (() => {
- const layout=document.currentScript.previousElementSibling
- const feed=layout.dataset
- const panel=layout.closest('.screen')
- const classes=panel?.className||''
- const color=/screen--(color-|[68]bit)/.test(classes)
- const depth=/screen--4bit/.test(classes)?'x':/screen--2bit/.test(classes)?'og':'bw'
- const s={date:feed.day,zone:feed.zone||'venue',page:(+feed.page||1)-1,panel:color?'color':depth}
- try {new Intl.DateTimeFormat('en',{timeZone:s.zone})}catch{s.zone='venue'}
- const races=JSON.parse(feed.races||'[]')
- const next=feed.next?JSON.parse(feed.next):null
- const later=feed.later?JSON.parse(feed.later):null
- const routes=%%ROUTES%%
- %%ART%%
-
- // The Worker alone decides which rows and which reveal URLs can be shown.
- const groups=tables=>tables
- const followToday=()=>races
- const pageCount=()=>+feed.pages
- const upcoming=()=>next
- const nextCrossRace=r=>r.next_race
- const startInstant=r=>Date.parse(r.start_utc)
- const available=r=>r.status==='finished'
- const openResult=r=>r.view==='results'&&r.tables?.Podium?.length
- const protectedDay=r=>r.qr_url&&r.qr_day
- const previousGC=r=>r.start_gc&&{
-   ...r.start_gc,rest:r.rest_day,rows:r.start_gc.rows||[],
-   tables:Object.fromEntries((r.start_gc.leaders||[]).map(l=>[l.label,[l.row]])),
-   through:r.start_gc.stage==='p'?'Prologue':'Stage '+r.start_gc.stage
- }
- function revealNote(r,day){
-   if(!day)return ''
-   if(r.reveal_at){
-     const time=new Date(Math.ceil(r.reveal_at/3600)*3600000)
-     if(s.zone==='venue')return 'Timed reveal'
-     return 'Auto-reveal ~'+time.toLocaleString('en-GB',{timeZone:s.zone,weekday:'short',hour:'2-digit',minute:'2-digit'})
-   }
-   if(day!==s.date)return r.qr_stage==='p'?'Prologue results':'Stage '+r.qr_stage+' results'
-   return ''
- }
- function scan(r,day){
-   if(!day||!r.qr_url)return ''
-   return '<div class="fr-qr"><img src="'+esc(r.qr_url)+'" alt="Show results"><span>Show results</span></div>'
- }
- function statusSlot(r){
-   if(r.rest_day)return null
-   if(available(r))return ['','FINISHED']
-   if(r.status==='cancelled')return ['','CANCELLED']
-   if(r.status==='awaiting')return ['','Awaiting results']
-   const [label,time]=startSlot(r)
-   return [r.status==='start_passed'?label.replace(/start/i,'Scheduled'):label,time]
- }
- function heading(r){
-   const h=r.header||{title:r.name.replace(/^UCI World Cup /i,''),badge:r.showCategory?category(r):'',context:''}
-   if(!feed.replay||races.length>1)return h
-   // The route endpoints are already on the cobble profile.
-   if(r.cobbles)return {...h,badge:'Replay',context:category(r),route:openResult(r)?h.route:''}
-   return {...h,context:[h.context,'Replay'].filter(Boolean).join(' / ')}
- }
- function dayStrip(){
-   const page=+feed.pages>1&&!races[0]?.priority?'   /   PAGE '+feed.page+' OF '+feed.pages:''
-   return type(18,26,fmt(s.date,true).toUpperCase(),18,white,360)+
-    type(782,26,(feed.replay?'REPLAY   /   ':'')+feed.total+' FOLLOWED RACES TODAY'+page,17,yellow,395,'end')
- }
- function schedule(r){
-   return svg(800,286,rect(18,6,764,274,'#1b1e1d')+type(400,165,'Rest day',46,white,660,'middle','Race'))
- }
- function card(r){
-   // The original Worker sent the distance only inside the header.
-   if(!r.distance_km&&r.header.facts?.match(/^[0-9.]+ km/))r.distance_km=parseFloat(r.header.facts)
-   const [low,climbs,sectors,points]=routes[[s.date,r.name,r.category,r.distance_km].join('/')]||[]
-   if(sectors)r.cobbles=sectors.map(([number,name,km,metres,window_local,window_utc])=>({number,name,km,metres,window_local,window_utc}))
-   if(r.course&&low!=null){
-     r.climbs=climbs
-     r.elevation_m=points||r.course.track.split(' ').map(pt=>Math.round(low+(88-Number(pt.split(',')[1]))*(r.course.peak-low)/76))
-   }
-   if(r.stage&&r.departure&&r.arrival)r.header.route=r.departure+' → '+r.arrival
-   if(r.next_race)r.next_race.showCategory=r.next_category
-   if(openResult(r))r.result=r.tables
- }
- races.forEach(card)
- function calendar(){
-   let b=type(20,41,fmt(s.date,true).toUpperCase(),18,grey,640)
-   if(!next)return svg(800,height(),b+type(20,height()/2,'No upcoming races',42,white,760))
-   const step=tall()?126:92
-   b+=type(18,110,next.days===1?'TOMORROW':'IN '+next.days+' DAYS',64,yellow,760,'start','Race')
-   b+=type(20,155,fmt(next.day,true).toUpperCase(),23,white,752)
-   next.races.forEach((r,i)=>{
-     b+='<g transform="translate(0 '+(184+step*i)+')">'+raceBar(r)+'</g>'
-   })
-   if(later)b+=rect(18,height()-76,764,1,grey)+type(18,height()-35,'THEN   /   '+later.header.title.toUpperCase(),22,white,534)+type(782,height()-35,fmt(later.day).toUpperCase(),19,yellow,216,'end')
-   return svg(800,height(),b)
- }
- function compose(){
-   const [r,other]=races
-   if(!r)return calendar()
-   if(other){
-     if(r.priority)return priorityScreen(r,other).replace('class="screen"','class="fr-stack"')
-     return svg(800,40,dayStrip())+races.map(compact).join('')
-   }
-   if(openResult(r))return resultsScreen(r)
-   const prior=previousGC(r)
-   if(r.rest_day&&prior?.rows.length)return restSummary(r,prior,0)
-   const head=mast(r,0)
-   const profile=course(r)
-   return '<div style="padding-block:'+(tall()?9:0)+'px">'+head+'</div>'+
-     '<div style="padding-block:'+(tall()?7:0)+'px">'+profile+'</div>'+
-     '<div class="fr-foot">'+footer(r,6,3)+'</div>'
- }
- const board=document.createElement('div')
- let last=''
- function draw(){
-   const w=layout.clientWidth,h=layout.clientHeight
-   if(!w||!h)return
-   const size=w+'x'+h
-   if(last===size)return
-   last=size
-   const upright=w/h<1.5
-   s.panel=color?'color':depth
-   s.tall=upright
-   board.className='fr-board'+(tall()?' fr-tall':'')+(color?' fr-color':'')
-   board.style.transform='scale('+w/800+','+h/height()+')'
-   board.innerHTML=panelColors(compose())
-   layout.replaceChildren(board)
- }
- const ready=Promise.all(['Barlow','Race'].map(face=>document.fonts.load('24px '+face)))
- ready.catch(()=>{}).then(()=>{
-   draw()
-   const observer=new ResizeObserver(()=>{
-     if(!layout.isConnected)observer.disconnect()
-     else draw()
-   })
-   observer.observe(layout)
- })
+  // Optional time-zone conversion. The full design is already visible.
+  const box=document.currentScript.previousElementSibling
+  const timeZone=box.dataset.frZone
+  if(!timeZone)return
+  try{
+    const fmt=new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',timeZoneName:'short'})
+    for(const node of box.querySelectorAll('[data-fr-time]')){
+      const instant=new Date(node.dataset.frTime)
+      if(!Number.isFinite(+instant))continue
+      const parts=Object.fromEntries(fmt.formatToParts(instant).map(p=>[p.type,p.value]))
+      const day=instant.toLocaleDateString('sv-SE',{timeZone})
+      const offset=!node.dataset.day||day===node.dataset.day?'':day>node.dataset.day?' +1d':' −1d'
+      if(offset)node.dataset.shift=offset
+      node.textContent=parts.hour+':'+parts.minute+offset
+      const label=node.previousElementSibling
+      if(label&&label.tagName==='SMALL')label.textContent=(label.textContent==='SCHEDULED'?'SCHEDULED':'START')+' · '+parts.timeZoneName
+    }
+    for(const node of box.querySelectorAll('[data-fr-reveal]')){
+      const reveal=new Date(Math.ceil(Number(node.dataset.frReveal)/3600)*3600000)
+      node.textContent='Auto-reveal ~'+reveal.toLocaleString('en-GB',{timeZone,weekday:'short',hour:'2-digit',minute:'2-digit'})
+    }
+  }catch{ /* Unknown zone. Keep venue times. */ }
 })()
 </script>
-{% endraw %}

@@ -30,6 +30,8 @@ Open the existing private plugin’s markup editor. Replace the **Full** tab wit
 
 Developers can run `node recipe/build.js` from the project root to write `.race-cache/device/full.liquid` without deploying anything. The source template needs the shared review artwork, course annotations and bundled Barlow fonts that the build inserts. Use the generated file in TRMNL. Rebuild when changing the course snapshot.
 
+Liquid draws the first frame, including the course profile, with scripting disabled. The small script only converts clocks to the device time zone. If it cannot run, **Venue start** and the estimated sector times use the race venue’s time zone. The replay profiles for Roubaix and Tour stages 19 and 20 include detailed route annotations. Other road profiles use the geometry provided by the feed.
+
 ## Repair an existing plugin
 
 If the private plugin already exists, replace the contents of its **Custom Fields** editor with the entire list in `Flamme-Rouge-device/custom-fields.yml`. It should start with `- keyname: reader_key`. Save, then verify the private reader key and preferences. The full `settings.yml` file belongs in the import ZIP only.

@@ -1,6 +1,8 @@
 """Render local recipe/render.js fixtures against a local copy of TRMNL's framework."""
 from pathlib import Path
 import shutil
+from io import BytesIO
+from PIL import Image
 from playwright.sync_api import sync_playwright
 
 assets = Path('.race-cache/framework')
@@ -15,35 +17,28 @@ panels = {
 
 def serve(route):
     name = route.request.url.split('/')[-1]
-    if not name:
-        route.fulfill(body='<!doctype html><link rel="stylesheet" href="/plugins.css">'
-                           '<body class="trmnl"><div class="screen">'
-                           '<div class="view view--full"></div></div></body>', content_type='text/html')
-    elif (assets / name).is_file():
+    if name and (assets / name).is_file():
         route.fulfill(path=assets / name)
     else:
         route.abort()
 
 
+def document(path, classes):
+    return ('<!doctype html><link rel="stylesheet" href="https://trmnl.com/plugins.css">'
+            '<body class="trmnl"><div class="screen screen--no-bleed screen--' + classes +
+            '"><div class="view view--full">' + path.read_text() + '</div></div></body>')
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
-    page = browser.new_page(viewport={'width': 1100, 'height': 820})
+    page = browser.new_page(java_script_enabled=False, viewport={'width': 1100, 'height': 820})
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.route('**/*', serve)
-    page.goto('https://trmnl.com/')
     for panel, classes in panels.items():
         for path in sorted(fixtures.glob('*.html')):
-            page.evaluate("""([html, classes])=>{
-                document.querySelector('.screen').className='screen screen--no-bleed screen--'+classes
-                const view=document.querySelector('.view')
-                view.innerHTML=html
-                const old=view.querySelector('script')
-                const script=document.createElement('script')
-                script.textContent=old.textContent
-                old.replaceWith(script)
-            }""", [path.read_text(), classes])
-            page.wait_for_selector('.fr-board svg', state='attached', timeout=3000)
+            # Parse the HTML as delivered, with no opportunity for JS to repair it.
+            page.set_content(document(path, classes))
             assert not errors, (panel, path.name, errors)
             board = page.locator('.fr-board')
             assert board.evaluate("""node=>{
@@ -55,6 +50,11 @@ with sync_playwright() as pw:
                 })
             }"""), (panel, path.name, 'overflow')
             visible = board.text_content()
+            assert visible.strip()
+            if path.stem in ('route','berlin-link','timed-route','tour','stage20'):
+                assert board.locator('.fr-profile').count() == 1
+                assert board.locator('.fr-head .fr-clip').evaluate_all(
+                    'nodes=>nodes.every(n=>n.scrollWidth<=n.clientWidth+1)'), (panel,path.name,'clipped title')
             codes = board.locator('img').count()
             if path.stem in ('route', 'berlin-link', 'timed-route'):
                 for label in ('Troisvilles à Inchy', 'Arenberg', 'Mons-en-Pévèle',
@@ -70,6 +70,18 @@ with sync_playwright() as pw:
             elif path.stem == 'tour':
                 assert 'GC THROUGH STAGE 18' in visible and 'Col du Noyer' in visible
                 assert 'Standings hidden' in visible and codes == 1
-            page.locator('.screen').screenshot(path=fixtures / f'{panel}-{path.stem}.png')
-        print(panel, 'passed')
+            png = page.locator('.screen').screenshot(path=fixtures / f'{panel}-{path.stem}.png')
+            image = Image.open(BytesIO(png)).convert('L')
+            bright = sum(image.histogram()[160:])
+            assert bright > image.width * image.height * .005, (panel, path.name, 'blank frame')
+        print(panel, 'passed with JavaScript disabled')
+    # Optional clock conversion must work in the normal parsing path too.
+    clock = browser.new_page()
+    clock.route('**/*', serve)
+    clock.on('pageerror', lambda e: errors.append(str(e)))
+    html = document(fixtures / 'route.html', panels['og'])
+    clock.set_content(html.replace('Europe/Vienna', 'America/New_York'))
+    assert clock.locator('.fr-clock [data-fr-time]').inner_text() == '04:50'
+    assert clock.locator('.fr-profile').is_visible()
+    assert not errors, errors
     browser.close()

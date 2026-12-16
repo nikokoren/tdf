@@ -14,7 +14,7 @@ def bundle(template, output, data, **extra):
         return base64.b64encode((here / name).read_bytes()).decode()
 
     values = dict(
-        COMMON=read('brand.js').replace('export function', 'function') + read('race-art.js') + read('common.js'),
+        COMMON=read('brand.js').replace('export function', 'function') + read('race-art.js').replace('export function', 'function') + read('common.js'),
         SCREENS=read('screens.css'),
         DISPLAYS='\n'.join(read(name).replace('export function', 'function')
                            for name in ('phone.js', 'standings.js', 'race-order.js', 'heading.js', 'displays.js')),

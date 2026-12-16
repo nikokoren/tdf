@@ -10,23 +10,29 @@ const svg=(w,h,body)=>'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" hei
 const rect=(x,y,w,h,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`
 const ink='#090b0b', white='#f3f5ef', grey='#bbc4c3', yellow='#ffda00', red='#d83222', paper='#e5eae7'
 function type(x,y,msg,sz,color=white,width=790,anchor='start',font='Barlow',spacing=0){
- const canvas=type.canvas||(type.canvas=document.createElement('canvas').getContext('2d'))
- canvas.font=sz+'px '+font
- const w=canvas.measureText(msg).width+String(msg).length*spacing
+ // The build runs without a browser. Use a conservative width estimate
+ // there so long roadbook labels still fit their allocated column.
+ let w=String(msg).length*(sz*(font==='Race'?.48:.61)+spacing)
+ if(typeof document!=='undefined'){
+  const canvas=type.canvas||(type.canvas=document.createElement('canvas').getContext('2d'))
+  canvas.font=sz+'px '+font
+  w=canvas.measureText(msg).width+String(msg).length*spacing
+ }
  return '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-family="'+font+',Arial,sans-serif" font-size="'+sz+'" letter-spacing="'+spacing+'" fill="'+color+'" '+(w>width?'textLength="'+width+'" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(msg)+'</text>'
 }
 const path=(d,fill='none',stroke='none',weight=1,extra='')=>'<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+weight+'" '+extra+'/>'
 const stripe=(x,y,w,h,color)=>path('M'+(x+6)+' '+y+'h'+w+'l-6 '+h+'H'+x+'Z',color)
 const micro=(x,y,v,w=200,col=grey,anchor='start')=>type(x,y,v.toUpperCase(),12,col,w,anchor,'Barlow',1)
-const alpine=r=>r.name==='Tour de France'&&s.date==='2026-07-24'&&r.stage==='19'
+const alpine=(r,day=s.date)=>r.name==='Tour de France'&&day==='2026-07-24'&&r.stage==='19'
 const distance=r=>r.distance_km?r.distance_km+' km':'—'
 const kind=r=>({mountains:'Mountain',hills:'Hilly',flat:'Flat',prologue:'Prologue'}[r.terrain]||r.terrain||stage(r))
 const badge=r=>r.name==='Tour de France'?'TDF':r.name==='Tour de France Femmes'?'TDFF':r.discipline==='cx'?'CX':r.name.replace(/[-–]/g,' ').split(' ').map(x=>x[0]).join('').slice(0,4).toUpperCase()
 const flag=(x,y,label,bg=red)=>'<g transform="translate('+x+' '+y+')">'+path('M-16 3Q-12 0 0 -3T16 -10V9Q10 14 0 16T-16 22Z',bg)+type(0,12,label,16,'white',26,'middle')+'</g>'
 function checker(x,y,w,h){
- let o=rect(x,y,w,h,white)
- for(let i=0;i<6;i++)for(let j=0;j<4;j++)if((i+j)%2===0)o+=rect(x+i*w/6,y+j*h/4,w/6,h/4,ink)
- return o
+ const dx=w/6,dy=h/4
+ let cells=''
+ for(let i=0;i<6;i++)for(let j=0;j<4;j++)if((i+j)%2===0)cells+='M'+(x+i*dx)+' '+(y+j*dy)+'h'+dx+'v'+dy+'h-'+dx+'Z'
+ return rect(x,y,w,h,white)+path(cells,ink)
 }
 function startSlot(r){
  if(!r.start_local||!r.start_utc||s.zone==='venue')return ['Local start',r.start_local||'Time unknown']
@@ -93,35 +99,34 @@ function mast(r,i){
 }
 // Positions and heights transcribed from the 2026 stage 19 roadbook.
 const villages=[[12.2,979,'La Fare-en-Champsaur'],[15.1,1059,'Poligny'],[18.5,1102,'Le Noyer'],[32.4,1285,'St-Étienne-en-Dévoluy'],[39.5,1034,'St-Disdier'],[42.4,919,'Pont de la Beaume'],[46.1,970,'La Posterle'],[49.1,927,'Les Payas'],[52.1,786,'Barrage du Sautet'],[55.4,927,'Corps'],[64.2,918,'Quet-en-Beaumont'],[67.5,805,'La Salle-en-Beaumont'],[73.2,852,'Les Marcels'],[79.7,782,'Valbonnais'],[95.3,1116,'Chantelouve'],[104.3,1033,'Pont des Oulles'],[111.6,718,'Le Bourg-d’Oisans'],[116.7,906,'La Garde'],[122.2,1426,'Huez-Village']]
-function passes(r){
+function passes(r,style=s){
  if(!r.distance_km||!r.elevation_m)return []
  return (r.climbs||[]).map(line=>{
  const m=line.match(/^(.+?) [-–] ([\d.]+) kilometre.*? at ([\d.]+)% .*?(?:at kilometre ([\d.]+)|finish).*?(?:category ([1-4])|(HC|hors catégorie))$/i)
  if(!m)return null
  const km=Number(m[4]||r.distance_km)
- return {km,name:m[1],grade:m[3],length:m[2],cat:m[5]||'HC',height:alpine(r)?({4.7:1246,25.2:1664,99.2:1371,127.9:1850})[km]:r.elevation_m[Math.min(100,Math.round(km/r.distance_km*100))]}
+ return {km,name:m[1],grade:m[3],length:m[2],cat:m[5]||'HC',height:alpine(r,style.date)?({4.7:1246,25.2:1664,99.2:1371,127.9:1850})[km]:r.elevation_m[Math.min(100,Math.round(km/r.distance_km*100))]}
  }).filter(Boolean)
 }
 // The numbered cobbled sectors are separate from the sampled elevation trace.
 // Some numbers have two physically separate stretches, both drawn on the bar.
-function cobbleSummary(r){
+export function cobbleSummary(r){
  const sectors=new Set(r.cobbles.map(c=>c.number)).size
  const km=(r.cobbles.reduce((n,c)=>n+c.metres,0)/1000).toFixed(1)
  return {sectors,km}
 }
-function keySectors(r){
+export function keySectors(r){
  const starts=r.cobbles
  return [starts[0],starts.find(c=>c.name.includes('Arenberg'))||starts.find(c=>c.name.includes('Hornaing')),
    starts.find(c=>c.name.includes('Mons-en-Pévèle')),starts.find(c=>c.name.includes('Carrefour de'))].filter(Boolean)
 }
-function pave(r,h=286){
+function pave(r,h=286,style=s){
  const left=30,w=740,base=h-65,X=km=>left+w*km/r.distance_km
  const pts=r.elevation_m,max=Math.max(...pts),min=Math.min(...pts)
  const Y=z=>base-6-Math.min(69,h*.24)*(z-min)/(max-min||1)
  let b=rect(18,6,764,h-12,paper)
  const line=pts.map((z,i)=>left+i*w/(pts.length-1)+' '+Y(z)).join('L')
- b+=path('M30 '+base+'L'+line+'V'+base+'Z',{color:yellow,x:'#999',og:'#aaa',bw:ink}[s.panel])
- b+=path('M'+line,'none',ink,2)
+ b+=path('M30 '+base+'L'+line+'V'+base+'Z',{color:yellow,x:'#999',og:'#aaa',bw:ink}[style.panel],ink,2)
  b+=type(31,35,r.departure.toUpperCase(),18,ink,133)+type(769,35,r.arrival.toUpperCase(),18,ink,106,'end')
  b+=path('M30 46V'+base+'M770 43V'+base,'none',ink,2)+path('M30 46h24l-6 7 6 7H30Z','#1b6593')+checker(741,44,28,17)
  const featured=keySectors(r)
@@ -149,30 +154,32 @@ function gcBanner(prior,x,y,w,note=''){
  return rect(x,y,w,30,yellow)+type(x+11,y+21,label,17,ink,w-(note?218:22))+
    (note?type(x+w-11,y+21,note,16,ink,190,'end'):'')
 }
-function course(r){
+export function course(r,style=s){
  if(r.rest_day)return schedule(r)
- if(r.cobbles&&r.elevation_m)return pave(r)
+ if(r.cobbles&&r.elevation_m)return pave(r,286,style)
  if(r.discipline==='cx')return svg(800,286,rect(18,6,764,274,'#1b1e1d')+crossFacts(r,6,274,730))
  if(!r.elevation_m||!r.distance_km)return svg(800,286,rect(18,6,764,274,'#1b1e1d')+
   type(40,128,'Route profile unavailable',38,white,714)+type(41,181,[r.departure,r.arrival].filter(Boolean).join('  ›  ')||levelName(r),25,yellow,710))
- const pts=r.elevation_m,d=r.distance_km,max=Math.max(...pts),min=Math.min(...pts),climbs=passes(r)
- const X=km=>30+km/d*740,Y=h=>209-(alpine(r)?65:76)*(h-min)/Math.max(1,max-min)
+ const pts=r.elevation_m,d=r.distance_km,max=Math.max(...pts),min=Math.min(...pts),climbs=passes(r,style)
+ const X=km=>30+km/d*740,Y=h=>209-(alpine(r,style.date)?65:76)*(h-min)/Math.max(1,max-min)
  const ground=km=>Y(pts[Math.max(0,Math.min(100,Math.round(km/d*100)))])
  let b=rect(18,6,764,274,paper)
- b+=type(30,31,'START',18,ink,300)+type(30,48,(alpine(r)?907:pts[0])+' m',14,ink)
- b+=type(770,31,'FINISH',18,ink,300,'end')+type(770,48,(alpine(r)?1850:pts.at(-1))+' m',14,ink,150,'end')
+ b+=type(30,31,'START',18,ink,300)+type(30,48,(alpine(r,style.date)?907:pts[0])+' m',14,ink)
+ b+=type(770,31,'FINISH',18,ink,300,'end')+type(770,48,(alpine(r,style.date)?1850:pts.at(-1))+' m',14,ink,150,'end')
  b+=path('M30 57v'+(ground(0)-57),'none',ink)+path('M30 55h24l-6 7 6 7H30Z','#1b6593')
  b+=checker(739,54,30,18)+path('M770 53V218','none',ink,2)
  const line=pts.map((h,n)=>X(d*n/100).toFixed(1)+' '+Y(h).toFixed(1)).join(' L')
- const groundInk={color:yellow,x:'#999',og:'#aaa',bw:'#fff'}[s.panel]
- b+=path('M30 221L'+line+'V221Z',groundInk)+path('M'+line,'none',ink,1.8)
+ const groundInk={color:yellow,x:'#999',og:'#aaa',bw:'#fff'}[style.panel]
+ b+=path('M30 221L'+line+'V221Z',groundInk,ink,1.8)
+ let hatching=''
  for(let y=214;y>=140;y-=4){
   let x0=null
   for(let n=0;n<=101;n++){
    if(n<101&&Y(pts[n])<y-3){if(x0===null)x0=n}
-   else if(x0!==null){b+=path('M'+X(x0*d/100)+' '+y+' H'+X((n-1)*d/100),'none','#d2a900',s.panel==='color'?.6:1);x0=null}
+   else if(x0!==null){hatching+='M'+X(x0*d/100)+' '+y+'H'+X((n-1)*d/100);x0=null}
   }
  }
+ b+=path(hatching,'none','#d2a900',style.panel==='color'?.6:1)
  b+=rect(30,219,740,31,ink)
  let labels=[]
  function marker(km,y){
@@ -181,7 +188,7 @@ function course(r){
   b+='<circle cx="'+x+'" cy="'+ground(km)+'" r="2.6" fill="'+ink+'"/>'
   labels.push(km)
  }
- if(alpine(r)){
+ if(alpine(r,style.date)){
   for(const [km,h,n] of villages){
    const x=X(km)-(km===122.2?10:0),y=ground(km)-9,limit=y-(km<15?68:km<20?70:km===32.4?64:km>=110?76:km>90?102:km>63?54:51)
    b+='<g transform="translate('+(x+3)+' '+y+') rotate(-90)">'+type(0,0,h+' m  '+n,12,ink,limit,'start','Race')+'</g>'
@@ -202,9 +209,9 @@ function course(r){
  const slots=[]
  for(const c of climbs){
   const x=X(c.km)
-  let cx=alpine(r)?({4.7:61,25.2:176,99.2:607,127.9:753})[c.km]:Math.max(82,Math.min(715,x))
-  let top=alpine(r)?({4.7:81,25.2:26,99.2:25,127.9:89})[c.km]:cx<180||cx>625?83:29
-  if(!alpine(r)){
+  let cx=alpine(r,style.date)?({4.7:61,25.2:176,99.2:607,127.9:753})[c.km]:Math.max(82,Math.min(715,x))
+  let top=alpine(r,style.date)?({4.7:81,25.2:26,99.2:25,127.9:89})[c.km]:cx<180||cx>625?83:29
+  if(!alpine(r,style.date)){
    if(slots.some(v=>Math.abs(v-cx)<101)){
     if(c.km===d)b+=flag(752,88,c.cat)
     continue
@@ -213,13 +220,13 @@ function course(r){
    if(top===83&&ground(c.km)<158)top=66
   }
   let edge=top+66
-  if(alpine(r)&&c.cat==='HC'){
+  if(alpine(r,style.date)&&c.cat==='HC'){
    b+=flag(cx,top,c.cat)+type(723,64,c.length+' km · '+c.grade+'%',13,ink,117,'end')
    continue
   }
   if(cx!==x)b+=path('M'+cx+' '+edge+'L'+x+' '+Math.max(edge,ground(c.km)-8),'none',ink,1)
   marker(c.km,Math.min(edge,ground(c.km)))
-  const width=alpine(r)?(c.km===4.7?62:c.km===25.2?65:46):93
+  const width=alpine(r,style.date)?(c.km===4.7?62:c.km===25.2?65:46):93
   b+=flag(cx,top,c.cat)+type(cx,top+36,c.name,14,ink,width,'middle','Race')+type(cx,top+50,c.length+' km · '+c.grade+'%',12,ink,width,'middle','Race')+type(cx,top+64,c.height+' m',12,ink,width,'middle','Race')
  }
  const ends=[-999,-999]
@@ -232,7 +239,7 @@ function course(r){
   b+=type(x,231+row*14,km,12,yellow,32,'middle','Race')
  }
  b+=type(30,271,'0 km',15,ink)+type(770,271,d+' km',15,ink,120,'end')
- if(alpine(r))b+=micro(147,269,'Hautes-Alpes',140,ink,'middle')+micro(401,269,'Isère',120,ink,'middle')
+ if(alpine(r,style.date))b+=micro(147,269,'Hautes-Alpes',140,ink,'middle')+micro(401,269,'Isère',120,ink,'middle')
  else b+=micro(400,270,'Elevation • metres above sea level',400,ink,'middle')
  return svg(800,286,b)
 }
