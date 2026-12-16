@@ -1,65 +1,44 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Breakaway · Race studio</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flamme Rouge · Race studio</title>
 <!-- %%LICENSE%% -->
 <style>
 @font-face{font-family:Barlow;src:url(data:font/ttf;base64,%%BARLOW%%)}
 @font-face{font-family:Race;src:url(data:font/ttf;base64,%%FONT%%)}
-*{box-sizing:border-box}body{margin:0;color:#242621;font:14px Arial,sans-serif;--accent:#fa5325;--border:#dedfda;--soft:#f4f4f1}button,select,input,textarea{font:inherit;color:inherit}button,select,input{background:white;border:1px solid var(--border);border-radius:8px;padding:9px 12px;cursor:pointer}button{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:600;white-space:nowrap}button:hover,select:hover{background:#f2f2ef}button:disabled{opacity:.35;cursor:default}button>svg,.icon{width:17px;height:17px;flex:none}.row,header,nav,footer{display:flex;align-items:center;gap:10px}.push{margin-left:auto}header{height:66px;border-bottom:1px solid var(--border);padding:0 24px}header b{font-size:21px;letter-spacing:-1px}#logo{display:flex;gap:3px;transform:skew(-24deg);margin:0 4px}#logo i{background:var(--accent);width:7px;height:24px}#logo i:first-child{height:14px;align-self:end}#logo i:nth-child(2){height:19px;align-self:end}.sub{color:#747671;font-size:13px}.line{height:21px;width:1px;background:var(--border);margin:0 8px}.dark,.dark:hover{background:#22241f;color:white;border-color:#22241f}.dark:hover{background:#454741}.dot{background:#60916b;border-radius:50%;width:7px;height:7px;display:inline-block;margin-right:5px}
-main{display:grid;grid-template-columns:218px minmax(0,1fr) 233px;height:calc(100dvh - 66px);min-height:635px}aside{padding:22px 18px;overflow:auto;border-right:1px solid var(--border)}aside:last-child{border:0;border-left:1px solid var(--border)}h3{font-size:15px;margin:0;letter-spacing:-.3px}.label{font:bold 10px Arial;letter-spacing:1.35px;text-transform:uppercase;color:#767973}.mini{display:block;width:100%;padding:0;border:none;text-align:left;background:none!important;margin-top:20px}.thumb{width:100%;aspect-ratio:5/3;position:relative;overflow:hidden;border-radius:6px;outline:1px solid #c5c6c1;box-shadow:0 2px 6px #0001}.selected .thumb{outline:2px solid var(--accent);outline-offset:3px}.caption{margin-top:11px;display:flex;align-items:center;gap:9px;font-size:13px}.caption span{font:12px monospace;color:#898b84}.selected .caption span{color:#e14519}.selected .caption:after{content:'';margin-left:auto;border-radius:50%;width:7px;height:7px;background:var(--accent)}.sep{border-top:1px solid var(--border);margin:22px 0 16px}.plain{background:none;border:none;padding:6px}.small{font-size:12px}.block{display:flex;width:100%;margin-top:6px;padding:8px 9px;justify-content:start;font-size:13px;font-weight:500;cursor:grab;height:43px}.block>svg:first-child{height:24px;width:31px}.block>svg:last-child{margin-left:auto;color:#999}.active{background:#fff2eb!important;box-shadow:inset 0 0 0 1px #ff916b}.group{margin:19px 0 8px}.tip{font-size:12px;color:#686b65;line-height:1.45;margin:8px 0}
-#middle{min-width:0;display:flex;flex-direction:column}#canvas{background:radial-gradient(#d2d3cd .85px,transparent 1px) 0 0/16px 16px,#f2f3ef;position:relative;flex:1;overflow:hidden;touch-action:none}nav,.zoom{background:white;box-shadow:0 2px 6px #2426240d;border:1px solid var(--border);border-radius:10px;padding:4px;position:absolute;z-index:3;gap:3px}nav{top:18px;left:50%;transform:translateX(-50%)}nav button,.zoom button{padding:8px;border:0;border-radius:6px}nav .line,.zoom .line{margin:0 3px}.zoom{bottom:16px;right:18px;font-size:12px}#art{position:absolute;top:50%;left:50%;width:800px;height:480px;transform-origin:center;box-shadow:0 10px 24px #2223,0 1px 4px #2222;outline:1px solid #25252530}.tag{position:absolute;top:-30px;width:100%;font-size:15px;color:#60645d;letter-spacing:.25px}.tag b{color:#343732}.screen{background:#090b0b;color:white;width:800px;height:480px;position:absolute;left:0;top:0;overflow:hidden;white-space:normal;text-align:left;font:normal 18px Arial;transform-origin:top left}.section{position:relative;overflow:hidden}.section:nth-child(1){height:92px}.section:nth-child(2){height:286px}.section:nth-child(3){height:102px}.editable .section{cursor:pointer}.editable .section:hover,.editable .section.focus{outline:2px solid var(--accent);outline-offset:-2px;z-index:1}.editable .section.target{outline:4px dashed var(--accent);outline-offset:-5px;background:#ffe9df}.grab{cursor:grab}.grab .screen{pointer-events:none}
-footer{padding:16px 20px 20px;border-top:1px solid var(--border);display:grid;grid-template-columns:auto minmax(130px,1fr) auto;gap:12px}footer label{display:block;margin-bottom:8px}footer select{width:100%;height:38px;min-width:0;font-size:13px}#daybar{gap:0;border:1px solid var(--border);border-radius:8px}#daybar>*{padding:7px;border:0;font-size:13px;height:36px}#daybar input{width:128px}.reveal{cursor:pointer;display:flex;align-items:center;gap:12px}.note{position:absolute;z-index:2;background:#fff2a1;width:176px;padding:5px 10px 10px;box-shadow:0 5px 12px #0002;cursor:move}.note textarea{background:none;border:0;width:100%;min-height:78px;resize:vertical;line-height:1.4}.note button{background:none}.note .row{font-size:11px;letter-spacing:1px}.note:focus-within{z-index:4}
+*{box-sizing:border-box}body{margin:0;color:#242621;font:14px Arial,sans-serif;--accent:#e21d2f;--border:#dedfda;--soft:#f4f4f1}button,select,input,textarea{font:inherit;color:inherit}button,select,input{background:white;border:1px solid var(--border);border-radius:8px;padding:9px 12px;cursor:pointer}button{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:600;white-space:nowrap}button:hover,select:hover{background:#f2f2ef}button:disabled{opacity:.35;cursor:default}button>svg,.icon{width:17px;height:17px;flex:none}.row,header,nav,footer{display:flex;align-items:center;gap:10px}.push{margin-left:auto}header{height:66px;border-bottom:1px solid var(--border);padding:0 24px}.sub{color:#747671;font-size:13px}.line{height:21px;width:1px;background:var(--border);margin:0 8px}.dark,.dark:hover{background:#22241f;color:white;border-color:#22241f}.dark:hover{background:#454741}.dot{background:#60916b;border-radius:50%;width:7px;height:7px;display:inline-block;margin-right:5px}
+main{display:grid;grid-template-columns:218px minmax(0,1fr) 233px;height:calc(100dvh - 66px);min-height:635px}aside{padding:22px 18px;overflow:auto;border-right:1px solid var(--border)}aside:last-child{border:0;border-left:1px solid var(--border)}h3{font-size:15px;margin:0;letter-spacing:-.3px}.label{font:bold 10px Arial;letter-spacing:1.35px;text-transform:uppercase;color:#767973}.mini{display:block;width:100%;padding:0;border:none;text-align:left;background:none!important;margin-top:20px}.thumb{width:100%;aspect-ratio:5/3;position:relative;overflow:hidden;border-radius:6px;outline:1px solid #c5c6c1;box-shadow:0 2px 6px #0001}.selected .thumb{outline:2px solid var(--accent);outline-offset:3px}.caption{margin-top:11px;display:flex;align-items:center;gap:9px;font-size:13px}.caption span{font:12px monospace;color:#898b84}.selected .caption span{color:#bd1425}.selected .caption:after{content:'';margin-left:auto;border-radius:50%;width:7px;height:7px;background:var(--accent)}.sep{border-top:1px solid var(--border);margin:22px 0 16px}.plain{background:none;border:none;padding:6px}.small{font-size:12px}.block{display:flex;width:100%;margin-top:6px;padding:8px 9px;justify-content:start;font-size:13px;font-weight:500;cursor:grab;height:43px}.block>svg:first-child{height:24px;width:31px}.block>svg:last-child{margin-left:auto;color:#999}.active{background:#ffedef!important;box-shadow:inset 0 0 0 1px #ffa3ac}.group{margin:19px 0 8px}.tip{font-size:12px;color:#686b65;line-height:1.45;margin:8px 0}
+#middle{min-width:0;display:flex;flex-direction:column}#canvas{background:radial-gradient(#d2d3cd .85px,transparent 1px) 0 0/16px 16px,#f2f3ef;position:relative;flex:1;overflow:hidden;touch-action:none}nav,.zoom{background:white;box-shadow:0 2px 6px #2426240d;border:1px solid var(--border);border-radius:10px;padding:4px;position:absolute;z-index:3;gap:3px}nav{top:18px;left:50%;transform:translateX(-50%)}nav button,.zoom button{padding:8px;border:0;border-radius:6px}nav .line,.zoom .line{margin:0 3px}.zoom{bottom:16px;right:18px;font-size:12px}#art{position:absolute;top:50%;left:50%;width:800px;height:480px;transform-origin:center;box-shadow:0 10px 24px #2223,0 1px 4px #2222;outline:1px solid #25252530}.tag{position:absolute;top:-30px;width:100%;font-size:15px;color:#60645d;letter-spacing:.25px}.tag b{color:#343732}.editable .section{cursor:pointer}.editable .section:hover,.editable .section.focus{outline:2px solid var(--accent);outline-offset:-2px;z-index:1}.editable .section.target{outline:4px dashed var(--accent);outline-offset:-5px;background:#ffe6e9}.grab{cursor:grab}.grab .screen{pointer-events:none}
+footer{padding:16px 20px 20px;border-top:1px solid var(--border);display:grid;grid-template-columns:auto minmax(130px,1fr) auto;gap:12px}footer label{display:block;margin-bottom:8px}footer select{width:100%;height:38px;min-width:0;font-size:13px}#daybar{gap:0;border:1px solid var(--border);border-radius:8px}#daybar>*{padding:7px;border:0;font-size:13px;height:36px}#daybar input{width:128px}.note{position:absolute;z-index:2;background:#fff2a1;width:176px;padding:5px 10px 10px;box-shadow:0 5px 12px #0002;cursor:move}.note textarea{background:none;border:0;width:100%;min-height:78px;resize:vertical;line-height:1.4}.note button{background:none}.note .row{font-size:11px;letter-spacing:1px}.note:focus-within{z-index:4}
 dialog{border:none;border-radius:15px;padding:20px;width:min(94vw,860px);max-height:94vh}dialog::backdrop{background:#161912a6}.frame{position:relative;aspect-ratio:5/3;overflow:hidden;outline:1px solid #bbb;margin:16px auto;width:100%;max-width:800px}#pop{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);border-radius:8px;padding:11px 18px;color:white;background:#222;z-index:6}#pop:empty{display:none}
 @media(max-width:1100px){main{grid-template-columns:175px minmax(0,1fr) 196px}aside{padding:18px 12px}footer{padding:12px;gap:6px}footer select{padding:5px}header .sub{display:none}}
-@media(max-width:900px){main{display:flex;flex-direction:column;height:auto}header{padding:8px;height:56px;gap:5px}header .line,header .path,header button span{display:none}aside{padding:14px!important}#middle{order:-1}#canvas{height:68vw;min-height:395px;flex:none}#ideas{display:flex;gap:16px}.mini{width:30%;margin-top:12px}.caption{font-size:11px}.caption span{display:none}#library{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.block{font-size:12px;padding:5px}.block>svg:last-child{display:none}.block>svg:first-child{width:20px}.group{grid-column:1/-1;margin:4px}footer{grid-template-columns:1fr 1fr}footer>div:nth-child(2){grid-row:2;grid-column:1/-1}.zoom{bottom:5px}nav{top:7px}.sep{margin:12px 0}}
+@media(max-width:900px){main{display:flex;flex-direction:column;height:auto}header{padding:8px;height:56px;gap:5px}header #share{margin-left:auto}header .line,header .path,header button span{display:none}aside{padding:14px!important}#middle{order:-1}#canvas{height:68vw;min-height:395px;flex:none}#ideas{display:flex;gap:16px}.mini{width:30%;margin-top:12px}.caption{font-size:11px}.caption span{display:none}#library{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.block{font-size:12px;padding:5px}.block>svg:last-child{display:none}.block>svg:first-child{width:20px}.group{grid-column:1/-1;margin:4px}footer{grid-template-columns:1fr 1fr}footer>div:nth-child(2){grid-row:2;grid-column:1/-1}.zoom{bottom:5px}nav{top:7px}.sep{margin:12px 0}}
 @media(min-width:901px) and (max-height:820px){aside{padding-top:14px;padding-bottom:10px}.block{height:34px;margin-top:4px}.group{margin:11px 0 5px}.sep{margin:14px 0 10px}.tip{margin:4px 0}.mini{margin-top:15px}#scenario{margin:7px 0!important}.caption{margin-top:9px}}
 
-.reveal{position:absolute;right:17px;top:50%;transform:translateY(-50%);color:#ffda00;background:transparent;border:none;font:21px Barlow;padding:0}
-.pair .reveal{top:auto;bottom:15px;right:32px;transform:none}
-.reveal:hover{background:#333}.reveal svg{width:82px;height:82px}
 #choose{overflow:hidden;text-overflow:ellipsis;display:block;width:100%;text-align:left;font-size:13px;height:38px}
 .picker{display:flex;align-items:center;gap:14px;padding:14px 10px;border-top:1px solid var(--border);cursor:pointer;font-weight:bold}
 .picker:hover{background:var(--soft)}.picker small{display:block;color:#656965;font-weight:400;margin-top:5px}
-.picker input{width:18px;height:18px;accent-color:#e35321}
-#options{max-height:52vh;overflow-y:auto;margin:15px 0}
+.picker input{width:18px;height:18px;accent-color:#e21d2f}
+.picker[hidden]{display:none}#findEvent{width:100%;padding:9px}#options{max-height:44vh;overflow-y:auto;margin:15px 0}
 #perRace label{display:block;font-size:12px;margin:12px 0 0;font-weight:bold}
 #zone,#priority,#delay,#panel,#perRace select,#view{width:100%;font-size:13px;margin:6px 0;font-weight:400}
 #automatic button{height:auto;min-height:44px;white-space:normal;width:100%;margin-top:12px;justify-content:start;text-align:left;line-height:1.45}
-#automatic .selected{background:#ffede4;border-color:#ff5724}
+#automatic .selected{background:#ffe6e9;border-color:#e21d2f}
 aside select{max-width:100%}
 @media (min-width:901px){main:has(#editing[hidden]) #view{display:none}}#notice{line-height:1.55}
-body:not([data-panel="color"]) .screen{background:#000}
-body:not([data-panel="color"]) .reveal{color:white}
-body[data-panel="x"] #art,body[data-panel="x"] .screen{height:600px}
-body[data-panel="x"] .thumb,body[data-panel="x"] .frame{aspect-ratio:4/3}
-body[data-panel="x"] .section:nth-child(1){height:110px;padding-top:9px}
-body[data-panel="x"] .section:nth-child(2){height:300px;padding-top:7px}
-body[data-panel="x"] .section:nth-child(3){height:190px}
-body[data-panel="x"] .reveal{top:auto;bottom:18px;transform:none;flex-direction:column-reverse;gap:6px}
-body[data-panel="x"] .reveal svg{height:112px;width:112px}
-body[data-panel="x"] .section .reveal{right:42px}
-body[data-panel="x"] .pair .reveal{right:70px;bottom:35px}
-body[data-panel="bw"] .screen{filter:grayscale(1) url(#tones2)}
-body[data-panel="og"] .screen{filter:grayscale(1) url(#tones4)}
-body[data-panel="x"] .screen{filter:grayscale(1) url(#tones16)}
-.lead,.runner{position:relative;overflow:hidden}
-.lead svg,.runner svg{display:block}
-.lead .reveal{top:auto;bottom:25px;right:36px;transform:none}
-.runner .reveal,body[data-panel="x"] .runner .reveal{top:auto;right:28px;bottom:15px;transform:none;flex-direction:row}
-.runner .reveal svg,body[data-panel="x"] .runner .reveal svg{width:82px;height:82px}
 #calendar{font-size:12px;padding:5px 8px;height:29px}
 #calendar-head,#totals,#frequency{display:flex;gap:12px;margin:18px 0}
 #calendar-head select{min-width:0;font-size:14px;flex:auto}
 #totals div{flex:1;font-size:13px;color:#53574f}
 #totals b{font-size:30px;color:#222;display:block}
-#totals div:last-child b{color:#d53c09}
+#totals div:last-child b{color:#bd1425}
 #frequency{height:10px;overflow:hidden;border-radius:4px;gap:0}
 #calendar-days{max-height:47vh;overflow:auto;margin-top:16px}
 #calendar-days button{display:grid;grid-template-columns:125px 1fr 30px;text-align:left;width:100%;height:auto;white-space:normal;line-height:1.55;border:none;border-top:1px solid #ddd;border-radius:0;padding:13px 6px;font-size:13px}
 #calendar-days span{font-weight:400}
 #calendar-days strong{text-align:right}
 @media(max-width:600px){#calendar-days button{grid-template-columns:1fr 24px}#calendar-days span{grid-row:2;grid-column:1/3}}
+%%SCREENS%%
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="filters"></defs></svg>
-<header><div id="logo"><i></i><i></i><i></i></div><b>Breakaway</b><div class="line"></div><span class="path">TRMNL studio</span><div class="push sub" id="saved"></div><button id="share" title="Save an editable copy" data-icon="share"><span>Share board</span></button><button class="dark" id="preview" title="Preview display" data-icon="play">Preview</button></header>
+<header><div id="logo">Flamme Rouge</div><div class="line"></div><span class="path">TRMNL studio</span><div class="push sub" id="saved"></div><button id="share" title="Save an editable copy" data-icon="share"><span>Share board</span></button><button class="dark" id="preview" title="Preview display" data-icon="play">Preview</button></header>
 <main><aside><div id="automatic" hidden></div><div id="concepts"><div class="row"><h3>Concepts</h3><span class="push sub">03</span></div><div id="ideas"></div><div class="sep"></div><button class="plain small" id="restore" data-icon="reset">Reset concept</button></div></aside>
 <div id="middle"><div id="canvas"><nav id="toolbar"></nav><div id="art"></div><div id="notes"></div><div id="zoom" class="row zoom"></div></div>
 <footer><div><label class="label" for="day">Simulation date</label><div id="daybar" class="row"><button id="prev" title="Previous day" data-icon="left"></button><input id="day" type="date"><button id="next" title="Next day" data-icon="right"></button></div></div><div style="min-width:0"><label class="label" for="choose">Follow races</label><button id="choose"></button></div><div><label class="label" for="mode">Results</label><select id="mode"><option value="hidden">Spoiler-free</option><option value="timed">Timed reveal</option><option value="live">Show all</option></select></div></footer></div>
@@ -73,19 +52,21 @@ const $=s=>document.getElementById(s),data=JSON.parse($('data').textContent),day
 const paths={share:'M12 16V3m-5 5 5-5 5 5M4 13v7h16v-7',play:'M6 4v16l13-8Z',reset:'M4 5v6h6M4 11a8 8 0 1 1 1 6',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',select:'M4 3l16 9-7 1-3 7Z',hand:'M7 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v8q0 6-7 6-4 0-9-9-1-3 2-2l2 3Z',note:'M4 3h16v12l-6 6H4ZM14 21v-6h6M8 8h8M8 12h4',undo:'M9 5l-6 6 6 6M3 11h11q7 0 7 8',redo:'M15 5l6 6-6 6m6-6H10q-7 0-7 8',minus:'M5 12h14',plus:'M5 12h14M12 5v14',fit:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',close:'M5 5l14 14M19 5 5 19',grip:'M9 5h.2M15 5h.2M9 12h.2M15 12h.2M9 19h.2M15 19h.2'}
 function icon(k){return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='grip'?3:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'}
 document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)))
-$('filters').innerHTML=[2,4,16].map(n=>{
- const steps=Array.from({length:n},(_,i)=>i/(n-1)).join(' ')
- return '<filter id="tones'+n+'" color-interpolation-filters="sRGB"><feComponentTransfer>'+
-  ['R','G','B'].map(c=>'<feFunc'+c+' type="discrete" tableValues="'+steps+'"/>').join('')+
-  '</feComponentTransfer></filter>'
-}).join('')
-const labels=['Roadbook','Final climb','Race desk'],base=[[0,3,6],[1,4,8],[2,5,7]],blocks=['Race masthead','Stage number','Date strip','Road profile','Final climb','Race list','Standings','Last climb','Up next']
-const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const sample=[['Alpe d’Huez','2026-07-24','Tour de France'],['Pyrenees','2026-07-06','Tour de France'],['Tour Femmes','2026-08-03','Tour de France Femmes'],['Both Roubaix races','2026-04-12','Paris-Roubaix'],['Rest day','2026-07-13','Tour de France'],['Cyclocross','2026-12-13','UCI World Cup Glasgow'],['CX schedule','2026-12-19','UCI World Cup Antwerpen'],['Both Sanremo races','2026-03-21','Milano-Sanremo','Milano-Sanremo Donne'],['Four CX races','2026-12-13','UCI World Cup Glasgow','CX La Montagnetta Bari'],['One day · Roubaix','2026-04-12','Paris-Roubaix']]
-const key='breakaway-v7-'+(seed?.copy||'main')
+%%COMMON%%
+%%DEMO%%
+const labels=['Roadbook','Final climb','Date strip'],blocks=['Race masthead','Stage number','Date strip','Road profile','Final climb','Rest day list','Standings','Last climb','Up next']
+const sample=[['Alpe d’Huez','2026-07-24','Tour de France'],['Pyrenees','2026-07-06','Tour de France'],['Tour Femmes','2026-08-03','Tour de France Femmes'],['Both Roubaix races','2026-04-12','Paris-Roubaix'],['Rest day','2026-07-13','Tour de France'],['Cyclocross','2026-12-13','UCI World Cup Glasgow'],['CX schedule','2026-12-19','UCI World Cup Antwerpen'],['Both Sanremo races','2026-03-21','Milano-Sanremo','Milano-Sanremo Donne'],['Four CX races','2026-12-13','UCI World Cup Glasgow','CX La Montagnetta Bari'],['One day · Roubaix','2026-04-12','Paris-Roubaix'],['Glasgow + 3 rotating','2026-12-13','UCI World Cup Glasgow','CX La Montagnetta Bari','Japanese National Championships Watari']]
+if(%%MVP%%){
+ sample[8]=['Three races · 22 April','2026-04-22','La Flèche Wallonne','Tour of the Alps']
+ sample[10]=['Prologue','2026-08-19','Deutschland Tour']
+ sample.push(['Two closing stages','2026-03-15','Paris-Nice','Tirreno-Adriatico'],
+             ['Cancelled stage','2026-08-24','Vuelta a España'])
+}
+// Preserve existing layouts and notes across the rename.
+const key='breakaway-v7-'+(seed?.copy||'%%STORE%%')
 let s=seed||{layouts:structuredClone(base),idx:0,date:sample[0][1],id:null,mode:'hidden',phase:0,phases:{},page:0,solo:false,follow:[data[sample[0][1]][0].id],seen:{},notes:[]}
 try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
-s.hours??=24
+s.hours??=3
 s.panel??='color'
 s.zone??='device'
 s.pin??=null
@@ -93,15 +74,10 @@ let scale=1,pan=[0,0],tool='select',focus=-1,past=[],future=[],timer
 function toast(m){$('pop').textContent=m;clearTimeout(timer);timer=setTimeout(()=>$('pop').textContent='',2400)}
 function save(){try{localStorage.setItem(key,JSON.stringify(s));$('saved').innerHTML='<i class="dot"></i> Saved locally'}catch{$('saved').innerText='Session only'}}
 function change(fn){past.push(structuredClone(s));if(past.length>60)past.shift();future=[];fn();render()}
-const fmt=(d,long=false)=>new Date(d+'T12:00Z').toLocaleDateString('en-GB',{weekday:long?'long':'short',month:long?'long':'short',day:'numeric',timeZone:'UTC'})
-const category=r=>r.category==='unknown'?'Unlisted':r.category==='women'?'Women':'Men'
-const stage=r=>r.rest_day?'Rest day':r.stage==='p'?'Prologue':r.stage?'Stage '+r.stage:r.discipline==='cx'?'Cyclocross':r.start===r.end?'One day':'Stage race'
-const name=r=>r.name+(r.category==='unknown'?'':' · '+category(r))
-const svg=(w,h,body)=>'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+body+'</svg>'
 %%DISPLAYS%%
 $('panel').innerHTML=Object.entries(panels).map(([id,p])=>'<option value="'+id+'">'+esc(p.label)+'</option>').join('')
 $('zone').onchange=e=>change(()=>s.zone=e.target.value)
-$('priority').onchange=e=>change(()=>{s.pin=e.target.value?+e.target.value:null;s.page=0;s.solo=false})
+$('priority').onchange=e=>change(()=>{s.pin=e.target.value==='equal'?'equal':Number(e.target.value)||null;s.page=0;s.solo=false})
 $('panel').onchange=e=>change(()=>s.panel=e.target.value)
 function size(){
  const el=$('canvas'),fit=Math.min((el.clientWidth-64)/800,(el.clientHeight-158)/height(),1.3)
@@ -116,6 +92,7 @@ function render(){
  document.body.dataset.panel=s.panel
  $('panel').value=s.panel
  $('zone').value=s.zone
+ if(s.page>=pageCount())s.page=0
  save();updatePicker()
  const list=followToday(),active=pageRaces(),auto=$('editing').hidden
  $('automatic').hidden=!auto
@@ -134,9 +111,9 @@ function render(){
  document.querySelectorAll('.thumb').forEach((el,i)=>el.innerHTML=screen(i))
  }
  $('art').innerHTML='<div class="row tag"><b>'+title+'</b><span class="push">'+panelLabel()+'</span></div>'+screen(s.idx,true)
- $('library').innerHTML=auto?'':blocks.map((v,i)=>(i%3?'':'<div class="label group">'+['Header','Main','Footer'][i/3]+'</div>')+'<button draggable="true" class="block '+(s.layouts[s.idx].includes(i)?'active':'')+'">'+svg(32,20,'<path stroke="currentColor" fill="none" stroke-width="1.7" d="'+drawings[i]+'"/>')+v+icon('grip')+'</button>').join('')
+ $('library').innerHTML=auto?'':blocks.map((v,i)=>i===5?'':(i%3?'':'<div class="label group">'+['Header','Main','Footer'][i/3]+'</div>')+'<button draggable="true" data-block="'+i+'" class="block '+(s.layouts[s.idx].includes(i)?'active':'')+'">'+svg(32,20,'<path stroke="currentColor" fill="none" stroke-width="1.7" d="'+drawings[i]+'"/>')+v+icon('grip')+'</button>').join('')
  let drag
- document.querySelectorAll('.block').forEach((el,i)=>{
+ document.querySelectorAll('.block').forEach(el=>{const i=+el.dataset.block
  el.onclick=()=>apply(i)
  el.ondragstart=e=>{drag=i;e.dataTransfer.setData('text/plain',blocks[i]);$('art').querySelectorAll('.section')[Math.floor(i/3)].classList.add('target')}
  el.ondragend=()=>{drag=undefined;document.querySelector('.target')?.classList.remove('target')}
@@ -166,11 +143,17 @@ function render(){
 function move(e,fn){let x=e.clientX,y=e.clientY;window.onpointermove=a=>{fn(a.clientX-x,a.clientY-y);x=a.clientX;y=a.clientY};window.onpointerup=()=>window.onpointermove=null}
 $('canvas').onpointerdown=e=>{if(tool==='hand'&&!e.target.closest('button,textarea'))move(e,(x,y)=>{pan[0]+=x;pan[1]+=y;size()})}
 function travel(a,b){if(a.length){b.push(s);s=a.pop();render()}}
-function go(d,selection){
+function go(d,selection,browse=false){
  if(!data[d])return
  change(()=>{
   s.date=d;s.phase=0;s.phases={};s.page=0;s.solo=false
-  if(selection){s.follow=selection;s.pin=null}
+  if(selection){
+   if(browse)s.savedFollow??=s.follow
+   else delete s.savedFollow
+   s.follow=selection;s.pin=null
+  }else if(s.savedFollow){
+   s.follow=s.savedFollow;delete s.savedFollow
+  }
   s.id=followToday()[0]?.id??null
  })
 }
@@ -183,7 +166,7 @@ function calendarDialog(){
   ['WorldTour + CX World Cup',r=>wt(r)||cup(r)],
   ['WorldTour',wt],['CX World Cup',cup],['All road',r=>r.discipline==='road'],
   ['All cyclocross',r=>r.discipline==='cx'],['All events',()=>true],
-  ['My followed races',r=>s.follow.includes(r.id)]
+  ['My followed races',r=>(s.savedFollow||s.follow).includes(r.id)]
  ]
  dialog('Race calendar',`<div id="calendar-head"><select aria-label="Calendar filter" id="series">${groups.map(([label],i)=>'<option value="'+i+'">'+label+'</option>').join('')}</select>
  <select id="minimum" aria-label="Number of races"><option value="3">3+ races</option><option value="2">2+ races</option><option value="1">All race dates</option></select></div>
@@ -196,13 +179,13 @@ function calendarDialog(){
   for(const [,r] of selected)counts[Math.min(r.length,3)-1]++
   const n=selected.length
   $('totals').innerHTML=counts.map((count,i)=>'<div><b>'+count+'</b> '+['one race','two races','three or more'][i]+'</div>').join('')
-  $('frequency').innerHTML=counts.map((v,i)=>'<i style="background:'+['#383c37','#d5d9d4','#ff5724'][i]+';width:'+100*v/(n||1)+'%"></i>').join('')
+  $('frequency').innerHTML=counts.map((v,i)=>'<i style="background:'+['#383c37','#d5d9d4','#e21d2f'][i]+';width:'+100*v/(n||1)+'%"></i>').join('')
   const visible=selected.filter(([,rows])=>rows.length>=+$('minimum').value)
   $('calendar-days').innerHTML=visible.map(([date,rows],i)=>'<button data-idx="'+i+'"><b>'+fmt(date)+' '+date.slice(0,4)+'</b><span>'+esc(rows.map(name).join('  ·  '))+'</span><strong>'+rows.length+'</strong></button>').join('')||'<p>No dates match. Try a different filter.</p>'
   $('calendar-days').scrollTop=0
   $('calendar-days').querySelectorAll('button').forEach(button=>button.onclick=()=>{
    const [day,rows]=visible[button.dataset.idx]
-   go(day,rows.map(r=>r.id))
+   go(day,rows.map(r=>r.id),true)
    $('modal').close()
   })
  }
@@ -212,14 +195,40 @@ function calendarDialog(){
 $('calendar').onclick=calendarDialog
 $('choose').onclick=()=>{
  const rows=data[s.date]
+ const season=[...new Map(Object.values(data).flat().map(r=>[r.id,r])).values()]
+ const shortcuts=[
+  ['WorldTour',r=>r.discipline==='road'&&/\.(UWT|WWT)$/.test(r.classification)],
+  ['CX World Cup',r=>r.discipline==='cx'&&r.classification==='CDM'],
+  ['All road',r=>r.discipline==='road'],['All cyclocross',r=>r.discipline==='cx']
+ ]
+ const shortcutsHTML=shortcuts.map(([label],i)=>'<label><input type="checkbox" value="'+i+'"> '+label+'</label>').join('')
  const fields=rows.map(r=>'<label class="picker"><input type="checkbox" value="'+r.id+'" '+(s.follow.includes(r.id)?'checked':'')+'><span>'+esc(name(r))+'<small>'+esc([stage(r),r.route,r.start_local&&startSlot(r).join(' ')].filter(Boolean).join(' · '))+'</small></span></label>').join('')
- dialog('Follow races · '+fmt(s.date),'<p>Two races share the screen. Pin one to keep it on top. Preview rotates the other races below it. Each race keeps its own reveal status.</p><div id="options">'+(fields||'No races scheduled today.')+'</div><div class="row"><button id="allRaces">Select all</button><button class="push dark" id="applyRaces">Apply</button></div>')
- $('allRaces').onclick=()=>document.querySelectorAll('#options input').forEach(t=>t.checked=true)
+ const more=season.filter(r=>!rows.some(a=>a.id===r.id)).sort((a,b)=>a.start.localeCompare(b.start))
+ const choices=more.map(r=>'<label class="picker"><input type="checkbox" value="'+r.id+'" '+((s.savedFollow||s.follow).includes(r.id)?'checked':'')+'><span>'+esc(name(r))+'<small>'+fmt(r.start)+' · '+r.start.slice(0,4)+'</small></span></label>').join('')
+ dialog('Follow races','<p>Choose a series or individual races. A sole higher-ranked race stays large. Ties share the display.</p><div id="shortcuts" style="display:flex;flex-wrap:wrap;gap:12px;margin:12px 0">'+shortcutsHTML+'</div><input id="findEvent" placeholder="Find a race" aria-label="Find a race"><div id="options"><b>'+fmt(s.date,true)+'</b>'+fields+'<b>Other dates</b>'+choices+'</div><div class="row"><button id="allRaces">Select today</button><button class="push dark" id="applyRaces">Apply</button></div>')
+ const boxes=new Map([...document.querySelectorAll('#options input')].map(t=>[+t.value,t]))
+ const series=[...document.querySelectorAll('#shortcuts input')]
+ function updateSeries(){
+  series.forEach(t=>{
+   const events=season.filter(shortcuts[t.value][1])
+   t.checked=events.length>0&&events.every(r=>boxes.get(r.id).checked)
+  })
+ }
+ series.forEach(t=>t.onchange=()=>{
+  for(const r of season.filter(shortcuts[t.value][1]))boxes.get(r.id).checked=t.checked
+  updateSeries()
+ })
+ $('options').onchange=updateSeries
+ $('findEvent').oninput=e=>{
+  for(const label of document.querySelectorAll('.picker'))label.hidden=!label.textContent.toLowerCase().includes(e.target.value.toLowerCase())
+ }
+ $('allRaces').onclick=()=>{rows.forEach(r=>boxes.get(r.id).checked=true);updateSeries()}
+ updateSeries()
  $('applyRaces').onclick=()=>{
   const selected=[...document.querySelectorAll('#options input:checked')].map(t=>+t.value)
   if(rows.length&&!selected.length){$('applyRaces').textContent='Select at least one';return}
   change(()=>{
-   s.follow=s.follow.filter(id=>!rows.some(r=>r.id===id)).concat(selected)
+   s.follow=selected;delete s.savedFollow
    s.id=followToday()[0]?.id;s.page=0;s.solo=false
   })
   $('modal').close()
@@ -242,15 +251,27 @@ $('phase').onchange=e=>change(()=>{if(race())s.phases[race().id]=+e.target.value
 $('scenario').innerHTML='<option value="-1" disabled>Choose scenario</option>'+sample.map(([l],i)=>'<option value="'+i+'">'+l+'</option>').join('')
 $('scenario').onchange=e=>{
  const [,d,...names]=sample[e.target.value],rows=data[d]
- const selection=rows.filter(r=>names.includes(r.name)&&(e.target.value!=='9'||r.category==='men'))
+ let selection=rows.filter(r=>names.includes(r.name)&&(e.target.value!=='9'||r.category==='men'))
+ if(e.target.value==='10'&&!%%MVP%%){
+  selection=selection.filter(r=>!(r.name.includes('Glasgow')&&r.category==='men')&&
+    !(r.name.includes('Watari')&&r.category==='women'))
+ }
+ // Include later rounds so the preset can show the next World Cup start.
+ if(names.includes('UCI World Cup Glasgow')){
+  for(const date of days)if(date>d)for(const r of data[date]){
+   if(r.discipline==='cx'&&r.classification==='CDM')selection.push(r)
+  }
+ }
  go(d,selection.map(r=>r.id))
 }
 function updatePicker(){
  const list=followToday(),active=pageRaces(),many=list.length>1,auto=active.length>1||openResult(active[0]||{})
  $('choose').textContent=(list.length>1?list.length+' races selected':list.length?name(list[0]):'Choose races')+'  ▾'
  $('priority').hidden=$('pinLabel').hidden=!many
- $('priority').innerHTML='<option value="">Equal split</option>'+list.map(r=>'<option value="'+r.id+'">'+esc(name(r))+'</option>').join('')
- $('priority').value=pinned(list)?String(s.pin):''
+ const preferred=featuredRace(list,null)
+ const autoLabel=preferred?'Auto · '+name(preferred):'Auto · Equal split'
+ $('priority').innerHTML='<option value="">'+esc(autoLabel)+'</option>'+list.map(r=>'<option value="'+r.id+'">'+esc(name(r))+'</option>').join('')+'<option value="equal">Always split equally</option>'
+ $('priority').value=s.pin==='equal'||list.some(r=>r.id===s.pin)?String(s.pin):''
  $('view').hidden=!many
  $('view').innerHTML=Array.from({length:pageCount(list)},(_,i)=>'<option value="'+i+'">'+(list.length===2?(pinned()?'Priority view':'Split screen'):'Page '+(i+1)+' / '+pageCount(list))+'</option>').join('')+list.map(r=>'<option value="race'+r.id+'">'+esc(name(r))+'</option>').join('')
  $('view').value=s.solo?'race'+s.id:String(s.page)
@@ -268,12 +289,16 @@ function updatePicker(){
  $('phase').hidden=many
  $('editing').hidden=!!auto||!active.length
  $('notice').innerText=!active.length?'Choose another date or follow a race today.':
-  active.length>1?'Each race finishes independently. '+(list.length>2?'Preview changes page every 12 seconds.':'Choose one race to see its full screen.'):
+  active.length>1?(s.pin==='equal'||list.some(r=>r.id===s.pin)?'Preview override. ':preferred?'Only one race has the highest priority. It stays large. ':'Equal priority. Earlier starts come first. ')+(list.length>2?'Preview changes page every 12 seconds.':'Choose one race to see its full screen.'):
   auto?'Select Start of day to edit the roadbook.':
-  available(active[0])?'Show results unlocks this race immediately. '+(s.mode==='timed'?'Otherwise the delay applies.':'Tomorrow starts with a new course.'):
+  protectedDay(active[0],previousGC(active[0]))?'Show results opens the latest available result for this race. '+(s.mode==='timed'?'Otherwise the delay applies.':'Tomorrow starts with a new course.'):
   currentPhase(active[0])&&!available(active[0])?'No results in this snapshot. Showing the last available information.':
   !currentPhase(active[0])&&s.mode==='hidden'&&active[0].stage&&!previousGC(active[0])?'Choose Show all under Results to preview the latest available standings.':''
- $('scenario').value=list.length===1&&list[0].name==='Paris-Roubaix'&&list[0].category==='men'?9:sample.findIndex(([,d,...names])=>d===s.date&&list.length&&list.every(r=>names.includes(r.name))&&data[d].filter(r=>names.includes(r.name)).length===list.length)
+ const rotating=list.length===4&&list.some(r=>r.name.includes('Watari')&&r.category==='men')&&
+   list.some(r=>r.name.includes('Glasgow')&&r.category==='women')&&list.filter(r=>r.name.includes('Bari')).length===2
+ const singleClassic=list.length===1&&list[0].name==='Paris-Roubaix'&&list[0].category==='men'
+ $('scenario').value=rotating?10:singleClassic?9:sample.findIndex(([,d,...names])=>d===s.date&&list.length&&
+   list.every(r=>names.includes(r.name))&&data[d].filter(r=>names.includes(r.name)).length===list.length)
 }
 $('forget').onclick=()=>{change(()=>s.seen={});toast('Reveals cleared')}
 $('restore').onclick=()=>change(()=>s.layouts[s.idx]=[...base[s.idx]])
@@ -283,8 +308,11 @@ let rotation
 function dialog(label,html){clearTimeout(rotation);let m=$('modal');m.innerHTML='<div class="row"><h3>'+label+'</h3><button class="plain push" id="close" title="Close">'+icon('close')+'</button></div>'+html
  $('close').onclick=()=>m.close();m.showModal();size()}
 function reveal(button){
- const r=data[s.date].find(row=>row.id===+button.dataset.race);change(()=>s.seen[s.date+'/'+r.id]=true)
- dialog('Phone simulation · Display updated','<h2>'+esc(name(r))+'</h2><p>'+fmt(s.date,true)+'</p><div style="white-space:pre-line;line-height:1.55">'+esc(r.result)+'</div>')
+ const day=button.dataset.day
+ const r=data[day].find(row=>row.id===+button.dataset.race)
+ change(()=>s.seen[day+'/'+r.id]=true)
+ const result={name:name(r),day:stage(r)+' · '+fmt(day,true),tables:groups(r.result)}
+ dialog('Phone simulation · Display updated','<div class="fr-phone">'+phoneBody('success',brandLogo(),result)+'</div>')
 }
 $('preview').onclick=()=>{dialog(panelLabel(),'<div class="frame">'+screen(s.idx)+'</div><p class="sub">Simulator · Click “Show results” to simulate a scan. QR images are placeholders.</p>');$('modal').querySelectorAll('.reveal').forEach(b=>b.onclick=()=>reveal(b))
  if(followToday().length>2&&!s.solo)rotation=setTimeout(nextPage,12000)
@@ -293,7 +321,7 @@ $('share').onclick=()=>{dialog('Share board','<h2>Send an editable copy</h2><p>I
  $('download').onclick=()=>{
  const state=JSON.stringify({...s,copy:Date.now(),seen:{},mode:'hidden',phase:0,phases:{}}).replaceAll('<','\\u003c')
  const source=original.replace(/(<script id="initial"[^>]*>).*?(<\/script>)/s,(_,a,b)=>a+state+b)
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!doctype html>'+source],{type:'text/html'}));a.download='Breakaway-board.html';a.click();$('modal').close();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!doctype html>'+source],{type:'text/html'}));a.download='Flamme-Rouge-board.html';a.click();$('modal').close();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  }}
 // In preview each interval represents a new device refresh.
 function nextPage(){

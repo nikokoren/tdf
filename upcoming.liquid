@@ -1,0 +1,25 @@
+{% comment %}Use in the else branch of the loop over races.{% endcomment %}
+{% if upcoming %}
+  <strong style="font-size:30px">{% if upcoming.days == 1 %}Tomorrow{% else %}In {{ upcoming.days }} days{% endif %} · {{ upcoming.day | date: "%a %d %b" | escape }}</strong>
+  {% for event in upcoming.races %}
+    <div style="display:flex;justify-content:space-between;font-size:22px">
+      <strong>{% if event.header.badge != blank %}{{ event.header.badge | escape }} · {% endif %}{{ event.header.title | escape }}{% if event.header.context != blank %} · {{ event.header.context | escape }}{% endif %}</strong>
+      {% if event.start_local %}
+        <time datetime="{{ event.start_utc | escape }}" data-upcoming-zone="{{ trmnl.user.time_zone_iana | escape }}">Local start {{ event.start_local | escape }}</time>
+      {% endif %}
+    </div>
+  {% endfor %}
+  <script>
+    document.querySelectorAll('time[data-upcoming-zone]').forEach(el=>{
+      try {
+        const timeZone=el.dataset.upcomingZone
+        const instant=new Date(el.dateTime)
+        const day=instant.toLocaleDateString('sv-SE',{timeZone})
+        const offset=day==='{{ upcoming.day }}'?'':day>'{{ upcoming.day }}'?' +1d':' −1d'
+        el.textContent=new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit'}).format(instant)+offset
+      } catch { /* Keep the local start. */ }
+    })
+  </script>
+{% else %}
+  <strong>No followed races on the calendar</strong>
+{% endif %}

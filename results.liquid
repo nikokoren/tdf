@@ -1,60 +1,129 @@
-{% comment %}Inside the race loop. Keep the date visible for frozen standings.{% endcomment %}
-{% unless race.status == 'rest' %}
-  <div class="label">
-    {% if race.status == 'finished' %}
-      Finished
-    {% elsif race.start_utc and trmnl.user.time_zone_iana != blank %}
-      <time datetime="{{ race.start_utc | escape }}" data-race-day="{{ race.start_day | escape }}"
-        data-race-zone="{{ trmnl.user.time_zone_iana | escape }}">Local start {{ race.start_local | escape }}</time>
-      <script>
-        (() => {
-          document.querySelectorAll('time[data-race-zone]').forEach(el => {
-            try {
-              const fmt = new Intl.DateTimeFormat('en-US', {
-                timeZone: el.dataset.raceZone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit',
-                year: 'numeric', month: '2-digit', day: '2-digit', timeZoneName: 'short'
-              })
-              const p = Object.fromEntries(fmt.formatToParts(new Date(el.dateTime)).map(v => [v.type, v.value]))
-              const day = [p.year,p.month,p.day].join('-')
-              const offset = day === el.dataset.raceDay ? '' : day > el.dataset.raceDay ? ' +1d' : ' −1d'
-              el.textContent = 'Start · ' + p.timeZoneName + ' ' + p.hour + ':' + p.minute + offset
-              el.removeAttribute('data-race-zone')
-            } catch { /* Leave the original venue time visible. */ }
-          })
-        })()
-      </script>
-    {% else %}
-      Local start {{ race.start_local | default: 'TBC' | escape }}
-    {% endif %}
-  </div>
-{% endunless %}
-{% if race.view == 'results' %}
-  <div class="flex flex--row">
-    <div class="flex flex--col">
-      <strong>Podium</strong>
-      {% for row in race.tables.Podium limit: 3 %}<div>{{ row | escape }}</div>{% endfor %}
+{% comment %}Inside the race loop. The feed decides which result fields are permitted.{% endcomment %}
+<section style="width:100%;display:flex;flex-direction:column;gap:6px">
+  {% if forloop.first and total > 1 %}
+    <div style="display:flex;justify-content:space-between;font-weight:bold">
+      <span>{{ date | date: "%A %d %B" | escape }}</span>
+      <span>{{ total }} followed races today{% if pages > 1 %} · Page {{ page }} of {{ pages }}{% endif %}</span>
     </div>
-    {% if race.tables.GC %}
-      <div class="flex flex--col">
-        <strong>General classification</strong>
-        {% for row in race.tables.GC limit: 3 %}<div>{{ row | escape }}</div>{% endfor %}
+  {% endif %}
+  <header style="display:flex;align-items:center;gap:12px">
+    {% if race.header.badge != blank %}
+      <strong style="padding:6px 10px;background:#ffda00;color:#000;font-size:{% if race.rest_day %}32{% else %}23{% endif %}px">{{ race.header.badge | upcase | escape }}</strong>
+    {% endif %}
+    <div style="flex:1">
+      {% if race.header.context != blank %}<div>{{ race.header.context | escape }}</div>{% endif %}
+      <strong style="font-size:23px">{{ race.header.title | escape }}</strong>
+    </div>
+    <div style="text-align:right;flex-shrink:0;font-weight:bold">
+      {% case race.status %}
+        {% when 'finished' %}<strong style="font-size:26px">FINISHED</strong>
+        {% when 'cancelled' %}<strong>CANCELLED</strong>
+        {% when 'rest' %}{{ date | date: "%a %d %b" | escape }}
+        {% when 'awaiting' %}Awaiting results
+        {% else %}
+          {% if race.start_local %}
+            <div style="font-size:14px">{% if race.status == 'start_passed' %}Scheduled {% endif %}{% if race.start_utc and trmnl.user.time_zone_iana != blank %}Start{% else %}Local start{% endif %}</div>
+            <time style="font-size:30px" {% if race.start_utc %}datetime="{{ race.start_utc | escape }}" data-race-day="{{ race.start_day | escape }}" data-race-zone="{{ trmnl.user.time_zone_iana | escape }}"{% endif %}>{{ race.start_local | escape }}</time>
+          {% else %}Time unknown{% endif %}
+      {% endcase %}
+    </div>
+  </header>
+  {% if race.header.route != blank or race.header.facts != blank %}
+    <strong>{{ race.header.route | escape }}　{{ race.header.facts | escape }}</strong>
+  {% endif %}
+  {% if race.view == 'results' %}
+    <div style="display:flex;gap:12px">
+      <div style="flex:1">
+        <strong>{% if race.secondary and race.stage %}Stage winner{% else %}Podium{% endif %}</strong>
+        {% for row in race.tables.Podium limit: 3 %}
+          <div>{{ row | escape }}</div>
+          {% if race.secondary and race.stage %}{% break %}{% endif %}
+        {% endfor %}
       </div>
-    {% elsif race.tables['World Cup'] %}
-      <div class="flex flex--col">
-        <strong>World Cup</strong>
-        {% for row in race.tables['World Cup'] limit: 3 %}<div>{{ row | escape }}</div>{% endfor %}
+      {% if race.tables.GC %}
+        <div style="flex:1">
+          <strong>{% if race.secondary %}GC leader{% else %}General classification{% endif %}</strong>
+          {% for row in race.tables.GC limit: 3 %}
+            <div>{{ row | escape }}</div>
+            {% if race.secondary %}{% break %}{% endif %}
+          {% endfor %}
+        </div>
+      {% elsif race.tables['World Cup'] and race.secondary != true %}
+        <div style="flex:1">
+          <strong>World Cup</strong>
+          {% for row in race.tables['World Cup'] limit: 3 %}<div>{{ row | escape }}</div>{% endfor %}
+        </div>
+      {% endif %}
+    </div>
+    {% if race.next_race %}
+      <div style="display:flex;justify-content:space-between;padding:6px 10px;background:#ffda00;color:#000">
+        <strong>{% if race.next_race.classification == 'CDM' %}Next World Cup{% else %}Next CX race{% endif %}</strong>
+        <span>{{ race.next_race.name | remove_first: 'UCI World Cup ' | escape }}{% if race.next_category %} · {{ race.next_category | capitalize | escape }}{% endif %}</span>
+        <span>{{ race.next_race.day | date: "%a %d %b" | escape }}</span>
+        {% if race.next_race.start_utc and trmnl.user.time_zone_iana != blank %}
+          <time datetime="{{ race.next_race.start_utc | escape }}" data-race-day="{{ race.next_race.day | escape }}" data-race-zone="{{ trmnl.user.time_zone_iana | escape }}">Local start {{ race.next_race.start_local | escape }}</time>
+        {% elsif race.next_race.start_local %}
+          <span>Local start {{ race.next_race.start_local | escape }}</span>
+        {% endif %}
       </div>
     {% endif %}
-  </div>
-{% elsif race.start_gc %}
-  <div class="bg--black text--white" style="padding:4px 8px;font-size:18px;font-weight:bold">
-    PRE-STAGE GC · THROUGH {{ race.start_gc.day | escape }}
-  </div>
-  {% for row in race.start_gc.rows %}<div>{{ row | escape }}</div>{% endfor %}
-{% endif %}
-{% if race.qr_url %}
-  <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:auto">
-    <div>Show results</div>
-    <img width="130" height="130" src="{{ race.qr_url | escape }}" alt="Show results">
-  </div>
+  {% else %}
+    <div style="display:flex;align-items:flex-end;gap:12px">
+      <div style="flex:1">
+        {% if race.discipline == 'cx' %}
+          <strong>{{ race.venue | escape }}</strong>
+        {% endif %}
+        {% if race.start_gc %}
+          <div style="padding:4px 8px;font-size:18px;font-weight:bold;color:black;background:#ffda00">
+            {% unless race.status == 'rest' %}PRE-STAGE · {% endunless %}GC THROUGH {% if race.start_gc.stage == 'p' %}PROLOGUE{% else %}STAGE {{ race.start_gc.stage | escape }}{% endif %} · {{ race.start_gc.day | escape }}
+          </div>
+          {% if race.start_gc.hidden %}Standings hidden
+          {% else %}
+            <div style="display:flex;gap:16px">
+              <div>{% for row in race.start_gc.rows %}<div>{{ row | escape }}</div>{% else %}Standings unavailable{% endfor %}</div>
+              {% if trmnl.device.width > 1000 %}
+                <div>{% for leader in race.start_gc.leaders %}<div>{{ leader.label | escape }} · {{ leader.row | escape }}</div>{% endfor %}</div>
+              {% endif %}
+            </div>
+          {% endif %}
+        {% endif %}
+        {% if race.qr_url %}
+          {% if race.stage or race.start_gc %}<strong>Open {% if race.qr_stage == 'p' %}prologue{% else %}stage {{ race.qr_stage | escape }}{% endif %}</strong>{% endif %}
+          {% if race.reveal_at %}
+            Auto-reveal <time data-reveal="{{ race.reveal_at }}" data-race-zone="{{ trmnl.user.time_zone_iana | escape }}">{{ race.reveal_at | date: "%d %b %H:%M %Z" | escape }}</time>
+          {% endif %}
+        {% endif %}
+      </div>
+      {% if race.qr_url %}
+        <div style="display:flex;flex-direction:column;align-items:center;gap:3px">
+          <img width="100" height="100" src="{{ race.qr_url | escape }}" alt="Show results">
+          <strong>Show results</strong>
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+  {% if race.rotation %}
+    <div style="display:flex;align-items:center;justify-content:center;gap:8px" aria-label="Race {{ race.rotation.page }} of {{ race.rotation.pages }}">
+      <div style="flex:1;border-top:1px solid currentColor"></div>
+      {% for current in race.rotation.markers %}
+        <i style="height:8px;border-radius:4px;background:currentColor;width:{% if current %}28{% else %}8{% endif %}px"></i>
+      {% else %}{{ race.rotation.page }} / {{ race.rotation.pages }}{% endfor %}
+      <div style="flex:1;border-top:1px solid currentColor"></div>
+    </div>
+  {% endif %}
+</section>
+{% if trmnl.user.time_zone_iana != blank %}
+<script>
+  document.querySelectorAll('time[data-race-zone]').forEach(el => {
+    try {
+      const timeZone = el.dataset.raceZone
+      const time = el.dataset.reveal ? new Date(Number(el.dataset.reveal)*1000) : new Date(el.dateTime)
+      const day = time.toLocaleDateString('sv-SE',{timeZone})
+      const offset = day === el.dataset.raceDay ? '' : day > el.dataset.raceDay ? ' +1d' : ' −1d'
+      const clock = time.toLocaleTimeString('en-GB',{timeZone,hour:'2-digit',minute:'2-digit'})
+      el.textContent = el.dataset.reveal ? day+' '+clock : clock+offset
+      el.removeAttribute('data-race-zone')
+    } catch { /* Leave the original venue time visible. */ }
+  })
+</script>
 {% endif %}

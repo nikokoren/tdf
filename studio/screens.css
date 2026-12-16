@@ -1,0 +1,30 @@
+#logo svg{display:block;width:48px;height:48px}
+@media(max-width:900px){#logo svg{width:42px;height:42px}}
+.screen .pennant svg{display:block;width:100%;height:auto}
+.screen{background:#090b0b;color:white;width:800px;height:480px;position:absolute;left:0;top:0;overflow:hidden;white-space:normal;text-align:left;font:normal 18px Arial;transform-origin:top left}.section{position:relative;overflow:hidden}.section:nth-child(1){height:92px}.section:nth-child(2){height:286px}.section:nth-child(3){height:102px}
+
+[data-panel]:not([data-panel="color"]) .screen{background:#000}
+[data-panel="x"] #art,[data-panel="x"] .screen{height:600px}
+[data-panel="x"] .thumb,[data-panel="x"] .frame{aspect-ratio:4/3}
+[data-panel="x"] .section:nth-child(1){height:110px;padding-top:9px}
+[data-panel="x"] .section:nth-child(2){height:300px;padding-top:7px}
+[data-panel="x"] .section:nth-child(3){height:190px}
+[data-panel="bw"] .screen{filter:grayscale(1) url(#tones2)}
+[data-panel="og"] .screen{filter:grayscale(1) url(#tones4)}
+[data-panel="x"] .screen{filter:grayscale(1) url(#tones16)}
+.lead,.runner{position:relative;overflow:hidden}
+.lead svg,.runner svg{display:block}
+.screen>svg{display:block}
+.screen .reveal{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;right:18px;bottom:4px;padding:0;background:transparent;color:#ffda00;font:16px/17px Barlow,Arial;border:0;cursor:pointer;white-space:nowrap}
+.screen .reveal svg{display:block;width:76px;height:76px}
+.screen .reveal:hover{background:#333}
+.screen .pair .reveal,.screen .lead .reveal{right:36px;bottom:12px}
+.screen .pair .reveal svg{width:88px;height:88px}
+.screen .lead .reveal svg{width:108px;height:108px}
+.screen .runner .reveal{right:32px;bottom:9px}
+.screen .runner .reveal svg{width:70px;height:70px}
+[data-panel]:not([data-panel="color"]) .reveal{color:white}
+[data-panel="x"] .screen .reveal{right:34px;bottom:22px;font-size:19px;line-height:23px}
+[data-panel="x"] .screen .reveal svg{width:112px;height:112px}
+[data-panel="x"] .screen .runner .reveal{bottom:12px}
+[data-panel="x"] .screen .runner .reveal svg{height:85px;width:85px}

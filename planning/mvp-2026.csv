@@ -1,0 +1,65 @@
+discipline,group,race,category,first_day,last_day,race_days,wikidata_edition,cx_source_id
+road,Spring classics,Omloop Nieuwsblad,men,2026-02-28,2026-02-28,1,Q136720142,
+road,Spring classics,Omloop Nieuwsblad,women,2026-02-28,2026-02-28,1,Q136455159,
+road,Strade Bianche,Strade Bianche,men,2026-03-07,2026-03-07,1,Q136720271,
+road,Strade Bianche,Strade Bianche,women,2026-03-07,2026-03-07,1,Q136455160,
+road,Stage races,Paris-Nice,men,2026-03-08,2026-03-15,8,Q136557030,
+road,Stage races,Tirreno-Adriatico,men,2026-03-09,2026-03-15,7,Q136723963,
+road,Monuments,Milano-Sanremo,men,2026-03-21,2026-03-21,1,Q136724211,
+road,Monuments,Milano-Sanremo Donne,women,2026-03-21,2026-03-21,1,Q136455163,
+road,Spring classics,E3 Saxo Classic,men,2026-03-27,2026-03-27,1,Q136734948,
+road,Spring classics,In Flanders Fields (Gent–Wevelgem),men,2026-03-29,2026-03-29,1,Q136735256,
+road,Spring classics,In Flanders Fields (Gent–Wevelgem),women,2026-03-29,2026-03-29,1,Q136455165,
+road,Monuments,Tour of Flanders,men,2026-04-05,2026-04-05,1,Q136735977,
+road,Monuments,Tour of Flanders,women,2026-04-05,2026-04-05,1,Q136455166,
+road,Monuments,Paris-Roubaix,men,2026-04-12,2026-04-12,1,Q136736318,
+road,Monuments,Paris-Roubaix,women,2026-04-12,2026-04-12,1,Q136455167,
+road,Spring classics,Amstel Gold Race,men,2026-04-19,2026-04-19,1,Q136736437,
+road,Spring classics,Amstel Gold Race,women,2026-04-19,2026-04-19,1,Q136455168,
+road,Stage races,Tour of the Alps,men,2026-04-20,2026-04-24,5,Q137397543,
+road,Spring classics,La Flèche Wallonne,men,2026-04-22,2026-04-22,1,Q136736501,
+road,Spring classics,La Flèche Wallonne,women,2026-04-22,2026-04-22,1,Q136455169,
+road,Monuments,Liège-Bastogne-Liège,men,2026-04-26,2026-04-26,1,Q136745813,
+road,Monuments,Liège-Bastogne-Liège,women,2026-04-26,2026-04-26,1,Q136455170,
+road,Grand Tours,La Vuelta Femenina,women,2026-05-03,2026-05-09,7,Q133257571,
+road,Grand Tours,Giro d'Italia,men,2026-05-08,2026-05-31,21,Q136215113,
+road,Grand Tours,Giro d'Italia Women,women,2026-05-30,2026-06-07,9,Q136455175,
+road,Stage races,Tour Auvergne-Rhône-Alpes (Dauphiné),men,2026-06-07,2026-06-14,8,Q136751974,
+road,Stage races,Tour de Suisse,men,2026-06-17,2026-06-21,5,Q136752803,
+road,Stage races,Tour de Suisse Women,women,2026-06-17,2026-06-21,5,Q136455174,
+road,Grand Tours,Tour de France,men,2026-07-04,2026-07-26,21,Q126721429,
+road,Stage races,Tour of Austria,men,2026-07-08,2026-07-12,5,Q137456087,
+road,Grand Tours,Tour de France Femmes,women,2026-08-01,2026-08-09,9,Q134717284,
+road,Stage races,Deutschland Tour,men,2026-08-19,2026-08-23,5,Q135880340,
+road,Grand Tours,Vuelta a España,men,2026-08-22,2026-09-13,21,Q136763413,
+road,Road Worlds,Road Worlds · TT,men,2026-09-20,2026-09-20,1,Q141130468,
+road,Road Worlds,Road Worlds · TT,women,2026-09-20,2026-09-20,1,Q141262376,
+road,Road Worlds,Road Worlds · Road Race,women,2026-09-26,2026-09-26,1,Q141257684,
+road,Road Worlds,Road Worlds · Road Race,men,2026-09-27,2026-09-27,1,Q141124323,
+road,Monuments,Il Lombardia,men,2026-10-10,2026-10-10,1,Q136766938,
+cx,CX World Cup,World Cup · Ostrava,men,2026-11-27,2026-11-27,1,,18599
+cx,CX World Cup,World Cup · Ostrava,women,2026-11-27,2026-11-27,1,,18600
+cx,CX World Cup,World Cup · Tabor,men,2026-11-29,2026-11-29,1,,18601
+cx,CX World Cup,World Cup · Tabor,women,2026-11-29,2026-11-29,1,,18602
+cx,CX World Cup,World Cup · Glasgow,men,2026-12-13,2026-12-13,1,,18661
+cx,CX World Cup,World Cup · Glasgow,women,2026-12-13,2026-12-13,1,,18662
+cx,CX World Cup,World Cup · Antwerpen,men,2026-12-19,2026-12-19,1,,18677
+cx,CX World Cup,World Cup · Antwerpen,women,2026-12-19,2026-12-19,1,,18678
+cx,CX World Cup,World Cup · Koksijde,men,2026-12-20,2026-12-20,1,,18683
+cx,CX World Cup,World Cup · Koksijde,women,2026-12-20,2026-12-20,1,,18684
+cx,CX World Cup,World Cup · Gavere,men,2026-12-26,2026-12-26,1,,18701
+cx,CX World Cup,World Cup · Gavere,women,2026-12-26,2026-12-26,1,,18702
+cx,CX World Cup,World Cup · Namur,men,2026-12-27,2026-12-27,1,,18703
+cx,CX World Cup,World Cup · Namur,women,2026-12-27,2026-12-27,1,,18704
+cx,CX World Cup,World Cup · Besançon,men,2026-12-29,2026-12-29,1,,18705
+cx,CX World Cup,World Cup · Besançon,women,2026-12-29,2026-12-29,1,,18706
+cx,CX World Cup,World Cup · Zonhoven,men,2027-01-03,2027-01-03,1,,18731
+cx,CX World Cup,World Cup · Zonhoven,women,2027-01-03,2027-01-03,1,,18732
+cx,CX World Cup,World Cup · Benidorm,men,2027-01-17,2027-01-17,1,,18808
+cx,CX World Cup,World Cup · Benidorm,women,2027-01-17,2027-01-17,1,,18809
+cx,CX World Cup,World Cup · Hamme,men,2027-01-23,2027-01-23,1,,18813
+cx,CX World Cup,World Cup · Hamme,women,2027-01-23,2027-01-23,1,,18814
+cx,CX World Cup,World Cup · Hoogerheide,men,2027-01-24,2027-01-24,1,,18819
+cx,CX World Cup,World Cup · Hoogerheide,women,2027-01-24,2027-01-24,1,,18820
+cx,CX Worlds,CX Worlds · Oostende,women,2027-01-30,2027-01-30,1,,18826
+cx,CX Worlds,CX Worlds · Oostende,men,2027-01-31,2027-01-31,1,,18829

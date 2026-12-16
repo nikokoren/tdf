@@ -4,6 +4,14 @@ import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {calendarDay, handle} from './worker.js'
+import {brandLogo} from './studio/brand.js'
+
+test('the 512px plugin icon matches the shared final kilometre pennant', () => {
+  const icon = readFileSync('studio/flamme-rouge.svg', 'utf8').trim()
+  assert.equal(icon, brandLogo())
+  assert.match(icon, /width="512" height="512" viewBox="0 0 512 512"/)
+  assert.match(icon, /1 km/)
+})
 
 const origin='https://test.example'
 const day='2026-07-07'
@@ -40,7 +48,9 @@ test('preview is inert, scan reveals one result and requests one plugin refresh'
   assert.equal((await call('/feed')).status,401)
   const race=(await feed('hidden')).races[0]
   assert.match(await (await call(new URL(race.qr_url).pathname)).text(),/<svg/)
-  assert.doesNotMatch(await (await call('/results')).text(),/secret|GC/)
+  const phonePage=await (await call('/results')).text()
+  assert.match(phonePage,/aria-label="Flamme Rouge"/)
+  assert.doesNotMatch(phonePage,/secret|GC/)
   assert.equal((await feed('hidden')).races[0].unlocked,undefined)
   assert.equal((await (await open(race,day,env)).json()).winner,'secret3')
   await open(race,day,env)
@@ -85,7 +95,7 @@ test('two races on one day can independently show start GC and final results',as
   assert.equal(total,2)
   assert.equal(pages,1)
   assert.equal(races[0].view,'course')
-  assert.deepEqual(races[0].start_gc,{day:'2026-07-06',rows:['1. Leader','2. Chaser +1','3. Third +2']})
+  assert.deepEqual(races[0].start_gc,{day:'2026-07-06',stage:2,leaders:[{label:'Points',row:'1. Points leader'}],rows:['1. Leader','2. Chaser +1','3. Third +2']})
   assert.equal(races[1].view,'results')
   assert.deepEqual(races[1].tables.GC,['1. New leader'])
   const hidden=await feed('hidden'+both)
@@ -168,4 +178,247 @@ test('priority stays first as the second race rotates and cannot bypass filters'
     assert.equal(races[1].view,'course')
   }
   assert.deepEqual((await feed(options+'&race=A&race=D')).races.map(r=>r.id),['A','D'])
+})
+
+test('automatic priority ranks the schedule, treats categories equally and respects overrides',async()=>{
+  const {feed,sql,open}=fixture()
+  const dates=sql.prepare('UPDATE agenda SET races=? WHERE day=?')
+  const road={discipline:'road',classification:'2.UWT',category:'men'}
+  const tour={...road,id:'A',name:'Tour de France Femmes',category:'women',classification:'2.WWT'}
+  const other={...road,id:'B',name:'Tour de Pologne'}
+  const regional={id:'C',name:'Local cross',discipline:'cx',classification:'C2'}
+  const options='hidden&layout=auto&page=1'
+  dates.run(JSON.stringify([regional,other,tour]),day)
+  const first=await feed(options)
+  assert.equal(first.pages,2)
+  assert.deepEqual(first.races.map(r=>r.id),['A','B'])
+  assert.equal(first.races[0].priority,true)
+  await open(first.races[0])
+  const second=await feed('hidden&layout=auto&page=2')
+  assert.deepEqual(second.races.map(r=>r.id),['A','C'])
+  assert.equal(second.races[0].view,'results')
+  assert.equal((await feed(options+'&priority=equal')).races[0].priority,undefined)
+  assert.equal((await feed(options+'&priority=C')).races[0].id,'C')
+  assert.equal((await feed(options+'&race=B&race=C')).races[0].id,'B')
+  assert.equal((await feed(options+'&race=B')).races[0].priority,undefined)
+  dates.run(JSON.stringify([{...tour,rest_day:true},other]),day)
+  assert.equal((await feed(options)).races[0].id,'B')
+  dates.run(JSON.stringify([{...other,name:'Paris-Roubaix',start_utc:day+'T11:00:00Z'},
+    {...tour,name:'Paris-Roubaix',start_utc:day+'T09:00:00Z'},regional]),day)
+  const equal=await feed(options)
+  assert.deepEqual(equal.races.map(r=>r.id),['A','B'])
+  assert.equal(equal.races[0].priority,undefined)
+  assert.deepEqual((await feed('hidden&layout=auto&page=2')).races.map(r=>r.id),['C'])
+})
+
+test('CX results preview only a followed future race in the same category without leaking future results',async()=>{
+  const {feed,sql,open}=fixture()
+  const cup={id:'A',discipline:'cx',category:'women',classification:'CDM',name:'Glasgow'}
+  const local={...cup,id:'B',classification:'C2',name:'Bari',category:'men'}
+  const other={...local,id:'C',classification:'CDM',name:'Men’s cup'}
+  const early={...cup,id:'D',name:'Regional race',classification:'C2'}
+  const future={...cup,id:'E',name:'Antwerpen',start_utc:'2026-07-09T12:00:00Z',start_local:'14:00',
+    result:'secret future winner',qr_url:'secret token'}
+  const agenda=sql.prepare('INSERT OR REPLACE INTO agenda VALUES(?,?)')
+  agenda.run(day,JSON.stringify([local,cup]))
+  agenda.run('2026-07-08',JSON.stringify([early,other]))
+  agenda.run('2026-07-09',JSON.stringify([future]))
+  sql.prepare('UPDATE results SET standings=? WHERE race=? AND stage=3')
+    .run('Podium\n1. A\n2. B\n3. C\nWorld Cup\n1. D\n2. E\n3. F','A')
+  const options='hidden&layout=auto'
+  const first=await feed(options)
+  assert.equal(first.races[0].priority,true)
+  assert.equal(first.races[0].next_race,undefined)
+  await open(first.races[0])
+  const {races:[shown,hidden]}=await feed(options)
+  assert.equal(hidden.view,'course')
+  assert.equal(hidden.next_race,undefined)
+  assert.equal(shown.tables.Podium.length,3)
+  assert.deepEqual(shown.next_race,{day:'2026-07-09',name:'Antwerpen',category:'women',
+    classification:'CDM',start_local:'14:00',start_utc:'2026-07-09T12:00:00Z'})
+  assert.equal((await feed(options+'&race=A')).races[0].next_race,undefined)
+  assert.equal((await feed(options+'&race=A&race=E')).races[0].next_race.name,'Antwerpen')
+  assert.equal((await feed('live&race=B&race=C')).races[0].next_race.name,'Men’s cup')
+  assert.equal((await feed('live&classification=C2')).races[0].next_race,undefined)
+})
+
+test('catch-up targets the latest past stage and never falls back to stale GC',async()=>{
+  const {feed,sql,open}=fixture()
+  sql.exec("DELETE FROM results WHERE race='A' AND stage=3")
+  sql.prepare('INSERT INTO progress VALUES(?,?,1)').run(hash(reader),'A')
+  sql.exec("UPDATE results SET standings='GC'||char(10)||'1. Stale' WHERE stage=1")
+  const hidden=(await feed('hidden&race=A')).races[0]
+  assert.equal(hidden.qr_day,'2026-07-06')
+  assert.equal(hidden.qr_stage,2)
+  assert.equal(hidden.status,'scheduled')
+  assert.deepEqual(hidden.start_gc,{day:'2026-07-06',stage:2,hidden:true})
+  assert.doesNotMatch(JSON.stringify(hidden),/Stale|secret|GC2/)
+  assert.equal((await (await open(hidden)).json()).winner,'secret2')
+  const seen=(await feed('hidden&race=A')).races[0]
+  assert.equal(seen.qr_url,undefined)
+  assert.deepEqual(seen.start_gc.rows,[])
+  assert.doesNotMatch(JSON.stringify(seen),/Stale/)
+  sql.prepare('INSERT INTO results VALUES(?,?,?,?,?)').run('A',3,day,'Today','GC\n1. New')
+  const finish=(await feed('hidden&race=A')).races[0]
+  assert.equal(finish.qr_day,day)
+  assert.notEqual(finish.qr_url,hidden.qr_url)
+  await open(hidden)
+  assert.equal((await feed('hidden&race=A')).races[0].view,'course')
+})
+
+test('refresh rotation counts only secondary races, holds a scan and skips no pages',async t=>{
+  const {feed,sql,open}=fixture()
+  sql.prepare('UPDATE agenda SET races=?').run(JSON.stringify(['A','B','C','D'].map(id=>({id}))))
+  const options='hidden&layout=auto&priority=A'
+  let seconds=0
+  t.mock.method(Date,'now',()=>seconds*1000)
+  const first=await feed(options)
+  assert.deepEqual(first.races[0].rotation,{page:1,pages:3,markers:[true,false,false]})
+  seconds=899
+  assert.equal((await feed(options)).page,1)
+  await open(first.races[0])
+  seconds=901
+  assert.equal((await feed(options)).page,1)
+  seconds=1800
+  assert.equal((await feed(options)).page,2)
+  seconds=3600
+  assert.equal((await feed(options)).page,3)
+  assert.equal((await feed(options,other)).page,1)
+  seconds=4500
+  assert.equal((await feed(options)).page,1)
+  assert.equal((await feed(options+'&race=A&race=B')).races[0].rotation,undefined)
+})
+
+test('equal splits and secondary cards do not promote future rounds',async()=>{
+  const {feed,sql}=fixture()
+  const cup={id:'A',name:'Glasgow',discipline:'cx',category:'women',classification:'CDM'}
+  const agenda=sql.prepare('UPDATE agenda SET races=? WHERE day=?')
+  agenda.run(JSON.stringify([cup,{...cup,id:'B',category:'men'}]),day)
+  agenda.run(JSON.stringify([{...cup,id:'C',name:'Next'},{...cup,id:'D',name:'Next',category:'men'}]),'2026-07-08')
+  const pair=await feed('live&layout=auto')
+  assert.ok(pair.races.every(r=>!r.next_race))
+  const featured=await feed('live&layout=auto&priority=B')
+  assert.equal(featured.races[0].next_race.name,'Next')
+  assert.equal(featured.races[1].next_race,undefined)
+})
+
+test('only new pairings default to Show all and a three-hour timed delay',async()=>{
+  const {feed,sql}=fixture()
+  sql.prepare("INSERT INTO defaults_by_reader VALUES(?,'live',3)").run(hash(reader))
+  assert.equal((await feed('')).races[0].view,'results')
+  assert.equal((await feed('',other)).races[0].view,'course')
+  assert.equal((await feed('hidden')).races[0].view,'course')
+  sql.exec('UPDATE published SET at=unixepoch()-10801')
+  assert.equal((await feed('timed')).races[0].view,'results')
+  assert.equal((await feed('timed',other)).races[0].view,'course')
+})
+
+test('phone response renders ranked rows safely without a second click',async()=>{
+  const {feed,call,sql}=fixture()
+  sql.prepare('UPDATE results SET standings=? WHERE stage=3').run('Podium\n1. Rider <img>\nGC\n1. Leader')
+  const code=(await feed('hidden')).races[0].qr_url.split('/').pop()
+  const page=await call('/open',{method:'POST',headers:{Origin:origin,Accept:'text/html'},body:code})
+  const html=await page.text()
+  assert.match(html,/Rider &lt;img&gt;/)
+  assert.doesNotMatch(html,/<img>|secret/)
+  assert.match(html,/General classification/)
+  assert.equal((await feed('hidden')).races[0].view,'results')
+})
+
+test('empty day previews only the first matching date with schedule fields',async()=>{
+  const {feed,sql}=fixture()
+  sql.prepare('UPDATE agenda SET races=? WHERE day=?').run(JSON.stringify([
+    {id:'C',category:'women',rest_day:true},
+    {id:'D',category:'men',name:'Other'},
+    {id:'E',category:'women',name:'Tomorrow',winner:'Secret',result:'Hidden',qr_url:'Private'}
+  ]),'2026-07-08')
+  const later=await feed('hidden&category=women&race=C&race=D&race=E')
+  assert.equal(later.upcoming.days,1)
+  assert.deepEqual(later.upcoming.races,[{day:'2026-07-08',category:'women',name:'Tomorrow',header:{title:'Tomorrow',badge:'',route:'',facts:'',context:''}}])
+  assert.equal((await feed('hidden&race=C')).upcoming,undefined)
+})
+
+test('stage labels come from the agenda when a prologue offsets result keys',async()=>{
+  const {feed,sql}=fixture()
+  sql.prepare('UPDATE agenda SET races=? WHERE day=?').run(JSON.stringify([{id:'A',stage:'1'}]),'2026-07-06')
+  sql.exec("DELETE FROM results WHERE race='A' AND stage=3")
+  const [race]=(await feed('hidden&race=A')).races
+  assert.equal(race.qr_stage,'1')
+  assert.equal(race.start_gc.stage,'1')
+})
+
+test('badges follow the selected season, even if the second category races tomorrow',async()=>{
+  const {call,sql}=fixture()
+  const men={id:'M',category:'men',discipline:'road',name:'Roubaix'}
+  const women={id:'W',category:'women',discipline:'cx',name:'UCI World Cup Glasgow',
+    cup_round:3,cup_total:12,classification:'CDM'}
+  const update=sql.prepare('UPDATE agenda SET races=? WHERE day=?')
+  update.run(JSON.stringify([men]),day)
+  update.run(JSON.stringify([women]),'2026-07-08')
+  const header=async (date,filter='')=>{
+    const response=await call('/feed?'+filter,{headers:{Authorization:'Bearer '+reader}},date)
+    return (await response.json()).races[0].header
+  }
+  assert.equal((await header(day)).badge,'Men')
+  assert.equal((await header(day,'category=men')).badge,'')
+  assert.equal((await header(day,'race=M')).badge,'')
+  const all=await header('2026-07-08')
+  assert.equal(all.badge,'Round 3 of 12')
+  assert.equal(all.context,'Cyclocross · World Cup · Women')
+  assert.equal((await header('2026-07-08','discipline=cx')).context,'World Cup')
+  for(const [fields,badge] of [[{stage:'p'},'Prologue'],[{stage:'9'},'Stage 9'],[{rest_day:true},'Rest day']]){
+    update.run(JSON.stringify([{...men,...fields}]),day)
+    assert.equal((await header(day)).badge,badge)
+    assert.equal((await header(day,'category=men')).context,'')
+  }
+})
+
+test('TRMNL fields use column-zero keynames and multiline options in the ZIP and editor',async()=>{
+  const {fieldsYaml}=await import('./recipe/build.js')
+  const {parse}=await import('yaml')
+  const fields=[
+    {name:'Race',keyname:'picks',field_type:'select',multiple:true,optional:true,
+      options:[{'World Cup · Women':'cx:antwerpen:2026-12-19:women'},{'Nice · Men':'road:one@google.com'}]},
+    {keyname:'delay_hours',field_type:'select',name:'Delay',options:[{'3 hours':'3'}],default:'3'}
+  ]
+  const editor=fieldsYaml(fields)
+  assert.deepEqual(editor.match(/^- keyname: .+$/gm),['- keyname: picks','- keyname: delay_hours'])
+  assert.match(editor,/^  options:\n  - World Cup · Women: /m)
+  assert.deepEqual(parse(editor),fields)
+  assert.deepEqual(parse('custom_fields:\n'+editor,{version:'1.1'}).custom_fields,fields)
+})
+
+test('TRMNL polling header authenticates a saved reader key and fails closed on empty settings',async()=>{
+  const {pollingHeader}=await import('./recipe/build.js')
+  const {Liquid}=await import('liquidjs')
+  const {call}=fixture()
+  const engine=new Liquid()
+  for(const [input,status] of [[reader,200],['  '+reader+'\n',200],['',401],[undefined,401]]){
+    const header=engine.parseAndRenderSync(pollingHeader,{reader_key:input})
+    const [name,value]=header.split('=')
+    assert.equal(name,'authorization')
+    if(status===200)assert.ok(value==='Bearer '+reader)
+    const result=await call('/feed?device=1&mode=hidden',{headers:{[name]:value}})
+    assert.equal(result.status,status)
+  }
+})
+
+test('device markup includes the review artwork and only public route annotations',async()=>{
+  const {artwork}=await import('./recipe/artwork.js')
+  const {forDevice}=await import('./recipe/device.js')
+  const {Liquid}=await import('liquidjs')
+  const {sql}=fixture()
+  const race={name:'Roubaix',category:'men',distance_km:258.3,elevation_m:[18,20,19],
+    cobbles:[{number:19,name:'Arenberg',km:163,metres:2300}],result:'FORBIDDEN-RESULT',
+    qr_url:'FORBIDDEN-QR',tables:{Podium:['FORBIDDEN-PODIUM']}}
+  sql.prepare('UPDATE agenda SET races=? WHERE day=?').run(JSON.stringify([race]),day)
+  const template=artwork(sql)
+  assert.ok(template.includes(readFileSync('studio/race-art.js','utf8')))
+  assert.match(template,/Arenberg/)
+  assert.doesNotMatch(template,/FORBIDDEN-|%%[A-Z]+%%/)
+  assert.equal(forDevice(race).distance_km,258.3)
+  const html=new Liquid({strictFilters:true}).parseAndRenderSync(template,{
+    date:day,races:[{header:{title:'Test "route" </script>'}}]})
+  assert.equal(html.match(/<\/script>/g).length,1)
+  assert.match(html,/data:font\/woff2;base64,/)
 })

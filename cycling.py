@@ -55,6 +55,13 @@ def cross(page, category):
                    discipline="cx", category=category, start=day, end=day)
 
 
+def number_cup_rounds(races):
+    """Count the published season calendar before filtering the user's races."""
+    cup = sorted((r for r in races if r.get('classification') == 'CDM'), key=lambda r: r['start'])
+    for number, race in enumerate(cup, 1):
+        race.update(cup_round=number, cup_total=len(cup))
+
+
 def refresh():
     index = fetch("https://inrng.com/calendar/")
     url = re.search(r'https://calendar\.google\.com/calendar/ical/[^"<> ]+?/public/basic\.ics', index)
@@ -71,6 +78,7 @@ def refresh():
         races = list(cross_calendar(page, category))
         if not races:
             raise ValueError(f"Empty {category} CX calendar")
+        number_cup_rounds(races)
         events.extend(races)
     if len({e["id"] for e in events}) != len(events):
         raise ValueError("Duplicate event ID")
@@ -79,18 +87,27 @@ def refresh():
 
 # Only convert venue times for editions with known start locations.
 def race_zone(event,day):
+    name = event['name']
+    if event.get('discipline')=='cx' and '2026-11-27'<=day<='2027-01-31':
+        zone = {
+            'UCI World Cup Ostrava':'Europe/Prague', 'UCI World Cup Tabor':'Europe/Prague',
+            'UCI World Cup Glasgow':'Europe/London', 'UCI World Cup Antwerpen':'Europe/Brussels',
+            'UCI World Cup Koksijde':'Europe/Brussels', 'UCI World Cup Gavere':'Europe/Brussels',
+            'UCI World Cup Namur':'Europe/Brussels', 'UCI World Cup Besançon':'Europe/Paris',
+            'UCI World Cup Zonhoven':'Europe/Brussels', 'UCI World Cup Benidorm':'Europe/Madrid',
+            'UCI World Cup Hamme':'Europe/Brussels', 'UCI World Cup Hoogerheide':'Europe/Amsterdam',
+            'UCI World Championships Oostende':'Europe/Brussels',
+        }.get(name)
+        if zone:
+            return zone
     if day[:4]!='2026':
         return None
-    name = event['name']
     if name == 'Tour de France':
         return 'Europe/Madrid' if day <= '2026-07-06' else 'Europe/Paris'
     if name == 'Tour de France Femmes':
         return 'Europe/Zurich' if day <= '2026-08-03' else 'Europe/Paris'
     return {
         'Paris-Roubaix': 'Europe/Paris',
-        'UCI World Cup Glasgow': 'Europe/London',
-        'UCI World Cup Antwerpen': 'Europe/Brussels',
-        'UCI World Cup Koksijde': 'Europe/Brussels',
         'HG Cross Mol - Zilvermeercross': 'Europe/Brussels',
         'Japanese National Championships Watari': 'Asia/Tokyo',
         'Ciclocross Internacional Ciudad De Tarazona': 'Europe/Madrid',
@@ -107,21 +124,28 @@ def daily(events, day, discipline=None, category=None):
             continue
         if event["start"] <= day <= event["end"]:
             # New provider fields stay private until reviewed for spoilers.
-            allowed = ("id", "name", "discipline", "category", "classification", "start", "end")
+            allowed = ("id", "name", "discipline", "category", "classification", "start", "end", "cup_round", "cup_total")
             row = {key: event[key] for key in allowed if key in event}
             km = event.get("opening_day_km")
             if day == row["start"] and km is not None:
                 row["distance_km"] = km
             detail = event.get("days", {}).get(day, {})
-            for field in ("stage", "rest_day", "route", "terrain", "distance_km",
+            for field in ("stage", "rest_day", "cancelled", "route", "terrain", "distance_km",
                           "elevation_m", "climbs", "start_local", "finish_local",
-                          "departure", "arrival", "cobbles"):
+                          "departure", "arrival", "cobbles", "venue", "ascent_m"):
                 if field in detail:
                     row[field] = detail[field]
             if row.get('start_local') and (zone := race_zone(row, day)):
-                local = datetime.fromisoformat(day+'T'+row['start_local']).replace(tzinfo=ZoneInfo(zone))
+                def instant(clock):
+                    local = datetime.fromisoformat(day+'T'+clock).replace(tzinfo=ZoneInfo(zone))
+                    return local.astimezone(timezone.utc).isoformat()
                 row['start_day'] = day
-                row['start_utc'] = local.astimezone(timezone.utc).isoformat()
+                row['start_utc'] = instant(row['start_local'])
+                if row.get('finish_local'):
+                    row['finish_utc'] = instant(row['finish_local'])
+                if row.get('cobbles'):
+                    row['cobbles'] = [dict(c, window_utc=list(map(instant, c['window_local'])))
+                                      if 'window_local' in c else c for c in row['cobbles']]
             rows.append(row)
     return {"date": day, "races": rows}
 

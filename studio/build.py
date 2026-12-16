@@ -1,14 +1,22 @@
 """Bundle a portable, offline studio from the current local snapshot."""
 from pathlib import Path
-import base64,hashlib,json,sys
+import argparse,hashlib,json,sys
+from bundle import bundle
 from datetime import date,timedelta
 here=Path(__file__).resolve().parent
 root=here.parent
 sys.path.insert(0,str(root))
 from cycling import daily
 
-events=json.loads((root/'calendar.json').read_text())
-results={(r['race'],r['day']):r for r in json.loads((root/'results.local.json').read_text())}
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--mvp',action='store_true',help='Use the isolated MVP calendar with fictional results')
+parser.add_argument('--demo',action='store_true',help='Use fictional results only')
+args=parser.parse_args()
+if args.mvp and not args.demo:
+    parser.error('--mvp requires --demo to keep the private results out of the studio')
+source=root/'.race-cache/mvp' if args.mvp else root
+events=json.loads((source/'calendar.json').read_text())
+results={} if args.demo else {(r['race'],r['day']):r for r in json.loads((root/'results.local.json').read_text())}
 days={}
 # Keep preferences stable across calendar refreshes without embedding provider IDs.
 ids={e['id']:int(hashlib.sha256(e['id'].encode()).hexdigest()[:12],16) for e in events}
@@ -25,7 +33,13 @@ while day<=end:
             row['result']=result['standings']
     days[str(day)]=sorted(rows,key=lambda r: (not r.get('elevation_m'),not r.get('start_local'),not r.get('stage')))
     day+=timedelta(days=1)
-template=(here/'studio.html').read_text()
-for key,value in [('DISPLAYS',(here/'standings.js').read_text().replace('export function','function')+(here/'displays.js').read_text()),('BARLOW',base64.b64encode((here/'barlow.ttf').read_bytes()).decode()),('FONT',base64.b64encode((here/'display.ttf').read_bytes()).decode()),('LICENSE',(here/'OFL.txt').read_text()+(here/'Barlow-OFL.txt').read_text()),('DATA',json.dumps(days,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')),('QR',(root/'node_modules/qrcode-generator/dist/qrcode.js').read_text())]:
-    template=template.replace('%%'+key+'%%',value)
-(root/'Breakaway.html').write_text(template)
+demo=''
+if args.demo:
+    demo=(here/'fictional.js').read_text()+"""
+for(const d of days)for(const r of data[d]){
+ if(!r.cancelled&&!r.rest_day&&(r.stage||r.start===r.end))r.result=fictional(d,r)
+}
+document.querySelector('header .path').textContent='Studio · Fictional results'
+"""
+bundle('studio.html',root/('Flamme-Rouge-mvp.html' if args.mvp else 'Flamme-Rouge-demo.html' if args.demo else 'Flamme-Rouge.html'),days,
+       DEMO=demo,MVP=json.dumps(args.mvp),STORE='mvp' if args.mvp else 'demo' if args.demo else 'main')

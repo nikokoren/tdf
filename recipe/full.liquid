@@ -1,0 +1,169 @@
+{% comment %}Build with recipe/build.js. The native full-screen layout supplies the available viewport and panel classes.{% endcomment %}
+<style>
+/* %%LICENSE%% */
+@font-face{font-family:Barlow;src:url(data:font/woff2;base64,%%BARLOW%%) format('woff2')}
+@font-face{font-family:Race;src:url(data:font/woff2;base64,%%DISPLAY%%) format('woff2')}
+.layout.fr {padding:0!important;position:relative;background:black;color:white;overflow:hidden}
+.fr .fr-board {position:absolute;left:0;top:0;width:800px;transform-origin:top left;white-space:normal;text-align:left;font:normal 18px Arial;letter-spacing:normal}
+.fr .fr-board svg {display:block;max-width:none;max-height:none;flex:none}
+.fr .fr-board text {font-weight:400;line-height:normal}
+.fr .fr-board :is(.lead,.runner,.fr-foot){position:relative}
+.fr .fr-board .fr-qr {position:absolute;right:18px;bottom:3px;display:flex;flex-direction:column;align-items:center;gap:2px;color:white;font:16px/17px Barlow,Arial}
+.fr .fr-board .fr-qr img {display:block;width:82px;height:82px;image-rendering:pixelated;background:white}
+.fr .fr-board .pair .fr-qr,.fr .fr-board .lead .fr-qr,.fr .fr-board .runner .fr-qr {right:38px;bottom:12px}
+.fr .fr-board .pair .fr-qr img,.fr .fr-board .lead .fr-qr img {width:106px;height:106px}
+.fr .fr-board .runner .fr-qr img {width:78px;height:78px}
+.fr .fr-board.fr-tall .fr-foot .fr-qr {bottom:18px;right:34px;font-size:19px;line-height:24px}
+.fr .fr-board.fr-tall .fr-foot img {width:124px;height:124px}
+.fr .fr-board.fr-color .fr-qr {color:#ffda00}
+</style>
+<div class="layout layout--col fr" data-zone="{{ trmnl.user.time_zone_iana | escape }}"
+ data-day="{{ date | escape }}" data-replay="{{ replay | escape }}" data-page="{{ page }}" data-pages="{{ pages }}" data-total="{{ total }}"
+ data-races="{{ races | json | escape }}" {% if upcoming %}data-next="{{ upcoming | json | escape }}"{% endif %}
+ {% if following %}data-later="{{ following | json | escape }}"{% endif %}>
+  <span class="label">{{ date | date: "%A %d %B" | upcase }}</span>
+  {% for race in races %}
+    <span class="title">{{ race.header.title | escape }} · {% if race.status == 'finished' %}Finished{% else %}{{ race.start_local | escape }}{% endif %}</span>
+  {% else %}
+    <span class="title">{% if upcoming %}Up next · {{ upcoming.races.first.header.title | escape }}{% else %}No upcoming races{% endif %}</span>
+  {% endfor %}
+</div>
+{% raw %}
+<script>
+(() => {
+ const layout=document.currentScript.previousElementSibling
+ const feed=layout.dataset
+ const panel=layout.closest('.screen')
+ const classes=panel?.className||''
+ const color=/screen--(color-|[68]bit)/.test(classes)
+ const depth=/screen--4bit/.test(classes)?'x':/screen--2bit/.test(classes)?'og':'bw'
+ const s={date:feed.day,zone:feed.zone||'venue',page:(+feed.page||1)-1,panel:color?'color':depth}
+ try {new Intl.DateTimeFormat('en',{timeZone:s.zone})}catch{s.zone='venue'}
+ const races=JSON.parse(feed.races||'[]')
+ const next=feed.next?JSON.parse(feed.next):null
+ const later=feed.later?JSON.parse(feed.later):null
+ const routes=%%ROUTES%%
+ %%ART%%
+
+ // The Worker alone decides which rows and which reveal URLs can be shown.
+ const groups=tables=>tables
+ const followToday=()=>races
+ const pageCount=()=>+feed.pages
+ const upcoming=()=>next
+ const nextCrossRace=r=>r.next_race
+ const startInstant=r=>Date.parse(r.start_utc)
+ const available=r=>r.status==='finished'
+ const openResult=r=>r.view==='results'&&r.tables?.Podium?.length
+ const protectedDay=r=>r.qr_url&&r.qr_day
+ const previousGC=r=>r.start_gc&&{
+   ...r.start_gc,rest:r.rest_day,rows:r.start_gc.rows||[],
+   tables:Object.fromEntries((r.start_gc.leaders||[]).map(l=>[l.label,[l.row]])),
+   through:r.start_gc.stage==='p'?'Prologue':'Stage '+r.start_gc.stage
+ }
+ function revealNote(r,day){
+   if(!day)return ''
+   if(r.reveal_at){
+     const time=new Date(Math.ceil(r.reveal_at/3600)*3600000)
+     if(s.zone==='venue')return 'Timed reveal'
+     return 'Auto-reveal ~'+time.toLocaleString('en-GB',{timeZone:s.zone,weekday:'short',hour:'2-digit',minute:'2-digit'})
+   }
+   if(day!==s.date)return r.qr_stage==='p'?'Prologue results':'Stage '+r.qr_stage+' results'
+   return ''
+ }
+ function scan(r,day){
+   if(!day||!r.qr_url)return ''
+   return '<div class="fr-qr"><img src="'+esc(r.qr_url)+'" alt="Show results"><span>Show results</span></div>'
+ }
+ function statusSlot(r){
+   if(r.rest_day)return null
+   if(available(r))return ['','FINISHED']
+   if(r.status==='cancelled')return ['','CANCELLED']
+   if(r.status==='awaiting')return ['','Awaiting results']
+   const [label,time]=startSlot(r)
+   return [r.status==='start_passed'?label.replace(/start/i,'Scheduled'):label,time]
+ }
+ function heading(r){
+   const h=r.header||{title:r.name.replace(/^UCI World Cup /i,''),badge:r.showCategory?category(r):'',context:''}
+   if(!feed.replay||races.length>1)return h
+   // The route endpoints are already on the cobble profile.
+   if(r.cobbles)return {...h,badge:'Replay',context:category(r),route:openResult(r)?h.route:''}
+   return {...h,context:[h.context,'Replay'].filter(Boolean).join(' / ')}
+ }
+ function dayStrip(){
+   const page=+feed.pages>1&&!races[0]?.priority?'   /   PAGE '+feed.page+' OF '+feed.pages:''
+   return type(18,26,fmt(s.date,true).toUpperCase(),18,white,360)+
+    type(782,26,(feed.replay?'REPLAY   /   ':'')+feed.total+' FOLLOWED RACES TODAY'+page,17,yellow,395,'end')
+ }
+ function schedule(r){
+   return svg(800,286,rect(18,6,764,274,'#1b1e1d')+type(400,165,'Rest day',46,white,660,'middle','Race'))
+ }
+ function card(r){
+   // The original Worker sent the distance only inside the header.
+   if(!r.distance_km&&r.header.facts?.match(/^[0-9.]+ km/))r.distance_km=parseFloat(r.header.facts)
+   const [low,climbs,sectors,points]=routes[[s.date,r.name,r.category,r.distance_km].join('/')]||[]
+   if(sectors)r.cobbles=sectors.map(([number,name,km,metres,window_local,window_utc])=>({number,name,km,metres,window_local,window_utc}))
+   if(r.course&&low!=null){
+     r.climbs=climbs
+     r.elevation_m=points||r.course.track.split(' ').map(pt=>Math.round(low+(88-Number(pt.split(',')[1]))*(r.course.peak-low)/76))
+   }
+   if(r.stage&&r.departure&&r.arrival)r.header.route=r.departure+' → '+r.arrival
+   if(r.next_race)r.next_race.showCategory=r.next_category
+   if(openResult(r))r.result=r.tables
+ }
+ races.forEach(card)
+ function calendar(){
+   let b=type(20,41,fmt(s.date,true).toUpperCase(),18,grey,640)
+   if(!next)return svg(800,height(),b+type(20,height()/2,'No upcoming races',42,white,760))
+   const step=tall()?126:92
+   b+=type(18,110,next.days===1?'TOMORROW':'IN '+next.days+' DAYS',64,yellow,760,'start','Race')
+   b+=type(20,155,fmt(next.day,true).toUpperCase(),23,white,752)
+   next.races.forEach((r,i)=>{
+     b+='<g transform="translate(0 '+(184+step*i)+')">'+raceBar(r)+'</g>'
+   })
+   if(later)b+=rect(18,height()-76,764,1,grey)+type(18,height()-35,'THEN   /   '+later.header.title.toUpperCase(),22,white,534)+type(782,height()-35,fmt(later.day).toUpperCase(),19,yellow,216,'end')
+   return svg(800,height(),b)
+ }
+ function compose(){
+   const [r,other]=races
+   if(!r)return calendar()
+   if(other){
+     if(r.priority)return priorityScreen(r,other).replace('class="screen"','class="fr-stack"')
+     return svg(800,40,dayStrip())+races.map(compact).join('')
+   }
+   if(openResult(r))return resultsScreen(r)
+   const prior=previousGC(r)
+   if(r.rest_day&&prior?.rows.length)return restSummary(r,prior,0)
+   const head=mast(r,0)
+   const profile=course(r)
+   return '<div style="padding-block:'+(tall()?9:0)+'px">'+head+'</div>'+
+     '<div style="padding-block:'+(tall()?7:0)+'px">'+profile+'</div>'+
+     '<div class="fr-foot">'+footer(r,6,3)+'</div>'
+ }
+ const board=document.createElement('div')
+ let last=''
+ function draw(){
+   const w=layout.clientWidth,h=layout.clientHeight
+   if(!w||!h)return
+   const size=w+'x'+h
+   if(last===size)return
+   last=size
+   const upright=w/h<1.5
+   s.panel=color?'color':depth
+   s.tall=upright
+   board.className='fr-board'+(tall()?' fr-tall':'')+(color?' fr-color':'')
+   board.style.transform='scale('+w/800+','+h/height()+')'
+   board.innerHTML=panelColors(compose())
+   layout.replaceChildren(board)
+ }
+ const ready=Promise.all(['Barlow','Race'].map(face=>document.fonts.load('24px '+face)))
+ ready.catch(()=>{}).then(()=>{
+   draw()
+   const observer=new ResizeObserver(()=>{
+     if(!layout.isConnected)observer.disconnect()
+     else draw()
+   })
+   observer.observe(layout)
+ })
+})()
+</script>
+{% endraw %}

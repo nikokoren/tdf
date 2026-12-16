@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flamme Rouge · Design review</title>
+<!-- %%LICENSE%% -->
+<style>
+@font-face{font-family:Barlow;src:url(data:font/ttf;base64,%%BARLOW%%)}
+@font-face{font-family:Race;src:url(data:font/ttf;base64,%%FONT%%)}
+%%STYLE%%
+%%SCREENS%%
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="filters"></defs></svg>
+<header class="top">
+ <button id="home" class="bare"><span id="logo">Flamme Rouge</span></button><span class="crumb">Design review</span>
+ <span id="saveState" class="push"></span>
+ <button id="activity"><span data-icon="chat"></span>Comments <b id="openCount">0</b></button>
+ <button id="share" class="dark"><span data-icon="export"></span>Share<span class="wide"> review</span></button>
+</header>
+<div id="workspace">
+ <aside>
+  <div class="eyebrow">Review plan</div>
+  <nav id="chapters"></nav>
+  <div id="progress"></div>
+ </aside>
+ <main>
+  <div class="intro">
+   <div><h1>Screen overview</h1>
+   <div class="helper">Open a screen to pin a comment or select its rule to discuss when it appears.</div></div>
+   <div class="row"><label class="showPins"><input id="showPins" type="checkbox" checked> Show pins</label>
+    <div class="legend"><i></i> Fictional results</div>
+   </div>
+  </div>
+  <div class="tools">
+   <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="Find a screen or rule" aria-label="Search screens, rules and settings"></label>
+   <select id="mobileNav" aria-label="Section"></select>
+   <select id="filter" aria-label="Review status"><option value="all">All statuses</option><option value="headers">Round 6 · Headers</option><option value="cxChanges">Six CX revisions</option><option value="updates">Updated screens</option><option value="todo">To review</option><option value="done">Reviewed</option><option value="open">Open comments</option><option value="noted">All comments</option><option value="ask">Open decisions</option></select>
+   <select id="device" class="push" aria-label="Preview display"></select>
+   <div class="seg" id="density"><button data-cols="2" title="Two columns" aria-label="Two columns" data-icon="two"></button><button data-cols="3" title="Three columns" aria-label="Three columns" data-icon="three"></button><button data-cols="4" title="Four columns" aria-label="Four columns" data-icon="four"></button></div>
+  </div>
+  <div id="board">Loading screens…</div>
+ </main>
+</div>
+<dialog id="inspector" aria-label="Screen review"></dialog>
+<dialog id="inbox" aria-label="Review comments"></dialog>
+<dialog id="sharing" aria-label="Share review"></dialog>
+<input type="file" id="importer" accept=".json,application/json" hidden>
+<script id="data" type="application/json">%%DATA%%</script>
+<script id="reviewState" type="application/json">null</script>
+<script>%%QR%%</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),seed=JSON.parse($('reviewState').textContent)
+const original=document.documentElement.outerHTML
+let s,focus=-1,data=JSON.parse($('data').textContent)
+const days=Object.keys(data)
+%%COMMON%%
+%%DISPLAYS%%
+%%CASES%%
+%%REVIEW%%
+</script>
+</body></html>

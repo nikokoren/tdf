@@ -110,3 +110,28 @@ class CalendarAnalysis(unittest.TestCase):
         self.assertEqual(data['departure'],'Denain')
         self.assertEqual([x['km'] for x in data['cobbles']],[10,12])
         self.assertFalse(roubaix_roadbook(doc,'2026-04-11',20))
+
+class ScheduleDetails(unittest.TestCase):
+    def test_rounds_count_a_category_before_selection(self):
+        from cycling import number_cup_rounds
+        from sources import cx_venue
+        races = [dict(start='2026-12-19',classification='CDM'),
+                 dict(start='2026-12-14',classification='C2'),
+                 dict(start='2026-12-13',classification='CDM')]
+        number_cup_rounds(races)
+        self.assertEqual([r.get('cup_round') for r in races], [2, None, 1])
+        self.assertEqual(races[0]['cup_total'], 2)
+        doc = html.fromstring("""<script type="application/ld+json">
+            {"@type":"SportsEvent","startDate":"2026-12-13","winner":"Hidden",
+            "location":{"@type":"Place","name":"Bari, Italy"}}</script>""")
+        self.assertEqual(cx_venue(doc, '2026-12-13'), 'Bari, Italy')
+        self.assertIsNone(cx_venue(doc, '2025-12-13'))
+
+    def test_sector_window_uses_the_verified_zone_and_leaves_input_unchanged(self):
+        day='2026-04-12'
+        details=dict(start_local='10:50',finish_local='16:49',cobbles=[dict(window_local=['13:07','13:19'])])
+        event=dict(start=day,end=day,name='Paris-Roubaix',days={day:details})
+        row=daily([event],day)['races'][0]
+        self.assertEqual(row['cobbles'][0]['window_utc'],[day+'T11:07:00+00:00',day+'T11:19:00+00:00'])
+        self.assertNotIn('window_utc',details['cobbles'][0])
+        self.assertEqual(row['finish_utc'],day+'T14:49:00+00:00')

@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 from playwright.sync_api import sync_playwright
 
-BUNDLE = Path(__file__).resolve().parents[1] / 'Breakaway.html'
+BUNDLE = Path(__file__).resolve().parents[1] / 'Flamme-Rouge.html'
 # Synthetic results for screenshots and regression checks only.
 MORNING = """Podium
 1. Yesterday 4:02:13
@@ -41,6 +41,8 @@ def check(browser, output):
     page.goto('https://studio.test/')
     page.set_default_timeout(5000)
     page.wait_for_selector('.mini')
+    assert page.title().startswith('Flamme Rouge')
+    assert page.locator('#logo svg[aria-label="Flamme Rouge"]').is_visible()
     page.evaluate("""([prior, final, classic])=>{
         for(const [date, text] of [['2026-07-23',prior],['2026-07-24',final]]){
           data[date].find(r=>r.name==='Tour de France').result=text
@@ -75,9 +77,16 @@ def check(browser, output):
             session.detach()
             page.click('#close')
 
-    assert 'Morel' not in art.inner_text() and scans.count() == 0
+    assert 'Morel' not in art.inner_text() and scans.count() == 1
+    assert scans.get_attribute('data-day') == '2026-07-23'
+    scans.click()
+    assert 'Yesterday' in page.inner_text('#modal')
+    page.click('#close')
+    assert scans.count() == 0 and 'Alex Morel' in art.inner_text()
+    page.click('#forget')
+    assert scans.count() == 1 and 'Alex Morel' not in art.inner_text()
     assert page.evaluate("statusSlot({rest_day:true})") is None
-    assert page.evaluate("statusSlot({})") == ['Local start','TBC']
+    assert page.evaluate("statusSlot({})") == ['Local start','Time unknown']
     assert art.inner_text().count('ALPE D\'HUEZ') == 1
     if output:
         page.screenshot(path=output / 'Studio.png')
@@ -104,14 +113,14 @@ def check(browser, output):
     assert 'STAGE PODIUM' in art.inner_text() and '3:29:15' in art.inner_text()
     assert 'GENERAL CLASSIFICATION' in art.inner_text() and scans.count() == 0
     capture('Finish')
-    assert 'Finished' in art.inner_text() and '14:00' not in art.inner_text()
+    assert 'FINISHED' in art.inner_text() and '14:00' not in art.inner_text()
     for profile in ('x','og','bw'):
         select('#panel',profile)
         capture('Finish-'+profile)
     select('#panel','color')
     select('#mode', 'timed')
     assert scans.count() == 1 and '3:29:15' not in art.inner_text()
-    assert 'Finished' in art.inner_text() and 'START' in art.inner_text()
+    assert 'FINISHED' in art.inner_text() and 'START' in art.inner_text()
     select('#delay','3')
     assert scans.count()==1 and '3:29:15' not in art.inner_text()
     capture('Delayed')
@@ -126,8 +135,9 @@ def check(browser, output):
     assert scans.count()==1
     capture('Protected')
     page.click('#next')
-    assert scans.count()==0 and 'Luca Serra' not in art.inner_text()
-    assert 'Finished' not in art.inner_text() and '11:20' in art.inner_text()
+    assert scans.count()==1 and 'Luca Serra' not in art.inner_text()
+    assert scans.get_attribute('data-day') == '2026-07-24'
+    assert 'FINISHED' not in art.inner_text() and '11:20' in art.inner_text()
     page.click('#prev')
     select('#phase','1')
     page.click('#preview')
@@ -181,8 +191,13 @@ def check(browser, output):
     page.locator('#options input').first.uncheck()
     page.click('#applyRaces')
     assert page.input_value('#phase') == '1' and scans.count() == 1
+    select('#scenario', '5')
+    assert page.evaluate("pageRaces().map(r=>r.category)") == ['women','men']
+    assert page.evaluate('pinned()===null')
+    assert page.evaluate("nextCrossRace(pageRaces()[0]).name")=='UCI World Cup Antwerpen'
     select('#scenario', '8')
     assert phases.count() == 4
+    assert page.evaluate('pinned()===null && pageRaces().every(r=>r.classification==="CDM")')
     select('#priority',index=3)
     fixed=page.evaluate('pageRaces()[0].id')
     assert page.evaluate('pageCount()')==3
@@ -190,9 +205,15 @@ def check(browser, output):
     assert page.evaluate('pageRaces()[0].id')==fixed
     select('#priority','')
     page.click('#choose')
-    page.locator('#options input:checked').last.uncheck()
+    page.locator('#options .picker').filter(has_text='Glasgow').last.locator('input').uncheck()
     page.click('#applyRaces')
     assert phases.count() == 3
+    assert page.evaluate("pinned().classification==='CDM' && pageCount()===2")
+    auto_id=page.evaluate("pinned().id")
+    page.click('#automatic button[data-key="1"]')
+    assert page.evaluate('pageRaces()[0].id') == auto_id
+    select('#priority','equal')
+    assert page.evaluate('pinned()===null')
     page.clock.install()
     page.click('#preview')
     assert 'PAGE 1 OF 2' in page.inner_text('.frame')
@@ -210,6 +231,14 @@ def check(browser, output):
     select('#series','0')
     page.locator('#calendar-days button').first.click()
     assert page.evaluate('followToday().length')==3
+    page.click('#choose')
+    page.locator('#shortcuts input').first.check()
+    page.locator('#shortcuts input').nth(1).check()
+    page.fill('#findEvent','Roubaix')
+    assert page.locator('#options .picker:visible').count() >= 2
+    page.click('#applyRaces')
+    assert page.evaluate('s.follow.length===new Set(s.follow).size')
+    assert page.evaluate("['cx','road'].every(k=>days.some(d=>data[d].some(r=>r.discipline===k&&s.follow.includes(r.id))))")
     assert not errors, errors
 
 

@@ -3,6 +3,7 @@ from datetime import date
 from hashlib import sha256
 from pathlib import Path
 import math
+import json
 import re
 import subprocess
 import sys
@@ -125,7 +126,7 @@ def stages(doc, event):
             yield day, info, links(row,r'/(stage-|prologue)')
 
 
-def profile(raw):
+def profile(raw, expected_km=None):
     """Sample by distance along the GPX track, independent of recording frequency."""
     import bisect
     root = etree.fromstring(raw, etree.XMLParser(resolve_entities=False,no_network=True))
@@ -141,7 +142,7 @@ def profile(raw):
         x,y = lon,lat
         distances.append(total)
         heights.append(round(float(ele)))
-    if total<=0:
+    if total<=0 or (expected_km is not None and abs(total-expected_km)>max(0.5,expected_km*0.02)):
         return []
     return [heights[bisect.bisect_left(distances,total*(i/100))] for i in range(101)]
 
@@ -257,6 +258,19 @@ def cross_calendar(raw,category):
                    source_id=ids[0],source_path=path[0])
 
 
+def cx_venue(doc, day):
+    for raw in doc.xpath('//script[@type="application/ld+json"]/text()'):
+        try:
+            event = json.loads(raw)
+        except ValueError:
+            continue
+        if not isinstance(event, dict) or event.get('@type') != 'SportsEvent' or event.get('startDate') != day:
+            continue
+        place = event.get('location')
+        if isinstance(place, dict) and place.get('@type') == 'Place' and isinstance(place.get('name'), str):
+            return place['name']
+
+
 def cx_detail(event,info,season):
     day = event['start']
     path = '/race/'+event['source_id']+'/'
@@ -267,6 +281,8 @@ def cx_detail(event,info,season):
         label = date.fromisoformat(day).strftime('%d %B %Y').lstrip('0')
         if dates and text(dates[0]).endswith(label) and clock and path in row.xpath('.//a/@href'):
             info['start_local'] = clock[0]
+            if venue := cx_venue(doc, day):
+                info['venue'] = venue
     if day>str(date.today()):
         return
     results = page(urljoin(CX,path),1800)
@@ -397,6 +413,9 @@ def roubaix_roadbook(doc, day, distance):
             if pending or not re.fullmatch(r'\d+(?:\.\d+)?', cells[3]):
                 return details
             pending = dict(number=int(cells[0]),name=start[1],km=float(cells[3]))
+            clocks = [c.replace('h', ':').zfill(5) for c in cells[4:][-3:]]
+            if len(clocks) == 3 and all(re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d', c) for c in clocks):
+                pending['window_local'] = [min(clocks), max(clocks)]
         elif finish and pending:
             pending['metres'] = int(finish[1])
             if not 0 <= pending['km'] < pending['km']+pending['metres']/1000 <= distance+0.1:
