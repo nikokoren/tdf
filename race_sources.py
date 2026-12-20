@@ -4,7 +4,7 @@ import re
 import subprocess
 import time
 from urllib.parse import urljoin
-from lxml import html, etree
+from lxml import html
 from sources import ranked, text, CX, CS, profile
 
 

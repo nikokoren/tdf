@@ -61,13 +61,20 @@ def ranking(day, category):
     pdf = subprocess.run(['pdftotext','-layout','-f','1','-l','1','-','-'], input=raw,
                          capture_output=True, timeout=10, check=True).stdout.decode()
     header = ' '.join(pdf.splitlines()[0].split())
-    if header != when.strftime('%a %d %b %Y').upper() + ' ' + ELITE[category] or 'Individual Standings' not in pdf:
+    expected = when.strftime('%a %d %b %Y').upper() + ' ' + ELITE[category]
+    if header not in (expected, expected.replace(' 0',' ')) or 'Individual Standings' not in pdf:
         raise ValueError('different round')
-    for i, (name, points) in enumerate(rows, 1):
+    table = []
+    for i, (name, _) in enumerate(rows, 1):
         line, = re.findall(rf'^ *{i}\. +(.+?) *$', pdf, re.M)
-        if not points.isdecimal() or line.split()[-1] != points or not all(norm(n) in norm(line) for n in name.split()):
+        # The HTML has contained transposed digits. Use the dated document
+        # only if its total also agrees with the individual rounds.
+        total = int(line.split()[-1])
+        scores = re.findall(r' (\d+) +\(\d+\)', line)
+        if sum(map(int, scores)) != total or not all(norm(n) in norm(line) for n in name.split()):
             raise ValueError('ranking changed')
-    return [[name, int(points)] for name, points in rows]
+        table.append([name, total])
+    return table
 
 
 if __name__ == '__main__':
