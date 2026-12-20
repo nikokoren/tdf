@@ -5,6 +5,12 @@
 - [ ] Check whether the TRMNL mobile app can open race preferences or deep-link to the results page. Keep scanning independent of app installation.
 - [ ] Expand stage matching and rest-day detection, verify category coverage outside the WorldTour, check source permissions and add refresh monitoring before deployment.
 
+## Countdown and rotating race previews
+
+- [x] Agree on the layout structure. Keep the bold countdown, race name and date fixed in the top quarter of the screen. Rotate one preview at a time in the remaining space.
+- [ ] Redesign the schedule, course guide and season panels before rollout. Keep start times visible and test readability on OG and X. The individual prototype layouts are still open for review.
+- [ ] Test rotation timing on device, skip unavailable or spoiler-sensitive panels and check the transition to the race-day screen.
+
 ## Cyclocross previews between races
 
 - [ ] Prototype three moments for the same venue. Ten days out, lead with World Cup progress and the next rounds. One or two days out, feature the circuit and confirmed starters. On race morning, lead with local start times and distinguish coverage from the race start.
