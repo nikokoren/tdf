@@ -1,4 +1,5 @@
 """One scheduled pass. No reader keys, D1 credentials or rider names in logs."""
+import base64
 import csv
 from datetime import datetime, timedelta
 import json
@@ -16,7 +17,7 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def request(url, token, body=None):
-    req = Request(url, headers={'Authorization': 'Bearer '+token, 'Content-Type': 'application/json'},
+    req = Request(url, headers={'User-Agent':'FlammeRouge/0.1 (https://github.com/nikokoren/tdf)', 'Authorization': 'Bearer '+token, 'Content-Type': 'application/json'},
                   data=json.dumps(body).encode() if body is not None else None)
     with build_opener(NoRedirect).open(req, timeout=20) as res:
         return json.load(res) if res.status != 204 else None
@@ -53,6 +54,14 @@ def collect(job, event):
 
 def run():
     token = identity()
+    # Report only comparisons, never the identity token or its contents.
+    claims = json.loads(base64.urlsafe_b64decode(token.split('.')[1] + '==='))
+    expected = dict(repository='nikokoren/tdf', repository_id='1497737719',
+                    repository_owner_id='24648429', ref='refs/heads/main',
+                    sub='repo:nikokoren/tdf:ref:refs/heads/main', aud=ENDPOINT,
+                    workflow_ref='nikokoren/tdf/.github/workflows/ingest.yml@refs/heads/main',
+                    runner_environment='github-hosted', event_name=os.environ['GITHUB_EVENT_NAME'])
+    print('Identity fields differing from baseline:', [k for k in expected if claims.get(k) != expected[k]])
     jobs = request(ENDPOINT, token)
     print('Authenticated. Pending race count', len(jobs))
     events = schedule()
