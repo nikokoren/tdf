@@ -2,7 +2,8 @@ name: Import verified CX results
 on:
   workflow_dispatch:
   schedule:
-    - cron: '7,37 * * * *'
+    - cron: '7 * * * *'
+    - cron: '37 * * * *'
     - cron: '22,52 9-18 * * *'
 permissions:
   contents: read
@@ -16,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 7
     env:
-      SLOT: ${{ github.event.schedule == '22,52 9-18 * * *' && 'fast' || 'regular' }}
+      SLOT: ${{ github.event.schedule == '22,52 9-18 * * *' && 'fast' || github.event.schedule == '7 * * * *' && 'hourly' || 'regular' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -24,10 +25,16 @@ jobs:
       - id: plan
         run: python3 ingest.py --plan >> "$GITHUB_OUTPUT"
       - name: Install PDF and HTML parsers
-        if: steps.plan.outputs.active == 'true'
+        if: steps.plan.outputs.active == 'true' || steps.plan.outputs.preview == 'true'
         run: |
           command -v pdftotext || (sudo apt-get update -qq && sudo apt-get install -y poppler-utils)
           python3 -m pip install 'lxml==6.0.2'
       - name: Check pending races
         if: steps.plan.outputs.active == 'true'
         run: python3 ingest.py
+
+      - name: Refresh official starts and race-hour forecasts
+        if: always() && steps.plan.outputs.preview == 'true'
+        env:
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' && '--all' || '' }}
+        run: python3 previews.py --publish $MANUAL

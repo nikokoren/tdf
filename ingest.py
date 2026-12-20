@@ -86,5 +86,13 @@ if __name__ == '__main__':
         if active or os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch':
             active = bool(due())
         print('active=' + str(active).lower())
+        now = datetime.now(timezone.utc)
+        preview = os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch'
+        if os.environ.get('SLOT') == 'hourly':
+            for e in schedule().values():
+                delta = (datetime.fromisoformat(e['first_day']).date()-today).days
+                if e['group']=='CX World Cup' and 0<=delta<=10 and (delta==0 or now.hour % (6 if delta<=3 else 24)==0):
+                    preview = True
+        print('preview=' + str(preview).lower())
     else:
         raise SystemExit(run())

@@ -44,6 +44,8 @@ def at_start(hours, start):
     if i < 48 or hours['time'][i-48] != (hour-timedelta(hours=48)).strftime('%Y-%m-%dT%H:00'):
         raise ValueError('incomplete forecast')
     values = [hours[f][i] for f in FIELDS]
+    if any(v is None for v in values):
+        raise ValueError('missing hourly metric')
     return dict(zip(('temp_c','rain_pct','precip_mm','wind_kmh','gust_kmh','direction_deg'),values),
                 prior_48h_mm=round(sum(hours['precipitation'][i-48:i]),1))
 
@@ -88,12 +90,22 @@ def collect(now, manual=False):
 if __name__ == '__main__':
     publish = '--publish' in sys.argv
     count = 0
+    failed = False
     for item in collect(datetime.now(timezone.utc), '--all' in sys.argv):
         if publish:
-            request(ENDPOINT,identity(),item)
+            try:
+                request(ENDPOINT,identity(),item)
+            except Exception as error:
+                print(item['venue'],item['category'],'rejected',type(error).__name__)
+                failed = True
+                continue
         print(item['venue'],item['category'],item['start_utc'],'forecast' if 'weather' in item else 'programme',
               'accepted' if publish else 'checked', flush=True)
         count += 1
     print('Programme rows',count)
-    if '--all' in sys.argv and not count:
+    if failed:
+        raise SystemExit('One or more programme writes failed')
+    if '--all' in sys.argv and not count and any(
+            e['group']=='CX World Cup' and e['first_day']>str(datetime.now(timezone.utc).date())
+            for e in schedule().values()):
         raise SystemExit('No upcoming programmes matched')

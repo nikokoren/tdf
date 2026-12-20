@@ -1,3 +1,4 @@
+import {publishProgramme} from './previews.js'
 // The only authorized writer is the scheduled runner on the original main branch.
 import {createRemoteJWKSet,jwtVerify} from 'jose'
 const issuer='https://token.actions.githubusercontent.com'
@@ -70,12 +71,13 @@ export async function ingest(request,db,today,env){
   const token=/^Bearer (\S+)$/i.exec(request.headers.get('Authorization')||'')?.[1]
   if(!audience||request.url!==audience||!await authorized(token,audience))
     return new Response(null,{status:403})
-  const jobs=await pending(db,today,Date.now())
-  if(request.method==='GET')return Response.json(jobs,{headers:{'Cache-Control':'no-store'}})
+  if(request.method==='GET')return Response.json(await pending(db,today,Date.now()),{headers:{'Cache-Control':'no-store'}})
   if(request.method!=='POST')return new Response(null,{status:405})
   const length=Number(request.headers.get('Content-Length'))
   if(!length||length>4096)return new Response(null,{status:413})
   const data=await request.json().catch(()=>null)
+  if(data?.kind==='programme')return new Response(null,{status:await publishProgramme(db,data)?204:422})
+  const jobs=await pending(db,today,Date.now())
   const job=jobs.find(j=>j.race===data?.race && j.day===data.day &&
     j.category===data.category && j.source===data.source)
   if(!job)return new Response(null,{status:409})

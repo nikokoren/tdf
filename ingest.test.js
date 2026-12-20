@@ -53,3 +53,27 @@ test('only mapped started races in the two-day window, one immutable podium and 
   assert.equal(sql.prepare('SELECT at FROM published').get().at,123)
   assert.deepEqual(await pending(db,day,now),[])
 })
+
+import {publishProgramme,previewFields} from './recipe/previews.js'
+test('programme patches only one future mapped start and expires forecasts',async()=>{
+  const sql=new DatabaseSync(':memory:')
+  sql.exec(readFileSync('schema.sql','utf8'))
+  const db={prepare:q=>({bind:(...args)=>({first:()=>sql.prepare(q).get(...args)})})}
+  const day='2026-12-26', now=Date.parse('2026-12-20T23:00Z')
+  const rows=['women','men'].map(category=>({id:'cx:'+category,name:'UCI World Cup Gavere',
+    discipline:'cx',classification:'CDM',category}))
+  sql.prepare('INSERT INTO agenda VALUES(?,?)').run(day,JSON.stringify(rows))
+  sql.prepare('INSERT INTO cx_sources VALUES(?,?,?,0)').run(rows[0].id,day,'18702')
+  const item={category:'women',venue:'Gavere',day,source:'18702',start_utc:day+'T12:40:00+00:00',
+    weather:{temp_c:4,wind_kmh:9,gust_kmh:15,direction_deg:270,rain_pct:20,precip_mm:0,prior_48h_mm:4}}
+  for(const patch of [{venue:'Namur'},{category:'men'},{day:'2026-12-27'},{source:'18701'},
+    {weather:{...item.weather,winner:'hidden'}},{weather:{...item.weather,temp_c:null}}])
+    assert.equal(await publishProgramme(db,{...item,...patch},now),false)
+  assert.ok(await publishProgramme(db,item,now))
+  const [a,b]=JSON.parse(sql.prepare('SELECT races FROM agenda').get().races)
+  assert.equal(a.start_local,'13:40')
+  assert.deepEqual(b,rows[1])
+  assert.equal(previewFields(a,now).weather.temp_c,4)
+  assert.equal(previewFields(a,now+13*3600000).weather,undefined)
+  assert.equal(await publishProgramme(db,item,Date.parse(day+'T15:00Z')),false)
+})

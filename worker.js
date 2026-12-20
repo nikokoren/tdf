@@ -1,3 +1,4 @@
+import {previewFields} from './recipe/previews.js'
 import {ingest} from './recipe/ingest.js'
 import {refreshCross,retryCross} from './recipe/cyclocross.js'
 import {preferences,forDevice} from './recipe/device.js'
@@ -202,6 +203,9 @@ export async function handle(request, db, today, env={}, ctx) {
       if(device)empty.shared=pageHeading(events,scope)
       empty.upcoming={day:next.day,days:(Date.parse(next.day)-Date.parse(today))/86400000,
         races:events.map(r=>({...scheduleSummary(next.day,r),
+          ...(device?{...previewFields(r),cup_round:r.cup_round,cup_total:r.cup_total,
+            distance_km:r.distance_km,ascent_m:r.ascent_m,terrain:r.terrain,stage:r.stage,
+            finish_utc:r.finish_utc,course:forDevice(r).course}:{}),
           header:device?deviceHeading(r,scope,empty.shared):raceHeading(r,scope)}))}
     }
     if(device && next){
@@ -236,6 +240,8 @@ export async function handle(request, db, today, env={}, ctx) {
   }
   const shared=device?pageHeading(races,scope):null
   for(const race of races){
+    if(device)Object.assign(race,previewFields(race))
+    delete race.forecast
     race.header=device?deviceHeading(race,scope,shared):raceHeading(race,scope)
     race.view='course'
     race.status=race.cancelled?'cancelled':race.rest_day?'rest':'scheduled'
