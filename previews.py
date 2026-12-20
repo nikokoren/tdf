@@ -1,0 +1,99 @@
+"""Public programme and forecast imports, independent of result checks."""
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+import json
+import re
+import sys
+from urllib.parse import urlencode
+from zoneinfo import ZoneInfo
+from ingest import schedule, request, identity, ENDPOINT
+from race_sources import fetch, page, text
+from world_cup import norm, BASE
+
+VENUES = json.loads(Path('planning/cx-venues.json').read_text())
+FIELDS = ('temperature_2m','precipitation_probability','precipitation','wind_speed_10m','wind_gusts_10m','wind_direction_10m')
+
+
+def programme(doc, venue, day):
+    heading, = doc.xpath('//div[@class="calendar-detail--header"]')
+    stamp = text(heading.xpath('following-sibling::p[1]')[0])
+    if norm(text(heading.find('h1'))) != norm(venue) or datetime.strptime(stamp,'%A %d %B %Y').date().isoformat() != day:
+        raise ValueError('edition mismatch')
+    starts = {}
+    for p in doc.xpath('//div[@class="next-race-programma-events"]/p[@class="next-race-programma-title"]'):
+        category = {'Women Elite':'women','Men Elite':'men'}.get(text(p))
+        clock = p.getnext()
+        if not category or clock is None or clock.tag!='p' or not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d', text(clock)):
+            continue
+        if category in starts:
+            raise ValueError('ambiguous start')
+        local = datetime.fromisoformat(day+'T'+text(clock)).replace(tzinfo=ZoneInfo(VENUES[venue]['zone']))
+        starts[category] = local.astimezone(timezone.utc)
+    return starts
+
+
+def forecast(v):
+    params = urlencode(dict(latitude=v['lat'],longitude=v['lon'],hourly=','.join(FIELDS),
+                            timezone='UTC',past_days=2,forecast_days=7))
+    return json.loads(fetch('https://api.open-meteo.com/v1/forecast?'+params))['hourly']
+
+
+def at_start(hours, start):
+    hour = start.replace(minute=0)
+    i = hours['time'].index(hour.strftime('%Y-%m-%dT%H:00'))
+    if i < 48 or hours['time'][i-48] != (hour-timedelta(hours=48)).strftime('%Y-%m-%dT%H:00'):
+        raise ValueError('incomplete forecast')
+    values = [hours[f][i] for f in FIELDS]
+    return dict(zip(('temp_c','rain_pct','precip_mm','wind_kmh','gust_kmh','direction_deg'),values),
+                prior_48h_mm=round(sum(hours['precipitation'][i-48:i]),1))
+
+
+def collect(now, manual=False):
+    events = {}
+    for source,e in schedule().items():
+        if e['group'] != 'CX World Cup':
+            continue
+        day = e['first_day']
+        delta = (datetime.fromisoformat(day).date()-now.date()).days
+        if delta < 0 or (not manual and (delta > 10 or (delta and now.hour % (6 if delta<=3 else 24)))):
+            continue
+        venue = e['race'].split(' · ')[1]
+        events.setdefault((day,venue),{})[e['category']] = source
+    for (day,venue), mapping in events.items():
+        v = VENUES[venue]
+        try:
+            starts = programme(page(BASE+'/en/calendar/2026-2027/'+v['slug']), venue, day)
+        except Exception as error:
+            print(venue,'programme unavailable',type(error).__name__)
+            continue
+        hours = None
+        if starts and day <= str(now.date()+timedelta(days=6)):
+            try:
+                hours = forecast(v)
+            except Exception as error:
+                print(venue,'forecast unavailable',type(error).__name__)
+        for category,start in starts.items():
+            if start <= now:
+                continue
+            item = dict(kind='programme',day=day,source=mapping[category],category=category,
+                        start_utc=start.isoformat(),venue=venue)
+            if hours:
+                try:
+                    item['weather'] = at_start(hours,start)
+                except (KeyError,ValueError,TypeError,IndexError):
+                    print(venue,'forecast incomplete')
+            yield item
+
+
+if __name__ == '__main__':
+    publish = '--publish' in sys.argv
+    count = 0
+    for item in collect(datetime.now(timezone.utc), '--all' in sys.argv):
+        if publish:
+            request(ENDPOINT,identity(),item)
+        print(item['venue'],item['category'],item['start_utc'],'forecast' if 'weather' in item else 'programme',
+              'accepted' if publish else 'checked', flush=True)
+        count += 1
+    print('Programme rows',count)
+    if '--all' in sys.argv and not count:
+        raise SystemExit('No upcoming programmes matched')
