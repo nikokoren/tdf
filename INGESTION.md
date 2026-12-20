@@ -1,0 +1,15 @@
+# Flamme Rouge scheduled results
+
+The [import workflow](https://github.com/nikokoren/tdf/actions/workflows/ingest.yml) checks the committed CX calendar on GitHub-hosted Linux. It can run without a device refresh. Choose **Run workflow** on main to check the live queue immediately. A zero count means there are no eligible incomplete races.
+
+- Runs are scheduled at minutes 07 and 37 UTC, plus 22 and 52 from 09 through 18 UTC. GitHub may delay runs. On dates outside the CX calendar and its two-day recovery window the job exits before contacting the Worker. It does not refresh the calendar itself.
+- The Worker checks the existing D1 calendar, excludes cancellations and opens a job 30 minutes after scheduled start. Missing starts become eligible the next day. A podium is required to mark a race finished. Remaining World Cup tables are checked at most twice an hour. Retries end after the second calendar day following the race, using UTC in production.
+- World Cup results come from the [organizer](https://www.ucicyclocrossworldcup.com/en/results). Match the exact date, venue, elite category and three ranked riders. The rolling [ranking](https://www.ucicyclocrossworldcup.com/en/ranking) must match its official PDF for date, category and rider order. Use the PDF points after checking the round scores. A late table never delays a podium or resets its reveal timer. A missed historical table may require a dated archive.
+- Other CX races still depend on Cyclocross24, which returned HTTP 403 from both hosted environments. Run `node recipe/cx-recovery.mjs --once` from an authorized setup with access to that source for manual recovery. Road checks test availability only. A new season requires updated race mappings in planning/mvp-2026.csv and D1.
+- The [read-only workflow](https://github.com/nikokoren/tdf/actions/workflows/source-check.yml) probes public providers and replays four World Cup races into isolated SQLite. Review individual probe lines for provider failures. It has no production identity. Run locally with Python 3, lxml, curl, pdftotext and Node 24 after npm ci. Use `python3 -m unittest`, `npm test` and `node recipe/check-import.mjs`.
+
+## Deployment
+
+The Worker only enables /ingest when INGEST_AUDIENCE is set to the exact HTTPS endpoint in ingest.py. Preserve that variable on redeploy. The live workflow uses GitHub OIDC with signed owner and repository IDs, repository name, main ref, exact workflow path, event and runner type. No repository secrets or Cloudflare credentials are required by the job. Protect push access to main and review changes to this workflow and its dependencies. The endpoint exposes only pending race metadata and accepts one validated snapshot at a time. It cannot change a completed result, edit the schedule, read installs or unlock spoilers.
+
+Disable the import workflow in GitHub Actions to pause collection. Remove INGEST_AUDIENCE from the Worker to revoke the integration. LIVE_CX controls the older direct device-poll collector independently. GitHub can suspend scheduled workflows in public repositories after 60 days without repository activity. Check the Actions tab before a new season.
