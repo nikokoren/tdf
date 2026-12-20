@@ -1,12 +1,11 @@
 """One scheduled pass. No reader keys, D1 credentials or rider names in logs."""
-import base64
 import csv
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from urllib.parse import quote
 from urllib.request import build_opener, HTTPRedirectHandler, Request
-from zoneinfo import ZoneInfo
+import sys
 
 ENDPOINT = 'https://flamme-rouge-74359c936d.nikokoren.workers.dev/ingest'
 
@@ -38,11 +37,12 @@ def collect(job, event):
     if (job['day'], job['category'], job['cup']) != (
             event['first_day'], event['category'], event['group']=='CX World Cup'):
         raise ValueError('calendar mismatch')
+    result = {key: job[key] for key in ('race', 'day', 'category', 'source')}
     if not job['cup']:
         from race_sources import podium as fallback
-        return dict(job, podium=fallback(job['source']))
+        return dict(result, podium=fallback(job['source']))
     venue = event['race'].split(' · ')[1]
-    result = dict(job, podium=podium(job['day'], venue, job['category']))
+    result['podium'] = podium(job['day'], venue, job['category'])
     try:
         result['cup'] = ranking(job['day'], job['category'])
     except Exception:
@@ -52,24 +52,21 @@ def collect(job, event):
     return result
 
 
+def due():
+    jobs = request(ENDPOINT, identity())
+    print('Authenticated. Pending race count', len(jobs), file=sys.stderr)
+    return [j for j in jobs if not j['partial'] or os.environ.get('SLOT') != 'fast']
+
+
 def run():
+    jobs = due()
+    if not jobs:
+        return 0
     token = identity()
-    # Report only comparisons, never the identity token or its contents.
-    claims = json.loads(base64.urlsafe_b64decode(token.split('.')[1] + '==='))
-    expected = dict(repository='nikokoren/tdf', repository_id='1497737719',
-                    repository_owner_id='24648429', ref='refs/heads/main',
-                    aud=ENDPOINT,
-                    workflow_ref='nikokoren/tdf/.github/workflows/ingest.yml@refs/heads/main',
-                    runner_environment='github-hosted', event_name=os.environ['GITHUB_EVENT_NAME'])
-    print('Identity fields differing from baseline:', [k for k in expected if claims.get(k) != expected[k]])
-    jobs = request(ENDPOINT, token)
-    print('Authenticated. Pending race count', len(jobs))
     events = schedule()
     failed = False
     for job in jobs:
         label = job['day']+' '+job['category']
-        if job['partial'] and os.environ.get('SLOT') == 'fast':
-            continue
         try:
             result = collect(job, events[job['source']])
             if result:
@@ -82,11 +79,12 @@ def run():
 
 
 if __name__ == '__main__':
-    import sys
     if '--plan' in sys.argv:
-        today = datetime.now(ZoneInfo('UTC')).date()
+        today = datetime.now(timezone.utc).date()
         window = {str(today-timedelta(days=i)) for i in range(3)}
         active = any(e['first_day'] in window for e in schedule().values())
+        if active or os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch':
+            active = bool(due())
         print('active=' + str(active).lower())
     else:
         raise SystemExit(run())
