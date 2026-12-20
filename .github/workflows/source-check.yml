@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['race_sources.py', 'world_cup.py', '.github/workflows/source-check.yml']
+    paths: ['race_sources.py', 'world_cup.py', 'ingest.py', 'recipe/ingest.js', 'recipe/check-import.mjs', '.github/workflows/source-check.yml']
 permissions:
   contents: read
 jobs:
@@ -19,3 +19,7 @@ jobs:
       - run: python3 race_sources.py
         continue-on-error: true
       - run: python3 world_cup.py
+      - name: Replay four real podiums into isolated SQLite
+        run: |
+          npm ci --ignore-scripts --omit=dev
+          node recipe/check-import.mjs
