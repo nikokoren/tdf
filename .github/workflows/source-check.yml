@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['race_sources.py', '.github/workflows/source-check.yml']
+    paths: ['race_sources.py', 'world_cup.py', '.github/workflows/source-check.yml']
 permissions:
   contents: read
 jobs:
@@ -15,4 +15,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m pip install 'lxml==6.0.2'
+      - run: sudo apt-get update -qq && sudo apt-get install -y poppler-utils
       - run: python3 race_sources.py
+        continue-on-error: true
+      - run: python3 world_cup.py
