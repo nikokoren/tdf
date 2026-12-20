@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 const hash=s=>createHash('sha256').update(s).digest('hex')
 const token='9'.repeat(64), origin='https://flamme-test.example'
 const requests=[]
+let blocked=false
 // A clean setup kit has no raw provider HTML. Exercise the same parser with
 // minimal fixtures in that case, without making outbound requests.
 const captured=['race/18661/','race/18662/','standings/uci-world-cup/2026-2027/ME/','standings/uci-world-cup/2026-2027/WE/']
@@ -21,11 +22,12 @@ function fixture(url){
 const script=buildSync({stdin:{contents:`
   import {handle} from './worker.js'
   export default {fetch(req,env,ctx){
-    return handle(req,env.DB,req.headers.get('x-test-day')||'2026-12-16',env,ctx)
+    return handle(req,env.DB,req.headers.get('x-test-day')||'2026-12-16',env)
   }}`,resolveDir:process.cwd()},bundle:true,format:'esm',write:false}).outputFiles[0].text
 const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script,d1Databases:['DB'],compatibilityDate:'2026-01-01',
  bindings:{LIVE_CX:'on'},outboundService:async request=>{
   requests.push(request.url)
+  if(blocked)return new Response("unavailable",{status:403})
   const file='.race-cache/'+hash(request.url)
   if(captured&&!existsSync(file))return new Response('unavailable',{status:503})
   return new Response(captured?readFileSync(file):fixture(request.url),{headers:{'content-type':'text/html'}})
@@ -58,6 +60,10 @@ try{
   assert.equal(current.upcoming.races.length,2)
   assert.equal((await feed('category=women')).upcoming.races.length,1)
   assert.equal((await feed('picks='+encodeURIComponent('cx:koksijde:2026-12-20:men'))).upcoming.day,'2026-12-20')
+  const cup=await feed('picks=series:cup&category=women')
+  assert.equal(cup.upcoming.day,'2026-12-19')
+  assert.equal(cup.upcoming.races.length,1)
+  assert.equal(cup.upcoming.races[0].classification,'CDM')
   const replay='replay=tour19&phase=finish'
   const first=(await feed(replay)).races[0]
   assert.equal(first.view,'course')
@@ -84,6 +90,25 @@ try{
   const live=await feed('mode=live',day)
   assert.ok(live.races.every(r=>r.tables.Podium.length===3&&r.tables['World Cup']?.length===3))
   assert.equal(requests.length,4)
+  // The harness awaits history work inline so D1 assertions are deterministic.
+  await db.prepare('DELETE FROM results WHERE day=?').bind(day).run()
+  const reset=()=>db.prepare('UPDATE cx_sources SET checked=0 WHERE day=?').bind(day).run()
+  await reset()
+  blocked=true
+  assert.equal((await feed('category=women&discipline=all','2026-12-15')).total,0)
+  assert.equal(requests.length,5)
+  assert.equal(await db.prepare("SELECT count(*) n FROM cx_checks WHERE podium='http_403'").first('n'),1)
+  await feed('category=women','2026-12-15')
+  assert.equal(requests.length,5)
+  blocked=false
+  await reset()
+  await feed('category=women','2026-12-16')
+  assert.equal(requests.length,5)
+  assert.deepEqual((await feed('category=women','2026-12-14')).races,[])
+  assert.equal(requests.length,7)
+  assert.equal(await db.prepare('SELECT count(*) n FROM results WHERE day=?').bind(day).first('n'),1)
+  assert.ok(requests.at(-1).includes('WE'))
+  console.log('Blocked source, throttle, category isolation, quiet-day recovery and expiry passed.')
   console.log('CX input',captured?'archived pages':'test fixtures')
   console.log('Local D1 and Worker passed. Both CX tables verified. Replay progress, calendar and paired QR links isolated.')
 }finally{await mf.dispose()}

@@ -1,6 +1,7 @@
-import {refreshCross} from './recipe/cyclocross.js'
+import {ingest} from './recipe/ingest.js'
+import {refreshCross,retryCross} from './recipe/cyclocross.js'
 import {preferences,forDevice} from './recipe/device.js'
-import {headingScope, raceHeading} from './studio/heading.js'
+import {headingScope, raceHeading, pageHeading, deviceHeading, followingLabel} from './studio/heading.js'
 import {phoneStyle,phoneBody} from './studio/phone.js'
 import {orderRaces, featuredRace, scheduleSummary} from './studio/race-order.js'
 import {brandLogo} from './studio/brand.js'
@@ -67,6 +68,7 @@ async function nextCyclocross(db, today, race, selection, classifications) {
     WHERE a.day > ?1 AND json_extract(event.value,'$.discipline')='cx'
       AND json_extract(event.value,'$.category')=?2
       AND NOT coalesce(json_extract(event.value,'$.rest_day'),0)
+      AND NOT coalesce(json_extract(event.value,'$.cancelled'),0)
       AND (?3='[]' OR json_extract(event.value,'$.id') IN (SELECT value FROM json_each(?3)))
       AND (?4='[]' OR json_extract(event.value,'$.classification') IN (SELECT value FROM json_each(?4)))
     ORDER BY a.day, json_extract(event.value,'$.start_utc') IS NULL,
@@ -96,6 +98,7 @@ async function rotationPage(db,reader,today,matches,pin,pages,requested){
 
 export async function handle(request, db, today, env={}, ctx) {
   const url = new URL(request.url)
+  if(url.pathname==="/ingest")return ingest(request,db,today,env)
   if (request.method==='GET' && url.pathname==='/results') return mobile()
   const image = url.pathname.match(/^\/qr\/([a-f0-9]{64})$/)
   if (image && request.method==='GET') {
@@ -154,6 +157,19 @@ export async function handle(request, db, today, env={}, ctx) {
     for(const race of JSON.parse(schedule?.races??'[]'))if(race.name===replay.name)selection.add(race.id)
     if(!selection.size)return fail(404)
   }
+  // Expand series once, before the same selection drives headers, today and previews.
+  // Keep the synthetic tokens in the set so an empty series cannot match every race.
+  if(device&&!replay&&[...selection].some(id=>id.startsWith('series:'))){
+    const {results}=await db.prepare(`SELECT DISTINCT json_extract(e.value,'$.id') AS id
+      FROM agenda a,json_each(a.races) e
+      WHERE ('series:' || json_extract(e.value,'$.discipline')) IN (SELECT value FROM json_each(?1))
+        OR (json_extract(e.value,'$.discipline')='cx' AND json_extract(e.value,'$.classification')='CDM'
+            AND 'series:cup' IN (SELECT value FROM json_each(?1)))
+        OR (json_extract(e.value,'$.discipline')='road' AND json_extract(e.value,'$.classification')
+            IN ('1.UWT','2.UWT','1.WWT','2.WWT') AND 'series:worldtour' IN (SELECT value FROM json_each(?1)))`)
+      .bind(JSON.stringify([...selection])).all()
+    for(const {id} of results)selection.add(id)
+  }
   const accepts=r=>(!selection.size || selection.has(r.id)) &&
     ['category','discipline','classification'].every(k=>!url.searchParams.get(k)||url.searchParams.getAll(k).includes(r[k]))
   const filtered=JSON.parse(schedule?.races??'[]').filter(accepts)
@@ -167,22 +183,32 @@ export async function handle(request, db, today, env={}, ctx) {
   const scope=headingScope((await db.prepare(`SELECT DISTINCT
     json_extract(e.value,'$.category') AS category, json_extract(e.value,'$.discipline') AS discipline
     FROM agenda a, json_each(a.races) e WHERE ${follows}`).bind(...args).all()).results)
+  // Continue recovery on quiet days too. Only authenticated calendar polls
+  // may trigger provider requests, and a replay never schedules recovery.
+  if(device&&!replay&&env.LIVE_CX==='on'&&(!url.searchParams.get('discipline')||url.searchParams.getAll('discipline').includes('cx'))){
+    const retry=retryCross(db,today,accepts)
+    if(ctx)ctx.waitUntil(retry)
+    else await retry
+  }
   if(!filtered.length){
     const empty={date:today,total:0,page:0,pages:0,races:[]}
     const nextDay=from=> db.prepare(`SELECT a.day,a.races FROM agenda a WHERE a.day>?5 AND EXISTS(
       SELECT 1 FROM json_each(a.races) e WHERE NOT coalesce(json_extract(e.value,'$.rest_day'),0)
-      AND ${follows}) ORDER BY a.day LIMIT 1`).bind(...args,from).first()
+      AND NOT coalesce(json_extract(e.value,'$.cancelled'),0) AND ${follows}) ORDER BY a.day LIMIT 1`).bind(...args,from).first()
+    const upcomingEvents=row=>orderRaces(JSON.parse(row.races).filter(r=>accepts(r)&&!r.rest_day&&!r.cancelled))
     const next=await nextDay(today)
     if(next){
-      const events=orderRaces(JSON.parse(next.races).filter(r=>accepts(r)&&!r.rest_day))
+      const events=upcomingEvents(next).slice(0,2)
+      if(device)empty.shared=pageHeading(events,scope)
       empty.upcoming={day:next.day,days:(Date.parse(next.day)-Date.parse(today))/86400000,
-        races:events.slice(0,2).map(r=>({...scheduleSummary(next.day,r),header:raceHeading(r,scope)}))}
+        races:events.map(r=>({...scheduleSummary(next.day,r),
+          header:device?deviceHeading(r,scope,empty.shared):raceHeading(r,scope)}))}
     }
     if(device && next){
       const following=await nextDay(next.day)
       if(following){
-        const race=orderRaces(JSON.parse(following.races).filter(r=>accepts(r)&&!r.rest_day))[0]
-        empty.following={day:following.day,header:raceHeading(race,scope)}
+        const later=upcomingEvents(following)
+        empty.following={day:following.day,header:raceHeading(later[0],scope),label:followingLabel(later,scope)}
       }
     }
     return Response.json(empty,{headers})
@@ -191,7 +217,8 @@ export async function handle(request, db, today, env={}, ctx) {
   const total=filtered.length
   const auto=url.searchParams.get('layout')==='auto'
   const matches=auto?orderRaces(filtered):filtered
-  const preference=url.searchParams.get('priority')
+  const requestedPriority=url.searchParams.get('priority')
+  const preference=!scope.categories&&['men','women'].includes(requestedPriority)?'auto':requestedPriority
   const preferred=matches.filter(r=>r.category===preference)
   const pin=auto && featuredRace(matches,preferred.length===1?preferred[0].id:preference)
   const pages=pin?total-1:auto?Math.ceil(total/2):Number(total>0)
@@ -207,8 +234,9 @@ export async function handle(request, db, today, env={}, ctx) {
   if(device&&!replay&&env.LIVE_CX==='on'){
     await refreshCross(db,today,races)
   }
+  const shared=device?pageHeading(races,scope):null
   for(const race of races){
-    race.header=raceHeading(race,scope)
+    race.header=device?deviceHeading(race,scope,shared):raceHeading(race,scope)
     race.view='course'
     race.status=race.cancelled?'cancelled':race.rest_day?'rest':'scheduled'
     if(!replay&&!race.rest_day&&!race.cancelled){
@@ -244,13 +272,7 @@ export async function handle(request, db, today, env={}, ctx) {
         if(day===today){
           race.view='results'
           race.tables=groups(standings)
-          if(race.discipline==='cx' && race.category && (race.priority||total===1)){
-            const next=await nextCyclocross(db,today,race,selection,url.searchParams.getAll('classification').filter(Boolean))
-            if(next){
-              race.next_race=next
-              if(scope.categories)race.next_category=next.category
-            }
-          }
+          if(race.discipline==='cx'&&race.classification!=='CDM')delete race.tables['World Cup']
         }
       }
       // A newer locked or incomplete snapshot supersedes any older GC.
@@ -258,7 +280,10 @@ export async function handle(request, db, today, env={}, ctx) {
         race.start_gc={day:prior.day,stage:prior.stage_label??prior.stage}
         if(allowed.includes(prior)){
           const tables=groups(prior.standings)
-          race.start_gc.rows=(tables.GC||[]).slice(0,3)
+          const rest=device&&race.rest_day
+          race.start_gc.rows=(tables.GC||[]).slice(0,rest?5:3)
+          if(rest)race.start_gc.classifications=['Points','Mountains','Youth'].flatMap(label=>
+            tables[label]?.length?[{label,rows:tables[label].slice(0,3)}]:[])
           race.start_gc.leaders=['Points','Mountains','Youth'].flatMap(label=>
             tables[label]?.length?[{label,row:tables[label][0]}]:[])
         }else race.start_gc.hidden=true
@@ -267,6 +292,7 @@ export async function handle(request, db, today, env={}, ctx) {
          latest.day<new Date(Date.parse(today)-28*86400000).toISOString().slice(0,10))continue
       race.qr_day=latest.day
       race.qr_stage=latest.stage_label??latest.stage
+      if(replay&&mode==='timed')race.delay_hours=hours
       if(!replay && mode==='timed' && hours>0 && latest.at)race.reveal_at=latest.at+hours*3600
       const identity=[token,race.id,latest.stage,latest.day]
       if(replay)identity.push(progressReader)
@@ -279,7 +305,29 @@ export async function handle(request, db, today, env={}, ctx) {
       race.qr_url=url.origin+'/qr/'+key
     }
   }
-  return Response.json({date:today,total,page,pages,races:device?races.map(forDevice):races,
+  // Query only the schedule for a solo CX preview. Never attach tomorrow's
+  // result, reveal URL or progress, even when viewing a historical date.
+  const lead=races[0]
+  if(lead?.discipline==='cx' && lead.category && !lead.cancelled &&
+    ((lead.view==='results'&&(lead.priority||total===1)&&!shared?.meeting) ||
+     (device&&total===1&&lead.status!=='finished'))){
+    const next=await nextCyclocross(db,today,lead,selection,url.searchParams.getAll('classification').filter(Boolean))
+    if(next){
+      lead.next_race=next
+      if(scope.categories)lead.next_category=next.category
+    }
+  }
+  // Tomorrow's roadbook is a schedule-only projection. No result or link fields.
+  if(device&&total===1){
+    const race=races[0]
+    if(race.rest_day||(race.stage&&race.view==='results'&&!race.tables.Points)){
+      const tomorrow=new Date(Date.parse(today)+86400000).toISOString().slice(0,10)
+      const agenda=await db.prepare('SELECT races FROM agenda WHERE day=?').bind(tomorrow).first()
+      const next=JSON.parse(agenda?.races||'[]').find(r=>r.id===race.id&&r.stage&&!r.cancelled)
+      if(next)race.next_stage={...scheduleSummary(tomorrow,next),header:raceHeading(next,scope),ascent_m:next.ascent_m}
+    }
+  }
+  return Response.json({date:today,total,page,pages,...(device?{shared}:{}),races:device?races.map(forDevice):races,
     ...(replay?{replay:replay.phase}:{})},{headers})
 }
 

@@ -1,0 +1,33 @@
+name: Import verified CX results
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,37 * * * *'
+    - cron: '22,52 9-18 * * *'
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: cx-results
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.repository == 'nikokoren/tdf' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - id: plan
+        run: python3 ingest.py --plan >> "$GITHUB_OUTPUT"
+      - name: Install PDF and HTML parsers
+        if: steps.plan.outputs.active == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          command -v pdftotext || (sudo apt-get update -qq && sudo apt-get install -y poppler-utils)
+          python3 -m pip install 'lxml==6.0.2'
+      - name: Check pending races
+        if: steps.plan.outputs.active == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          SLOT: ${{ github.event.schedule == '22,52 9-18 * * *' && 'fast' || 'regular' }}
+        run: python3 ingest.py
