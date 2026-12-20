@@ -8,14 +8,14 @@ import {authorized,ingest,pending,storeResult} from './recipe/ingest.js'
 test('only this hosted main-branch workflow can publish',async()=>{
   const {privateKey,publicKey}=await generateKeyPair('RS256')
   const audience='https://test.example/ingest'
-  const claims={repository_id:'1497737719',repository:'nikokoren/tdf',ref:'refs/heads/main',
+  const claims={repository_owner_id:'24648429',repository_id:'1497737719',repository:'nikokoren/tdf',ref:'refs/heads/main',
     workflow_ref:'nikokoren/tdf/.github/workflows/ingest.yml@refs/heads/main',event_name:'schedule',
     runner_environment:'github-hosted',sub:'repo:nikokoren/tdf:ref:refs/heads/main'}
   const signed=overrides=>new SignJWT({...claims,...overrides}).setProtectedHeader({alg:'RS256'})
     .setIssuer('https://token.actions.githubusercontent.com').setAudience(audience)
     .setIssuedAt().setNotBefore('0s').setExpirationTime('5m').sign(privateKey)
   assert.ok(await authorized(await signed({}),audience,publicKey))
-  for(const patch of [{ref:'refs/heads/dev'},{repository_id:'123'},{workflow_ref:'other'},
+  for(const patch of [{ref:'refs/heads/dev'},{repository_id:'123'},{repository_owner_id:'999'},{workflow_ref:'other'},
                       {event_name:'pull_request'},{runner_environment:'self-hosted'}])
     assert.equal(await authorized(await signed(patch),audience,publicKey),false)
   assert.equal(await authorized(await signed({}),audience+'/other',publicKey),false)

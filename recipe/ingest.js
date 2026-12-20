@@ -12,7 +12,7 @@ export async function authorized(token,audience,resolve=keys){
       maxTokenAge:360,clockTolerance:5
     })
     return p.repository_id==='1497737719' && p.repository===repo && p.ref===ref &&
-      p.sub==='repo:'+repo+':ref:'+ref && p.runner_environment==='github-hosted' &&
+      p.repository_owner_id==='24648429' && p.runner_environment==='github-hosted' &&
       p.workflow_ref===repo+'/.github/workflows/ingest.yml@'+ref &&
       ['schedule','workflow_dispatch'].includes(p.event_name)
   }catch{return false}
