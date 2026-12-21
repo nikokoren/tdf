@@ -111,3 +111,35 @@ test('a late runner catches up without refetching fresh forecasts',async()=>{
   const db={prepare:()=>({bind:()=>({all:()=>({results:rows})})})}
   assert.deepEqual(await duePreviews(db,'2026-12-21',now),['2026-12-22','2026-12-25'])
 })
+
+import {cupPreview} from './recipe/cup-preview.js'
+test('Cup countdown filters future rounds and requires all contributing results per category',async()=>{
+  const sql=new DatabaseSync(':memory:')
+  sql.exec(readFileSync('schema.sql','utf8'))
+  const db={prepare:q=>({bind:(...args)=>({all:()=>({results:sql.prepare(q).all(...args)})})})}
+  const pair=n=>['women','men'].map(category=>({category,id:category+n,discipline:'cx',
+    name:'UCI World Cup Venue '+n,classification:'CDM',cup_round:n,cancelled:n===5}))
+  for(const n of [1,2,3,4,5,6,7,8,9]){
+    const day='2026-12-0'+n
+    sql.prepare('INSERT INTO agenda VALUES(?,?)').run(day,JSON.stringify(pair(n)))
+    if(n<3)for(const r of pair(n))sql.prepare('INSERT INTO results VALUES(?,?,?,?,?)')
+      .run(r.id,1,day,'Secret','World Cup\n1. A Rider 100\n2. B Rider 100\n3. C Rider 82')
+  }
+  sql.exec("UPDATE published SET at=100 WHERE race!='men2'")
+  const preview=(mode,reader='one',events=pair(3))=>cupPreview(db,'2026-12-03','2026-12-03',
+    events,r=>r.cup_round!==4,reader,mode,101)
+  const hidden=await preview('hidden')
+  assert.deepEqual(hidden.dates.map(r=>r.venue),['Venue 6','Venue 7','Venue 8'])
+  assert.doesNotMatch(JSON.stringify(hidden),/Secret|Rider|tables/)
+  assert.deepEqual((await preview('timed')).tables.map(t=>t.category),['women'])
+  assert.deepEqual((await preview('live')).tables[0].leaders.map(r=>r.gap),[0,0,18])
+  sql.exec("INSERT INTO progress VALUES('one','men2',1)")
+  assert.equal((await preview('hidden')).tables,undefined)
+  sql.exec("INSERT INTO progress VALUES('one','men1',1)")
+  assert.deepEqual((await preview('hidden')).tables.map(t=>t.category),['men'])
+  assert.equal((await preview('hidden','two')).tables,undefined)
+  assert.equal((await preview('hidden','one',[pair(3)[0]])).tables,undefined)
+  sql.exec("UPDATE results SET standings='Podium' WHERE race='men2'")
+  assert.equal((await preview('live')).tables.length,1)
+  assert.equal(await preview('live','one',[{...pair(3)[0],classification:'CM'}]),undefined)
+})

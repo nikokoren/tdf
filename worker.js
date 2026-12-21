@@ -1,3 +1,4 @@
+import {cupPreview} from './recipe/cup-preview.js'
 import {passages} from './recipe/road-ingest.js'
 import {previewFields} from './recipe/previews.js'
 import {ingest} from './recipe/ingest.js'
@@ -192,6 +193,10 @@ export async function handle(request, db, today, env={}, ctx) {
     if(ctx)ctx.waitUntil(retry)
     else await retry
   }
+  const mode=url.searchParams.get('mode') || defaults.mode || 'hidden'
+  const hours=Number(url.searchParams.get('hours')) || defaults.hours || 24
+  const cutoff=mode==='live'?Number.MAX_SAFE_INTEGER:
+      mode==='timed' && hours>0 ? Math.floor(Date.now()/1000-hours*3600) : 0
   if(!filtered.length){
     const empty={date:today,total:0,page:0,pages:0,races:[]}
     const nextDay=from=> db.prepare(`SELECT a.day,a.races FROM agenda a WHERE a.day>?5 AND EXISTS(
@@ -202,6 +207,8 @@ export async function handle(request, db, today, env={}, ctx) {
     if(next){
       const events=upcomingEvents(next).slice(0,2)
       if(device)empty.shared=pageHeading(events,scope)
+      if(device&&!replay&&['hidden','smart','timed','live'].includes(mode))
+        empty.cup=await cupPreview(db,today,next.day,events,accepts,progressReader,mode,cutoff)
       empty.upcoming={day:next.day,days:(Date.parse(next.day)-Date.parse(today))/86400000,
         races:events.map(r=>({...scheduleSummary(next.day,r),
           ...(device?{...previewFields(r),cup_round:r.cup_round,cup_total:r.cup_total,
@@ -252,11 +259,7 @@ export async function handle(request, db, today, env={}, ctx) {
       else if(Date.parse(race.start_utc)<=Date.now())race.status='start_passed'
     }
   }
-  const mode=url.searchParams.get('mode') || defaults.mode || 'hidden'
-  const hours=Number(url.searchParams.get('hours')) || defaults.hours || 24
   if(races.length && ['hidden','smart','timed','live'].includes(mode)) {
-    const cutoff=mode==='live'?Number.MAX_SAFE_INTEGER:
-      mode==='timed' && hours>0 ? Math.floor(Date.now()/1000-hours*3600) : 0
     const {results}=await db.prepare(`SELECT r.*,p.stage AS seen,t.at,
       (SELECT json_extract(e.value,'$.stage') FROM agenda a,json_each(a.races) e
        WHERE a.day=r.day AND json_extract(e.value,'$.id')=r.race LIMIT 1) AS stage_label

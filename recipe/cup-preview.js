@@ -1,0 +1,48 @@
+import {groups} from '../studio/standings.js'
+
+function leaders(snapshot){
+  const lines=groups(snapshot)['World Cup']
+  if(lines?.length!==3)return
+  const rows=[]
+  for(const [i,line] of lines.entries()){
+    const m=/^([123])\. ([\p{L}\p{M} .’'‐–-]+) (\d{1,4})$/u.exec(line)
+    if(!m||Number(m[1])!==i+1||!Number(m[3])||Number(m[3])>(rows.at(-1)?.points??5000)||
+      rows.some(r=>r.name===m[2]))return
+    rows.push({name:m[2],points:Number(m[3]),gap:i?rows[0].points-Number(m[3]):0})
+  }
+  return rows
+}
+
+// A points table incorporates every previous round, even races outside the playlist.
+// Only future dates are filtered by picks. Never infer a missing table from older data.
+export async function cupPreview(db,today,day,events,accepts,reader,mode,cutoff){
+  const first=events[0]
+  if(!first?.cup_round||!events.every(r=>r.discipline==='cx'&&r.classification==='CDM'&&
+    r.name===first.name&&r.cup_round===first.cup_round))return
+  const year=Number(day.slice(0,4))-(day.slice(5,7)<'07'?1:0)
+  const {results}=await db.prepare(`SELECT a.day,e.value event,r.stage,r.standings,p.stage seen,t.at
+    FROM agenda a,json_each(a.races) e
+    LEFT JOIN results r ON r.race=json_extract(e.value,'$.id') AND r.day=a.day
+    LEFT JOIN progress p ON p.reader=?1 AND p.race=r.race
+    LEFT JOIN published t ON t.race=r.race AND t.stage=r.stage
+    WHERE a.day>=?2 AND a.day<?3 AND a.day<>?4 AND json_extract(e.value,'$.classification')='CDM'
+    AND json_extract(e.value,'$.discipline')='cx' ORDER BY a.day`)
+    .bind(reader,year+'-07-01',(year+1)+'-07-01',day).all()
+  const dates=[],tables=[]
+  const rows=results.map(row=>({...row,r:JSON.parse(row.event)}))
+  for(const {day:d,r} of rows){
+    if(d<=day||r.cancelled||r.rest_day||!accepts(r))continue
+    const venue=r.name.replace(/^UCI World Cup /,'')
+    if(!dates.some(x=>x.day===d&&x.venue===venue))dates.push({day:d,venue})
+    if(dates.length===3)break
+  }
+  for(const {category,cup_round} of events){
+    const past=rows.filter(x=>x.day<day&&x.r.category===category)
+    if(!past.length||past.length!==cup_round-1||!past.every((x,i)=>x.day<today&&x.r.cup_round===i+1&&
+      x.stage>0&&(mode==='live'||x.seen>=x.stage||(mode==='timed'&&x.at>0&&x.at<=cutoff))))continue
+    const last=past.at(-1)
+    const top=leaders(last.standings)
+    if(top)tables.push({category,as_of:last.day,round:cup_round-1,leaders:top})
+  }
+  return {dates,...(tables.length?{tables}:{})}
+}

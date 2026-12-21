@@ -15,6 +15,10 @@ The Worker uses [venue facts](planning/cx-venues.json) and checks each elite cat
 
 Starting 72 hours before each individual race the collector requests [Open-Meteo](https://open-meteo.com/) hourly forecasts at approximate venue coordinates for the start hour in UTC. Credit Open-Meteo when displaying these data. The preceding 48-hour precipitation total can include forecast hours. It is not a measurement of course conditions. Forecasts expire after twelve hours, or three hours within a day of the start. Missing weather does not prevent start updates.
 
+### Calendar and points
+
+On quiet days with an upcoming World Cup venue, the device feed includes up to three subsequent selected meetings in `cup.dates`. The season runs from July through June. The optional `cup.tables` contains dated top-three points and gaps from the previous round for each eligible category. A tie has a zero gap. Missing rounds, incomplete latest tables or protected results suppress the affected table. Changing the playlist cannot bypass protection for earlier rounds. Calendar dates remain visible.
+
 ## Checks
 
 - Run `python3 previews.py --all` without `--publish` to inspect upcoming programmes. Run `node recipe/check-road.mjs` for the isolated road replay.
