@@ -65,7 +65,8 @@ def collect(now, manual=False, days=None):
     for (day,venue), mapping in events.items():
         v = VENUES[venue]
         try:
-            starts = programme(page(BASE+'/en/calendar/2026-2027/'+v['slug']), venue, day)
+            doc = page(BASE+'/en/calendar/2026-2027/'+v['slug'])
+            starts = programme(doc, venue, day)
         except Exception as error:
             print(venue,'programme unavailable',type(error).__name__)
             continue
@@ -85,6 +86,15 @@ def collect(now, manual=False, days=None):
                     item['weather'] = at_start(hours,start)
                 except (KeyError,ValueError,TypeError,IndexError):
                     print(venue,'forecast incomplete')
+            if start <= now+timedelta(days=5):
+                try:
+                    from cx_entries import field
+                    local=start.astimezone(ZoneInfo(v['zone'])).strftime('%H:%M')
+                    entries=field(norm(venue),mapping[category],day,category,local,doc)
+                    if entries:
+                        item['entries']=entries
+                except Exception as error:
+                    print(venue,category,'entry sheet unavailable',type(error).__name__)
             yield item
 
 
@@ -101,7 +111,7 @@ if __name__ == '__main__':
                 failed = True
                 continue
         print(item['venue'],item['category'],item['start_utc'],'forecast' if 'weather' in item else 'programme',
-              'accepted' if publish else 'checked', flush=True)
+              'with form' if 'entries' in item else 'no form', 'accepted' if publish else 'checked', flush=True)
         count += 1
     print('Programme rows',count)
     if failed:

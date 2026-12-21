@@ -4,6 +4,17 @@ const forecastWindow=72*3600000
 const limits={temp_c:[-60,60],rain_pct:[0,100],precip_mm:[0,300],
   wind_kmh:[0,300],gust_kmh:[0,400],direction_deg:[0,360],prior_48h_mm:[0,1500]}
 
+function validEntries({count,days,riders,kind},day){
+  return ['entry','start'].includes(kind)&&Number.isInteger(count)&&count>=3&&count<=200&&
+    Array.isArray(days)&&days.length>0&&days.length<=5&&days.every((d,i)=>
+      typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&d<day&&(!i||days[i-1]<d))&&
+    Array.isArray(riders)&&riders.length>=1&&riders.length<=3&&
+    new Set(riders.map(r=>r?.name)).size===riders.length&&riders.every(r=>
+      typeof r?.name==='string'&&/^[\p{L}\p{M} .’'‐–-]{2,100}$/u.test(r.name)&&
+      Array.isArray(r.places)&&r.places.length===days.length&&r.places.some(Boolean)&&
+      r.places.every(n=>Number.isInteger(n)&&n>=0&&n<=20))
+}
+
 export async function publishProgramme(db,item,now=Date.now()){
   const {category,source,venue,day,start_utc,weather}=item
   if(!Object.hasOwn(venues,venue)||!['men','women'].includes(category)||
@@ -25,6 +36,11 @@ export async function publishProgramme(db,item,now=Date.now()){
   if(race.category!==category||race.name!=='UCI World Cup '+venue||race.classification!=='CDM'||
     race.discipline!=='cx'||race.cancelled||race.rest_day||Date.parse(race.start_utc)<=now)return false
   const patch={start_day:day,start_local:clock,start_utc,programme_checked:now}
+  const field=item.entries
+  // Only keep the short display projection, never birth years or the raw sheet.
+  if(field&&(when-now>5*86400000||!validEntries(field,day)))return false
+  patch.entry_preview=field?{kind:field.kind,count:field.count,days:field.days,checked:now,
+    riders:field.riders.map(({name,places})=>({name,places}))}:null
   if(weather)patch.forecast={...weather,checked:now}
   else if(race.start_utc!==start_utc)patch.forecast=null
   // Apply only whitelisted fields to one matching race. Keep the paired event intact.
@@ -38,7 +54,7 @@ export async function publishProgramme(db,item,now=Date.now()){
 export function previewFields(r,now=Date.now()){
   const venue=r.classification==='CDM' && venues[r.name?.replace(/^UCI World Cup /,'')]
   if(!venue)return {}
-  const extra={features:venue.features}
+  const extra={features:venue.features,circuit:venue.circuit}
   if(r.programme_checked)extra.programme_url='https://www.ucicyclocrossworldcup.com/en/calendar/2026-2027/'+venue.slug
   const age=now-r.forecast?.checked
   const until=Date.parse(r.start_utc)-now

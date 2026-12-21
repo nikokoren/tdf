@@ -5,7 +5,7 @@ The [import workflow](https://github.com/nikokoren/tdf/actions/workflows/ingest.
 - Runs are scheduled at minutes 07 and 37 UTC, plus 22 and 52 from 09 through 18 UTC. GitHub may delay runs. Results are checked on mapped race days and the following two UTC days. Preview checks run independently. The job does not discover new calendar dates.
 - For CX the Worker checks the existing D1 calendar, excludes cancellations and opens a job 30 minutes after scheduled start. Missing starts become eligible the next day. A podium is required to mark a race finished. Remaining World Cup tables are checked at most twice an hour. Retries end after the second calendar day following the race, using UTC in production.
 - World Cup results come from the [organizer](https://www.ucicyclocrossworldcup.com/en/results). Match the exact date, venue, elite category and three ranked riders. The rolling [ranking](https://www.ucicyclocrossworldcup.com/en/ranking) must match its official PDF for date, category and rider order. Use the PDF points after checking the round scores. A late table never delays a podium or resets its reveal timer. A missed historical table may require a dated archive.
-- Other CX races still depend on Cyclocross24, which returned HTTP 403 from both hosted environments. Run `node recipe/cx-recovery.mjs --once` from an authorized setup with access to that source for manual recovery. The local cx_history.py archive is for analysis only. The dated PDFs lack stable rider IDs, so the feed omits rider form.
+- Other CX races still depend on Cyclocross24, which returned HTTP 403 from both hosted environments. Run `node recipe/cx-recovery.mjs --once` from an authorized setup with access to that source for manual recovery. The scheduled collector rebuilds the relevant history in memory. The local cx_history.py archive remains private.
 - For road races the Worker matches date, event, category and stage in D1 against [verified mappings](planning/road-days.json). The Wikidata importer requires a complete podium before inserting results. A 2026 replay found 154 of 159 podiums. The five Tour of Austria stages still need organizer data. This replay measures historical coverage and cannot predict publication delays. See [road coverage](planning/road-coverage.csv) for recorded routes and times. A reachable organizer page alone does not establish data availability.
 - Before a new season update the calendar in D1 and planning/mvp-2026.csv, verify venue slugs and build new road mappings. The 2026 road index does not cover 2027.
 
@@ -18,6 +18,14 @@ Starting 72 hours before each individual race the collector requests [Open-Meteo
 ### Calendar and points
 
 On quiet days with an upcoming World Cup venue, the device feed includes up to three subsequent selected meetings in `cup.dates`. The season runs from July through June. The optional `cup.tables` contains dated top-three points and gaps from the previous round for each eligible category. A tie has a zero gap. Missing rounds, incomplete latest tables or protected results suppress the affected table. Changing the playlist cannot bypass protection for earlier rounds. Calendar dates remain visible.
+
+### Course sketches and rider form
+
+The venue library links the reference image for each simplified course sketch. The year identifies the source edition. These are schematic drawings with an approximate pit location. Do not derive lap length, elevation or navigation from them. Hamme has a terrain-only fallback because the available map was for a different series.
+
+Within five days, the collector checks the organizer programme and then the matching Cyclocross24 schedule row for ChronoRace PDFs. The fallback can return HTTP 403. Sheets must match the elite category, date, start time and total entry count. Substitutes are excluded. Entries are provisional and a published start list does not guarantee attendance.
+
+The collector matches normalized full name, nation, birth year and category within the latest five completed World Cup rounds of this season. It skips ambiguous matches and incomplete archives. The three displayed riders have the best individual top-20 results, with recent places breaking ties. Zero renders as a dash and means no verified top-20 match. The feed never includes birth years or full rosters. Form requires the same past-round permissions as points and expires after 12 hours, or three hours in the last day. The countdown skips unavailable panels.
 
 ## Checks
 

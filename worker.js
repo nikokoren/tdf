@@ -250,6 +250,7 @@ export async function handle(request, db, today, env={}, ctx) {
   for(const race of races){
     if(device)Object.assign(race,previewFields(race))
     if(device&&race.cobbles)race.passages=passages(race)
+    delete race.entry_preview
     delete race.forecast
     race.header=device?deviceHeading(race,scope,shared):raceHeading(race,scope)
     race.view='course'

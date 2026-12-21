@@ -70,9 +70,14 @@ test('programme patches only one future mapped start and expires forecasts',asyn
     {weather:{...item.weather,winner:'hidden'}},{weather:{...item.weather,temp_c:null}}])
     assert.equal(await publishProgramme(db,{...item,...patch},now),false)
   assert.equal(await publishProgramme(db,item,now-1),false)
-  assert.ok(await publishProgramme(db,item,now))
+  const entries={kind:'start',count:50,days:['2026-12-20'],riders:[{name:'A Rider',places:[3],birth_year:1980}]}
+  assert.equal(await publishProgramme(db,{...item,entries:{...entries,days:[day]}},now),false)
+  assert.ok(await publishProgramme(db,{...item,entries},now))
   const [a,b]=JSON.parse(sql.prepare('SELECT races FROM agenda').get().races)
   assert.equal(a.start_local,'13:40')
+  assert.equal(a.entry_preview.riders[0].birth_year,undefined)
+  assert.equal(previewFields(a,now).entry_preview,undefined)
+  assert.equal(previewFields(a,now).circuit.year,2025)
   assert.deepEqual(b,rows[1])
   assert.equal(previewFields(a,now).weather.temp_c,4)
   assert.equal(previewFields({...a,start_utc:day+"T14:10:00+00:00"},now).weather,undefined)
@@ -128,6 +133,16 @@ test('Cup countdown filters future rounds and requires all contributing results 
   sql.exec("UPDATE published SET at=100 WHERE race!='men2'")
   const preview=(mode,reader='one',events=pair(3))=>cupPreview(db,'2026-12-03','2026-12-03',
     events,r=>r.cup_round!==4,reader,mode,101)
+  const women={...pair(3)[0],start_utc:new Date(Date.now()+3600000).toISOString(),
+    entry_preview:{kind:'entry',count:80,checked:Date.now(),days:['2026-12-01','2026-12-02'],
+      riders:[{name:'Secret Entry',places:[2,0]}]}}
+  assert.equal((await preview('hidden','one',[women])).forms,undefined)
+  assert.equal((await preview('timed','one',[women])).forms[0].riders[0].name,'Secret Entry')
+  women.entry_preview.checked-=4*3600000
+  assert.equal((await preview('live','one',[women])).forms,undefined)
+  women.entry_preview.checked=Date.now()
+  women.entry_preview.days[0]='2026-11-30'
+  assert.equal((await preview('live','one',[women])).forms,undefined)
   const hidden=await preview('hidden')
   assert.deepEqual(hidden.dates.map(r=>r.venue),['Venue 6','Venue 7','Venue 8'])
   assert.doesNotMatch(JSON.stringify(hidden),/Secret|Rider|tables/)

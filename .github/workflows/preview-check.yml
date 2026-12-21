@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['previews.py','planning/cx-venues.json','provider_check.py','road_results.py','.github/workflows/preview-check.yml']
+    paths: ['cx_entries.py','previews.py','planning/cx-venues.json','provider_check.py','road_results.py','.github/workflows/preview-check.yml']
 permissions:
   contents: read
 jobs:
@@ -15,7 +15,21 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m pip install lxml==6.0.2
+      - run: command -v pdftotext || (sudo apt-get update -qq && sudo apt-get install -y poppler-utils)
+      - run: python3 -m unittest test_cx_entries
       - run: python3 previews.py --all
+      - name: Probe both dated Koksijde start lists
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          from cx_entries import entry_url, entries, fetch, meeting
+          for category,source,clock,count in [('women','18684','13:40',85),('men','18683','15:10',60)]:
+              url=entry_url(meeting('koksijde'),source,category,'2026-12-20')
+              assert url
+              kind,roster=entries(fetch(url),'2026-12-20',category,clock)
+              assert kind=='start' and len(roster)==count
+              print(category, count, 'entries verified')
+          PY
       - run: python3 provider_check.py
       - name: Validate a mapped men's and women's road edition
         run: |

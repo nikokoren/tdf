@@ -28,7 +28,7 @@ export async function cupPreview(db,today,day,events,accepts,reader,mode,cutoff)
     WHERE a.day>=?2 AND a.day<?3 AND a.day<>?4 AND json_extract(e.value,'$.classification')='CDM'
     AND json_extract(e.value,'$.discipline')='cx' ORDER BY a.day`)
     .bind(reader,year+'-07-01',(year+1)+'-07-01',day).all()
-  const dates=[],tables=[]
+  const dates=[],tables=[],forms=[]
   const rows=results.map(row=>({...row,r:JSON.parse(row.event)}))
   for(const {day:d,r} of rows){
     if(d<=day||r.cancelled||r.rest_day||!accepts(r))continue
@@ -36,13 +36,19 @@ export async function cupPreview(db,today,day,events,accepts,reader,mode,cutoff)
     if(!dates.some(x=>x.day===d&&x.venue===venue))dates.push({day:d,venue})
     if(dates.length===3)break
   }
-  for(const {category,cup_round} of events){
+  for(const {category,cup_round,entry_preview:field,start_utc} of events){
     const past=rows.filter(x=>x.day<day&&x.r.category===category)
     if(!past.length||past.length!==cup_round-1||!past.every((x,i)=>x.day<today&&x.r.cup_round===i+1&&
       x.stage>0&&(mode==='live'||x.seen>=x.stage||(mode==='timed'&&x.at>0&&x.at<=cutoff))))continue
+    const recent=past.slice(-5)
+    const now=Date.now(),until=Date.parse(start_utc)-now
+    if(field&&until>0&&until<=5*86400000&&now>=field.checked&&
+       now-field.checked<=(until<=86400000?3:12)*3600000&&
+       field.days.length===recent.length&&recent.every((x,i)=>x.day===field.days[i]))
+      forms.push({category,kind:field.kind,count:field.count,first:cup_round-recent.length,last:cup_round-1,riders:field.riders})
     const last=past.at(-1)
     const top=leaders(last.standings)
     if(top)tables.push({category,as_of:last.day,round:cup_round-1,leaders:top})
   }
-  return {dates,...(tables.length?{tables}:{})}
+  return {dates,...(forms.length?{forms}:{}),...(tables.length?{tables}:{})}
 }

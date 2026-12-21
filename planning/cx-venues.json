@@ -1,14 +1,200 @@
 {
-  "Ostrava": {"slug":"ostrava","zone":"Europe/Prague","lat":49.82,"lon":18.28,"features":["Industrial setting","Short ramps"]},
-  "Tabor": {"slug":"tabor-5","zone":"Europe/Prague","lat":49.41,"lon":14.68,"features":["Grass banks","Off-camber turns"]},
-  "Glasgow": {"slug":"glasgow","zone":"Europe/London","lat":55.85,"lon":-4.25,"features":["Parkland","Grass turns"]},
-  "Antwerpen": {"slug":"antwerpen-2","zone":"Europe/Brussels","lat":51.23,"lon":4.39,"features":["Riverside sand","Bridges"]},
-  "Koksijde": {"slug":"koksijde-3","zone":"Europe/Brussels","lat":51.10,"lon":2.64,"features":["Sand dunes","Running sections"]},
-  "Gavere": {"slug":"gavere-4","zone":"Europe/Brussels","lat":50.93,"lon":3.66,"features":["Wooded climbs","Steep descents"]},
-  "Namur": {"slug":"namur-7","zone":"Europe/Brussels","lat":50.46,"lon":4.86,"features":["Citadel slopes","Off-camber turns","Cobbles"]},
-  "Besançon": {"slug":"besancon-2","zone":"Europe/Paris","lat":47.24,"lon":6.02,"features":["Woodland","Short climbs"]},
-  "Zonhoven": {"slug":"zonhoven-4","zone":"Europe/Brussels","lat":50.99,"lon":5.40,"features":["The pit","Sand descents"]},
-  "Benidorm": {"slug":"benidorm-4","zone":"Europe/Madrid","lat":38.55,"lon":-0.13,"features":["Fast parkland","Paved climbs"]},
-  "Hamme": {"slug":"hamme","zone":"Europe/Brussels","lat":51.10,"lon":4.14,"features":["Riverside","Tight turns"]},
-  "Hoogerheide": {"slug":"hoogerheide-6","zone":"Europe/Amsterdam","lat":51.42,"lon":4.32,"features":["Stairs","Grass banks"]}
+  "Ostrava": {
+    "slug": "ostrava",
+    "zone": "Europe/Prague",
+    "lat": 49.82,
+    "lon": 18.28,
+    "features": [
+      "Industrial setting",
+      "Short ramps"
+    ],
+    "map_source": "https://cyclocross24.com/files/images/course/course-uci-world-cup-cyclocross-veldrijden-ostrava-2026-v2.jpg",
+    "circuit": {
+      "year": 2026,
+      "line": "202,19 240,92 208,141 167,155 140,123 87,150 92,178 49,193 72,160 12,136 24,77 93,90 153,73 175,87 202,19 224,71 267,52 289,105 245,138 231,106 202,19",
+      "pit_x": 140,
+      "pit_y": 123
+    }
+  },
+  "Tabor": {
+    "slug": "tabor-5",
+    "zone": "Europe/Prague",
+    "lat": 49.41,
+    "lon": 14.68,
+    "features": [
+      "Grass banks",
+      "Off-camber turns"
+    ],
+    "map_source": "https://cyclocross24.com/files/images/course/course-uci-world-cup-tabor-cyclocross-2025.jpg",
+    "circuit": {
+      "year": 2025,
+      "line": "114,151 110,66 137,114 162,104 177,84 159,42 120,54 102,18 70,12 26,81 9,106 20,176 65,189 114,151 78,162 85,124 59,108 77,81 122,101 139,151 283,176 278,157 170,140 114,151",
+      "pit_x": 137,
+      "pit_y": 114
+    }
+  },
+  "Glasgow": {
+    "slug": "glasgow",
+    "zone": "Europe/London",
+    "lat": 55.85,
+    "lon": -4.25,
+    "features": [
+      "Parkland",
+      "Grass turns"
+    ],
+    "map_source": "https://cyclocross24.com/files/images/course/course-uci-world-cup-cyclocross-glasgow-2026.jpg",
+    "circuit": {
+      "year": 2026,
+      "line": "55,166 98,67 145,81 168,33 221,10 206,29 219,53 234,55 207,97 202,148 245,178 224,189 200,159 176,154 191,101 206,71 190,27 157,58 192,51 161,89 181,119 173,160 178,178 140,190 75,155 55,181 55,166",
+      "pit_x": 165,
+      "pit_y": 46
+    }
+  },
+  "Antwerpen": {
+    "slug": "antwerpen-2",
+    "zone": "Europe/Brussels",
+    "lat": 51.23,
+    "lon": 4.39,
+    "features": [
+      "Riverside sand",
+      "Bridges"
+    ],
+    "map_source": "https://cyclocross24.com/files/images/course/parcours-wereldbeker-antwerpen-veldrijden-scheldecross-2026.jpg",
+    "circuit": {
+      "year": 2026,
+      "line": "11,41 17,15 101,54 71,22 171,76 159,125 116,103 151,158 190,149 215,114 239,167 257,149 280,189 269,108 213,67 145,31 218,81 193,121 113,94 80,136 10,104 11,41",
+      "pit_x": 113,
+      "pit_y": 94
+    }
+  },
+  "Koksijde": {
+    "slug": "koksijde-3",
+    "zone": "Europe/Brussels",
+    "lat": 51.1,
+    "lon": 2.64,
+    "features": [
+      "Sand dunes",
+      "Running sections"
+    ],
+    "map_source": "https://cyclocross24.com/files/images/course/parcours-duinencross-koksijde-wereldbeker-veldrijden-2026.jpg",
+    "circuit": {
+      "year": 2026,
+      "line": "152,22 174,10 181,48 205,51 221,74 242,75 257,81 241,86 253,94 231,117 219,120 217,148 195,152 148,143 95,152 79,143 99,130 122,126 126,108 100,105 97,84 134,58 148,59 145,97 159,105 209,72 223,84 213,112 191,118 181,140 153,127 141,69 104,82 91,118 63,121 58,138 71,156 64,190 89,190 72,146 56,133 53,83 43,76 152,22",
+      "pit_x": 99,
+      "pit_y": 97
+    }
+  },
+  "Gavere": {
+    "slug": "gavere-4",
+    "zone": "Europe/Brussels",
+    "lat": 50.93,
+    "lon": 3.66,
+    "features": [
+      "Wooded climbs",
+      "Steep descents"
+    ],
+    "map_source": "https://cyclocross24.com/files/images/course/parcours-wereldbeker-gavere-veldrijden-2025.jpg",
+    "circuit": {
+      "year": 2025,
+      "line": "235,10 226,14 199,58 156,69 165,80 160,98 179,109 170,124 192,138 174,144 202,163 218,135 228,141 205,190 233,150 224,177 240,166 245,130 210,116 218,87 195,75 235,10 201,61 167,72 178,82 169,96 188,108 182,121 154,110 113,78 90,94 65,90 55,103 127,156 151,157 165,144 200,180 218,153 203,171 163,139 150,138 154,111",
+      "pit_x": 218,
+      "pit_y": 153
+    }
+  },
+  "Namur": {
+    "slug": "namur-7",
+    "zone": "Europe/Brussels",
+    "lat": 50.46,
+    "lon": 4.86,
+    "features": [
+      "Citadel slopes",
+      "Off-camber turns",
+      "Cobbles"
+    ],
+    "map_source": "https://cyclocross24.com/files/images/course/parcours-uci-world-cup-namur-cyclocross-2025.jpg",
+    "circuit": {
+      "year": 2025,
+      "line": "196,133 159,153 100,107 127,92 86,98 106,75 63,83 17,57 117,49 80,67 139,55 163,9 216,23 192,50 241,77 203,59 168,81 154,98 181,120 128,190 111,158 153,147 196,133",
+      "pit_x": 168,
+      "pit_y": 81
+    }
+  },
+  "Besançon": {
+    "slug": "besancon-2",
+    "zone": "Europe/Paris",
+    "lat": 47.24,
+    "lon": 6.02,
+    "features": [
+      "Woodland",
+      "Short climbs"
+    ],
+    "map_source": "https://cyclocross24.com/files/images/course/course-uci-world-cup-besancon-cyclocross-coupe-du-monde-2024.jpg",
+    "circuit": {
+      "year": 2024,
+      "line": "172,65 130,80 118,45 67,26 15,99 61,139 19,163 88,151 48,106 62,91 90,122 108,168 151,146 192,158 265,125 289,87 228,104 199,133 172,65",
+      "pit_x": 62,
+      "pit_y": 91
+    }
+  },
+  "Zonhoven": {
+    "slug": "zonhoven-4",
+    "zone": "Europe/Brussels",
+    "lat": 50.99,
+    "lon": 5.4,
+    "features": [
+      "De Kuil",
+      "Sand descents"
+    ],
+    "map_source": "https://cyclocross24.com/files/images/course/parcours-uci-world-cup-zonhoven-wereldbeker-veldrijden-2025.jpg",
+    "circuit": {
+      "year": 2025,
+      "line": "142,176 141,100 119,104 107,61 113,44 106,18 129,10 151,20 162,48 161,75 194,89 169,104 194,96 160,112 168,78 156,89 157,66 139,54 155,61 142,28 114,42 128,24 115,18 135,20 152,34 152,81 141,100 149,164 176,190 153,177 152,111",
+      "pit_x": 152,
+      "pit_y": 111
+    }
+  },
+  "Benidorm": {
+    "slug": "benidorm-4",
+    "zone": "Europe/Madrid",
+    "lat": 38.55,
+    "lon": -0.13,
+    "features": [
+      "Fast parkland",
+      "Paved climbs"
+    ],
+    "map_source": "https://cyclocross24.com/files/images/course/course-uci-world-cup-cyclocross-benidorm-2026.jpg",
+    "circuit": {
+      "year": 2026,
+      "line": "194,152 130,98 62,75 17,32 72,9 37,47 74,39 93,78 177,118 147,90 224,75 249,101 275,159 243,130 219,180 193,170 229,122 194,152",
+      "pit_x": 249,
+      "pit_y": 101
+    }
+  },
+  "Hamme": {
+    "slug": "hamme",
+    "zone": "Europe/Brussels",
+    "lat": 51.1,
+    "lon": 4.14,
+    "features": [
+      "Riverside",
+      "Tight turns"
+    ]
+  },
+  "Hoogerheide": {
+    "slug": "hoogerheide-6",
+    "zone": "Europe/Amsterdam",
+    "lat": 51.42,
+    "lon": 4.32,
+    "features": [
+      "Stairs",
+      "Grass banks"
+    ],
+    "map_source": "https://cyclocross24.com/files/images/course/parcours-uci-world-cup-hoogerheide-cyclocross-veldrijden-wereldbeker-2026.jpg",
+    "circuit": {
+      "year": 2026,
+      "line": "165,71 162,18 205,54 173,48 176,88 234,123 229,182 161,175 171,134 132,118 144,184 88,178 107,132 52,94 70,68 128,101 166,119 205,170 191,104 165,71",
+      "pit_x": 176,
+      "pit_y": 88
+    }
+  }
 }
