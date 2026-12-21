@@ -70,7 +70,7 @@ def collect(now, manual=False, days=None):
             print(venue,'programme unavailable',type(error).__name__)
             continue
         hours = None
-        if starts and day <= str(now.date()+timedelta(days=6)):
+        if any(now < t <= now+timedelta(hours=72) for t in starts.values()):
             try:
                 hours = forecast(v)
             except Exception as error:
@@ -80,7 +80,7 @@ def collect(now, manual=False, days=None):
                 continue
             item = dict(kind='programme',day=day,source=mapping[category],category=category,
                         start_utc=start.isoformat(),venue=venue)
-            if hours:
+            if hours and start <= now+timedelta(hours=72):
                 try:
                     item['weather'] = at_start(hours,start)
                 except (KeyError,ValueError,TypeError,IndexError):

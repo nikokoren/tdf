@@ -1,5 +1,6 @@
 import venues from '../planning/cx-venues.json' with {type:'json'}
 
+const forecastWindow=72*3600000
 const limits={temp_c:[-60,60],rain_pct:[0,100],precip_mm:[0,300],
   wind_kmh:[0,300],gust_kmh:[0,400],direction_deg:[0,360],prior_48h_mm:[0,1500]}
 
@@ -14,7 +15,7 @@ export async function publishProgramme(db,item,now=Date.now()){
   if(new Date(when).toLocaleDateString('sv-SE',{timeZone})!==day)return false
   const clock=new Date(when).toLocaleTimeString('en-GB',{timeZone,hour:'2-digit',minute:'2-digit'})
   if(clock<'07:00'||clock>'22:00')return false
-  if(weather && (when-now>7*86400000||Object.keys(weather).length!==Object.keys(limits).length||
+  if(weather && (when-now>forecastWindow||Object.keys(weather).length!==Object.keys(limits).length||
     !Object.entries(limits).every(([key,[lo,hi]])=>Number.isFinite(weather[key])&&weather[key]>=lo&&weather[key]<=hi)))return false
   const row=await db.prepare(`SELECT e.key idx,e.value event FROM agenda a JOIN json_each(a.races) e
     JOIN cx_sources s ON s.day=a.day AND s.race=json_extract(e.value,'$.id')
@@ -41,7 +42,7 @@ export function previewFields(r,now=Date.now()){
   if(r.programme_checked)extra.programme_url='https://www.ucicyclocrossworldcup.com/en/calendar/2026-2027/'+venue.slug
   const age=now-r.forecast?.checked
   const until=Date.parse(r.start_utc)-now
-  if(age>=0&&age<=(until<=86400000?3:12)*3600000&&until>=-2*3600000)
+  if(until<=forecastWindow&&age>=0&&age<=(until<=86400000?3:12)*3600000&&until>=-2*3600000)
     extra.weather={...r.forecast,source:'Open-Meteo',url:'https://open-meteo.com/',for_utc:r.start_utc}
   return extra
 }
@@ -57,7 +58,8 @@ export async function duePreviews(db,today,now){
       if(r.discipline!=='cx'||r.classification!=='CDM'||r.cancelled||r.rest_day||
         Date.parse(r.start_utc)<=now)return false
       const checked=r.programme_checked||0
-      return now-checked>=interval || (delta<=6 && now-checked>=3600000 &&
+      return now-checked>=interval || (Date.parse(r.start_utc)-now<=forecastWindow &&
+        (now-checked>=3600000 || Date.parse(r.start_utc)-checked>forecastWindow) &&
         now-(r.forecast?.checked||0)>=interval)
     })
   }).map(row=>row.day)

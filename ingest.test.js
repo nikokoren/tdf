@@ -59,7 +59,7 @@ test('programme patches only one future mapped start and expires forecasts',asyn
   const sql=new DatabaseSync(':memory:')
   sql.exec(readFileSync('schema.sql','utf8'))
   const db={prepare:q=>({bind:(...args)=>({first:()=>sql.prepare(q).get(...args)})})}
-  const day='2026-12-26', now=Date.parse('2026-12-20T23:00Z')
+  const day='2026-12-26', now=Date.parse('2026-12-23T12:40Z')
   const rows=['women','men'].map(category=>({id:'cx:'+category,name:'UCI World Cup Gavere',
     discipline:'cx',classification:'CDM',category}))
   sql.prepare('INSERT INTO agenda VALUES(?,?)').run(day,JSON.stringify(rows))
@@ -69,11 +69,13 @@ test('programme patches only one future mapped start and expires forecasts',asyn
   for(const patch of [{venue:'Namur'},{category:'men'},{day:'2026-12-27'},{source:'18701'},
     {weather:{...item.weather,winner:'hidden'}},{weather:{...item.weather,temp_c:null}}])
     assert.equal(await publishProgramme(db,{...item,...patch},now),false)
+  assert.equal(await publishProgramme(db,item,now-1),false)
   assert.ok(await publishProgramme(db,item,now))
   const [a,b]=JSON.parse(sql.prepare('SELECT races FROM agenda').get().races)
   assert.equal(a.start_local,'13:40')
   assert.deepEqual(b,rows[1])
   assert.equal(previewFields(a,now).weather.temp_c,4)
+  assert.equal(previewFields({...a,start_utc:day+"T14:10:00+00:00"},now).weather,undefined)
   assert.equal(previewFields(a,now+13*3600000).weather,undefined)
   assert.equal(await publishProgramme(db,item,Date.parse(day+'T15:00Z')),false)
 })
@@ -104,8 +106,8 @@ import {duePreviews} from './recipe/previews.js'
 test('a late runner catches up without refetching fresh forecasts',async()=>{
   const now=Date.parse('2026-12-21T08:15Z')
   const rows=[1,3,4,5,9].map((n,i)=>({day:'2026-12-'+(21+n),races:JSON.stringify([{
-    discipline:'cx',classification:'CDM',programme_checked:now-[2,2,7,3,9][i]*3600000,
+    discipline:'cx',classification:'CDM',start_utc:new Date(now+n*86400000).toISOString(),programme_checked:now-[2,2,7,3,9][i]*3600000,
     forecast:{checked:now-[2,2,7,30,9][i]*3600000}}])}))
   const db={prepare:()=>({bind:()=>({all:()=>({results:rows})})})}
-  assert.deepEqual(await duePreviews(db,'2026-12-21',now),['2026-12-22','2026-12-25','2026-12-26'])
+  assert.deepEqual(await duePreviews(db,'2026-12-21',now),['2026-12-22','2026-12-25'])
 })

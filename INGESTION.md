@@ -13,7 +13,7 @@ The [import workflow](https://github.com/nikokoren/tdf/actions/workflows/ingest.
 
 The Worker uses [venue facts](planning/cx-venues.json) and checks each elite category against the organizer programme. Scheduled runs look ahead ten days. The target interval is daily at seven to ten days, six hours at two to six days and hourly on the previous day and race day. A delayed run uses the last successful refresh time to find overdue dates. A manual run checks all remaining mapped programmes.
 
-Within six calendar days the collector requests [Open-Meteo](https://open-meteo.com/) hourly forecasts at approximate venue coordinates for the start hour in UTC. Credit Open-Meteo when displaying these data. The preceding 48-hour precipitation total can include forecast hours. It is not a measurement of course conditions. Forecasts expire after twelve hours, or three hours within a day of the start. Missing weather does not prevent start updates.
+Starting 72 hours before each individual race the collector requests [Open-Meteo](https://open-meteo.com/) hourly forecasts at approximate venue coordinates for the start hour in UTC. Credit Open-Meteo when displaying these data. The preceding 48-hour precipitation total can include forecast hours. It is not a measurement of course conditions. Forecasts expire after twelve hours, or three hours within a day of the start. Missing weather does not prevent start updates.
 
 ## Checks
 
