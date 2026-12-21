@@ -8,7 +8,7 @@ import {stringify} from 'yaml'
 export const seed='.race-cache/mvp/feed.sql'
 export const about={
   keyname:'author_bio',field_type:'author_bio',name:'About Flamme Rouge',
-  description:'Follow men’s and women’s road races and cyclocross with course profiles, standings and optional spoiler protection. This private recipe uses your own Cloudflare Worker. Follow the setup guide to create your Private reader key, then copy it from Flamme-Rouge-device/reader.txt. Keep it private. For help, open an issue on GitHub.',
+  description:'Follow men’s and women’s road races and cyclocross with course profiles, standings and optional spoiler protection. This private recipe uses your own Cloudflare Worker. Follow the setup guide to create your Private reader key, then copy it from Flamme-Rouge-device/reader.txt. Keep it private. For help, open an issue on GitHub. Forecasts by Open-Meteo (https://open-meteo.com), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Values rounded and precipitation aggregated.',
   github_url:'https://github.com/nikokoren/tdf',
   learn_more_url:'https://github.com/nikokoren/tdf/blob/main/recipe/START-HERE.md'
 }

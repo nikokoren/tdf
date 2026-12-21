@@ -91,3 +91,7 @@ npx wrangler secret put TRMNL_TOKEN --config wrangler.device.local.jsonc
 ```
 
 The account owner can review usage under [Workers and Pages](https://dash.cloudflare.com/) and [D1](https://developers.cloudflare.com/d1/platform/pricing/). The setup never changes existing Workers or schedules. To stop the trial remove the plugin from the playlist. Keep the matching Worker and database names in wrangler.device.local.jsonc for cleanup.
+
+### Weather credits
+
+Forecasts by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Values are rounded and precipitation aggregated. When updating an existing recipe, include this credit in the custom fields author bio. Preserve the private reader key and preferences.

@@ -1,6 +1,6 @@
 # Flamme Rouge · Full landscape standard
 
-**Revision 1 · Design target**
+**Revision 2 · Design target**
 
 Applies to every Full landscape race, category, language and palette. Portrait and smaller views need their own space budgets. The [audit](LAYOUT-AUDIT.md) records implementation gaps separately. A screenshot cannot grant an exception.
 
@@ -20,7 +20,7 @@ A viewer passing the display should be able to identify the event, know when to 
 |---|---|---|
 | One stage | Stage number in a slim tag, then departure → arrival | Event above the route. With no route, promote the event. Use Prologue when applicable. |
 | One day | Event name | Distance and defining terrain or obstacle. No duplicate town pair. |
-| Circuit race | Venue and series or championship | Round only for a series. A championship has no series progress. |
+| Circuit race | Venue and series or championship | On a solo World Cup card, put World Cup in the badge and round in the context. A championship has no series progress. |
 | Same meeting, different categories | Shared venue and series once, then category beside each clock | One common course. Separate status, results, locks and QR per start. Require matching venue, edition, competition and round. |
 | Different events, different categories | Category tag and event on each row | Move stage or round into the context line. Never drop it to fit another fact. |
 | Different events, same category | Event on each row, then stage or round | Show a shared category once only if other categories are followed. |
@@ -42,7 +42,7 @@ Apply the category rule to the effective subscription, then to the visible page.
 
 **Permission overrides density.** Show all switches on confirmed publication. Timed reveal waits until publication plus the selected delay or an earlier scan. Spoiler-free waits for a scan. The next day advances the schedule without unlocking prior results. One scan opens the named results and authorizes that event through that stage on the next refresh. Never add a confirmation step. A prior QR must identify its date and stage. Show a timed estimate only with a known deadline. A lock must contain no hidden rider text, result-shaped silhouettes, varying row counts or identifying accessibility text.
 
-Put **STANDINGS THROUGH [stage] / [date]** immediately above earlier figures at the same prominence as a result section heading. Never use an older unlocked table to stand in for a newer protected one. Suppress form, absences, standings and title scenarios if any contributing round is protected. Fill that slot with schedule or terrain.
+Put **STANDINGS THROUGH [stage] / [date]** immediately above earlier figures at the same prominence as a result section heading. Never use an older unlocked table to stand in for a newer protected one. Suppress form, absences, standings and title scenarios if any contributing round is protected. Fill that slot with schedule or a verified circuit.
 
 ## 2. Use four compositions
 
@@ -50,12 +50,12 @@ Measure from the upper left of the visible display. W and H are its width and he
 
 | Composition | Top | Body and bottom |
 |---|---|---|
-| Countdown or rotating guide | Fixed top quarter, 22–28% H. Countdown left, identity and date right. Today replaces countdown on race day. | Topic strip directly below, 9–13% H. Body takes the remainder above a 10–15% H footer. Only the topic, body and footer content change. |
+| Countdown or rotating guide | Fixed top quarter, 22–28% H. Countdown left with date directly below, series and venue right. Today replaces countdown on race day. | Topic strip directly below, 9–13% H. Center page dots on the divider, elongating the active dot. On guide pages keep starts beside the topic. Use remaining height for the body. |
 | One race | Identity left, optional facts in the middle, status flush right. Header 17–23% H. | Course or results fill remaining height. Reserve a lower band of 20–32% H only for earlier standings, action or supporting facts. A required QR may expand that band. |
 | Equal pair | Day and page strip 7–10% H. One shared meeting line up to 10% H when useful. | Stack two cards. Divide remaining content equally within 5 percentage points. Divider and spacing together ≤5% H. Align clocks. |
 | Priority pair | Same page strip and outer edges as equal pairs. | Featured race above, 60–65% of combined card height. Keep the partner at 35–40%. Revert to equal if either action or identity cannot fit. |
 
-Use at most two cards. Three or more races page in pairs. A unique pin stays above a rotating partner. Equal priority retains equal areas. An unpaired last entry gets the solo body and keeps page context. A paired header takes 10–15% H per card. A schedule-only card can center its category and clock in the whole row. A card switching state cannot move its neighbor.
+Use at most two cards. Three or more races page in pairs. A unique pin stays above a rotating partner. Equal priority retains equal areas. An unpaired last entry gets the solo body and keeps page context. Use the followed race count on every pair. Put the stage route beneath the event when category context allows. A paired header takes 10–15% H per card. A schedule-only card can center its category and clock in the whole row. A card switching state cannot move its neighbor.
 
 ## 3. Component and type reference
 
@@ -67,12 +67,14 @@ Use native TRMNL title, value, label and description steps, including responsive
 |---|---:|---|
 | Countdown · value | 56–80 | Top left. Dominant before race day. Never a full-screen numeral. |
 | Schedule clock · value | 64–100 | Center in its column under the category or event. One or two equal columns. Keep this size when adding weather. |
+| CX guide venue · value | 50–62 | Upper right beneath the competition and round. |
 | Solo title or route · title/value | 32–48 | Left below context. At most two balanced lines. |
 | Solo start · value | 32–48 | Right edge, vertically centered in header. Reserve 16–22% W including zone and day offset. |
 | Compact title and start · title/value | 24–36 | Left and right in the same card. A shared venue may replace the repeated title. |
-| State · label/title | 22–32 | Replaces the digits in the same right-aligned slot. Two lines allowed for a long state. |
+| Waiting or unknown in a race header · label/title | 20–22 | Replace the time entirely. |
+| Finished or cancelled · label/title | 22–32 | Replaces the digits in the same right-aligned slot. Two lines allowed for a long state. |
 | Identity tag · value/title | 20–30 | Left of context for a stage, left of row for category. One filled tag per race. A slim tag hugs the text, with one line and ≤1% H vertical padding per side. |
-| Date, section banner, topic ribbon · value | 18–26 | Date above its content, banner immediately above its rows. Ribbon left, rotation marks right. |
+| Date, section banner, topic ribbon · value | 18–26 | Date above its content, banner immediately above its rows. Ribbon left, supporting clock information right. |
 | Key fact or ranked name · value/title | 20–32 | Value under its label. Rank left, flexible name, right-aligned gap or points. Use 24–36 when the podium stands alone. |
 | Caption, gap, axis, zone, QR label · label/description | 16–22 | Adjacent to the object explained. Keep units attached. Small chart detail can be removed, never required to interpret the main state. |
 | Large comparison value · value | 28–40 | Course feature or points in a dedicated rotating panel. At most three rows. |
@@ -80,9 +82,9 @@ Use native TRMNL title, value, label and description steps, including responsive
 
 ### Component behavior
 
-- **Course.** Use a light plot with a dark distance scale for road. Reserve endpoints first, then decisive climbs, sprints or sectors. Reject overlapping labels. Keep sector bars distinct from elevation. For a circuit, use the left half for a sketch and pit symbol, the right half for up to three features. Date sketches and historical lap lengths independently. Use text alone when geometry is missing.
+- **Course.** Use one adaptive road profile. Label the elevation range in metres and keep distances on one line. Align cobble markers vertically above their sectors. Reserve endpoints first, then decisive climbs, sprints or sectors. Reject overlapping labels. Keep sector bars distinct from elevation. For a circuit, use the left half for a sketch and pit symbol, the right half for up to three features. Date sketches and historical lap lengths independently. Skip course rotation when geometry is missing. Keep the schedule available.
 - **Results.** Podium on the left, neutral overall table on the right. Use equal columns when both exist. Expand a lone podium. Keep three places, a consistent rank column and aligned units. Supplementary jersey leaders go below. On rest days use up to five overall places with classifications alongside. Compact partners may use winner and overall leader only, each explicitly identified.
-- **Reveal.** Put a square QR in the lower right of its own card, at least 16% H per side and no more than 22% W. Preserve four white modules of quiet zone on every side. Put Show results immediately underneath. Keep date, stage and automatic reveal estimate with the same code. Never use colour, a blurred result or a scan as the only way to identify a protected state.
+- **Reveal.** Put a square QR in the lower right of its own card, at least 16% H per side and no more than 22% W. Preserve four white modules of quiet zone on every side. Put Show results immediately underneath. Identify catch-up codes with the date and stage. Omit the redundant caption for today. Keep any automatic reveal estimate with its code. Never use colour, a blurred result or a scan as the only way to identify a protected state.
 - **Rotation.** Show position with both shape and contrast. Use a separate page fraction for multiple race pages. Never conflate page, topic and season progress. Keep start times in the footer when the body has no clock. On race morning, return to the schedule at least every other panel. Leave rotation on the first confirmed finish at a shared meeting.
 - **Enrichment.** Use season progress farther out, then course and verified entries closer in. Weather requires fresh data for every displayed start within 72 hours. Label forecast, source and period. Never infer surface from precipitation. Entries are distinct from actual starts. Omit filler arithmetic and empty panels.
 - **Palette.** Black ground, light foreground, one accent for active state, identity and the primary result banner. Reserve red, green and other route colours for meaningful marks. In single-bit mode use inversion, borders, patterns and explicit words. Greyscale cannot carry meaning by shade alone. No decorative logo competes with the event.

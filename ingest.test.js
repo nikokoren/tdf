@@ -171,8 +171,11 @@ test('CX countdown prioritizes available content and exits rotation on the first
   const now=Date.parse('2026-12-23T12:40Z')
   const rows=['women','men'].map((category,i)=>({category,classification:'CDM',
     start_local:i?'15:10':'13:40',start_utc:i?'2026-12-26T14:10Z':'2026-12-26T12:40Z',
-    features:['Climbs'],weather:{temp_c:3},status:'scheduled'}))
+    features:['Climbs'],circuit:{line:'0,0 1,1'},weather:{temp_c:3},status:'scheduled'}))
   const options={tables:[{category:'women'}],forms:[{category:'men'}]}
+  const unmapped={...rows[0],circuit:undefined}
+  assert.deepEqual(cxPanels([unmapped],null,null,false,now),['weather','season'])
+  assert.deepEqual(cxPanels([{...unmapped,status:'awaiting'}],null,null,true,now),['times'])
   const plan=(at=now,day=false)=>cxPanels(rows,{meeting:{}},options,day,at)
   assert.deepEqual(plan(now-1),['season','course','times','points-women'])
   assert.deepEqual(plan(),['times','course','form-men','times','season','points-women'])

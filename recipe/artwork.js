@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
-import {course,keySectors,cobbleSummary,lockTexture,lockIcon} from '../studio/race-art.js'
+import {routeDetail,course,keySectors,cobbleSummary,lockTexture,lockIcon} from '../studio/race-art.js'
 
 // Compile the review board's SVG at build time. The display renderer may
 // capture the very first frame or skip inline scripts altogether.
@@ -76,7 +76,7 @@ function cobbleNotes(r){
 // The file shipped in Git is reproducible with just the public review data.
 // The private setup kit can also build from its own D1 calendar snapshot.
 export function artwork(db){
-  const profiles=[],notes=[],facts=[]
+  const profiles=[],notes=[],facts=[],annotated=[]
   const agenda=db
     ? db.prepare('SELECT day,races FROM agenda ORDER BY day').all().map(row=>[row.day,JSON.parse(row.races)])
     : Object.entries(JSON.parse(readFileSync('studio/review-schedule.json','utf8')))
@@ -84,11 +84,16 @@ export function artwork(db){
     for(const r of races){
       if(!r.elevation_m?.length||!r.distance_km)continue
       const roubaix=r.name==='Paris-Roubaix'&&r.cobbles?.length
-      const tour=r.name==='Tour de France'&&['19','20'].includes(r.stage)
-      if(!roubaix&&!tour)continue
+      if(!roubaix&&!r.climbs?.length)continue
       if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!['men','women'].includes(r.category))continue
       const key=[day,r.name.toLowerCase(),r.category,r.stage||''].join('/')
       const when="{% when '"+key+"' %}"
+      // The on-device chart handles every route. Spend the optional SVG
+      // budget on the most annotated, complete 101-sample courses first.
+      if(!roubaix){
+        if(r.elevation_m.length===101)annotated.push({day,r,when,score:routeDetail(r,day)})
+        continue
+      }
       profiles.push(when+profile(day,r))
       if(roubaix){
         notes.push(when+cobbleNotes(r))
@@ -116,12 +121,21 @@ export function artwork(db){
     PROFILES:profiles.join(''),NOTES:notes.join(''),FACTS:facts.join(''),
     LICENSE:read('studio/Barlow-OFL.txt').replace(/[ \t]+$/gm,''),BARLOW:font('barlow'),DISPLAY:font('display')
   }
-  const markup=read('recipe/layout.template').replace('%%CX%%',read('recipe/rotation.liquid')).replace(/%%([A-Z]+)%%/g,(_,name)=>{
+  const render=()=>read('recipe/layout.template').replace('%%CX%%',read('recipe/rotation.liquid')).replace(/%%([A-Z]+)%%/g,(_,name)=>{
     if(!Object.hasOwn(resources,name))throw Error('Missing layout resource '+name)
     return resources[name]
   })
     .replace(/^[ \t]+/gm,'').replace(/\n{2,}/g,'\n')
     .replace(/({[%{]) +| +([%}]})/g,'$1$2')
+  let markup=render()
+  for(const {day,r,when} of annotated.filter(a=>a.score>3).sort((a,b)=>b.score-a.score)){
+    const drawing=when+profile(day,r)
+    resources.PROFILES=profiles.join('')+drawing
+    const candidate=render()
+    if(Buffer.byteLength(candidate)>100000)continue
+    profiles.push(drawing)
+    markup=candidate
+  }
   if(Buffer.byteLength(markup)>100000)throw Error('Full layout exceeds TRMNL size limit '+Buffer.byteLength(markup))
   return markup
 }

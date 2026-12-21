@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flamme Rouge · Layout studio</title>
+<style>/* %%LICENSE%% */
+@font-face{font-family:Race;src:url(data:font/woff2;base64,%%DISPLAY%%);font-weight:800}
+@font-face{font-family:Barlow;src:url(data:font/woff2;base64,%%BARLOW%%);font-weight:800}
+%%STYLE%%</style></head>
+<body>
+<header><div class="brand">%%LOGO%% Flamme Rouge</div><span class="product">Layout studio · v16</span><button id="gallery">All layouts</button><div class="space"></div><span id="saved">Opening templates…</span>
+<button id="help" class="icon" title="How to edit" aria-label="Help">?</button>
+<button id="open">Import</button><input id="file" type="file" accept=".json,application/json" hidden>
+<button class="yellow" id="export"><span data-icon="download"></span>Export edits</button></header>
+<main>
+<aside id="nav"><div class="asideHead"><b>Templates</b><span id="count" class="pill"></span></div><div id="families"></div></aside>
+<section id="desk">
+ <div class="titlebar"><div><div id="path" class="eyebrow"></div><h1 id="title"></h1></div>
+ <div class="space"></div><select id="device" aria-label="Display"><option value="color">Color · 800 × 480</option><option value="og">OG · 4 grays</option><option value="mono">OG · B&amp;W</option><option value="x">X · 16 grays</option></select></div>
+ <div id="states"></div>
+ <div class="canvasBar">
+ <div class="toggle"><button id="pointer" title="Move individual layers (V)"><span data-icon="pointer"></span>Layers</button><button id="blocks" title="Move or resize sections together (B)"><span data-icon="blocks"></span>Blocks</button></div>
+ <div class="toggle"><button id="comment" title="Pin a comment (C)"><span data-icon="note"></span>Comment</button><button id="draw" title="Sketch on the layout (D)">✎ Draw</button></div><button hidden id="clearInk">Clear ink</button>
+ <button id="addText" title="Add a text layer (T)" class="icon" aria-label="Add text" data-icon="text"></button><button id="addBox" title="Add a rectangle (R)" class="icon" aria-label="Add rectangle" data-icon="box"></button>
+ <div class="bar"></div><button id="undo" data-icon="undo" aria-label="Undo" class="icon" title="Undo (Ctrl / Cmd Z)"></button><button id="redo" data-icon="redo" aria-label="Redo" class="icon" title="Redo (Ctrl / Cmd Shift Z)"></button>
+ <div class="space"></div><button id="grid" data-icon="grid" aria-label="Grid" class="icon" title="Show grid (G)"></button>
+ <button id="snap" data-icon="magnet" aria-label="Snap" class="icon" title="Snap to nearby edges and centers. Hold Alt to bypass."></button>
+ <button id="compare" title="Toggle the original layout (O)"><span data-icon="eye"></span>Original</button>
+ </div>
+ <div id="work"><div id="pad"><div id="frame">
+ <svg id="art" xmlns="http://www.w3.org/2000/svg" aria-label="Editable race layout"></svg>
+ <svg id="feedback"></svg>
+ <svg id="guides" aria-hidden="true"></svg>
+ </div></div></div>
+ <div id="statusbar"><button class="icon" id="minus" aria-label="Zoom out">−</button><button id="zoom" title="Fit to window">Fit</button><button class="icon" id="plus" aria-label="Zoom in">+</button>
+ <span class="space"></span><span id="message"></span><span class="space"></span><button id="reset">Reset screen</button></div>
+ <div class="note"><label for="notes"><span data-icon="note"></span>Layout note</label><textarea rows="2" id="notes" placeholder="What should change across races? Notes are included in your export."></textarea></div>
+</section>
+<aside id="inspector">
+ <div class="asideHead"><b>Inspector</b><button class="icon" title="Reset selected layers" aria-label="Reset selection" data-icon="reset" id="revert"></button></div>
+ <div id="comments" hidden></div><div id="props">
+  <div id="fields">
+   <div id="selected" class="eyebrow">Layer</div>
+   <div id="typePanel">
+    <textarea id="copy" aria-label="Text" rows="2" spellcheck="false"></textarea>
+    <div class="row"><select id="font" aria-label="Typeface"><option value="Race">Condensed</option><option value="Barlow">Barlow</option><option value="Arial">System sans</option></select>
+    <label class="input"><input type="number" id="size" aria-label="Text size" min="4" max="240" step="1"><span>px</span></label></div>
+    <div class="row"><input id="scaleType" aria-label="Adjust text size" type="range" min="6" max="90" step=".5">
+    <button class="icon" data-icon="left" id="start" title="Left align" aria-label="Left align"></button><button class="icon" data-icon="middle" id="middle" title="Center align" aria-label="Center align"></button><button class="icon" data-icon="right" id="end" title="Right align" aria-label="Right align"></button></div>
+   </div>
+   <div id="swatches" class="row"></div>
+   <div id="geometry"></div>
+   <div id="actions" class="row"><button id="up" title="Bring to front" aria-label="Bring to front" data-icon="front" class="icon"></button><button id="down" title="Send to back" aria-label="Send to back" data-icon="back" class="icon"></button><button id="clone" title="Duplicate (Ctrl / Cmd D)" aria-label="Duplicate" class="icon" data-icon="copy"></button>
+   <button id="hide" title="Hide or restore layer (Delete)" aria-label="Hide or restore" class="icon" data-icon="eye"></button><span class="space"></span><button id="apply" title="Copy position and size changes to matching fields in other states">Apply across…</button></div>
+  </div>
+  <div id="tip">Click a label to select it. Double-click to edit text. Shift-click to move several items together.</div>
+ </div>
+ <div class="asideHead layerTitle"><b>Layers</b><span class="pill" id="num"></span></div>
+ <div id="layers"></div>
+</aside>
+</main>
+<dialog id="board" aria-label="All layouts"></dialog>
+<dialog id="dialog"><form method="dialog"><h2 id="modalTitle"></h2><div id="content"></div><div class="row"><button value="cancel" id="cancel">Cancel</button><button id="ok" value="ok" class="yellow">Done</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+<script id="data" type="application/octet-stream">%%DATA%%</script>
+<script>%%SCRIPT%%</script></body></html>

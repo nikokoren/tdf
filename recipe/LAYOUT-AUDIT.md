@@ -1,6 +1,12 @@
-# Layout audit · Full landscape v15
+# Layout audit · Full landscape v16
 
-**All measured checks pass.** The [revision 1 standard](HIERARCHY.md) remains unchanged. This audit covers 28 cases on OG, greyscale, colour and X landscape. It measures the rendered template in Chromium using the local TRMNL framework. Hardware validation is still open.
+The [revision 2 standard](HIERARCHY.md) moves the CX date below the countdown and reserves the right side for competition and venue. The audit measures active page marks, the larger venue and separate waiting and terminal states. The topic and schedule share a row on guide pages. The old footer is retired.
+
+Run `python3 recipe/audit_layout.py` after rendering the recipe. Check the course scale, caption placement and legibility on physical devices separately.
+
+## Previous audit · v15
+
+**All measured checks pass.** This baseline used revision 1. This audit covers 28 cases on OG, greyscale, colour and X landscape. It measures the rendered template in Chromium using the local TRMNL framework. Hardware validation is still open.
 
 ## What changed
 

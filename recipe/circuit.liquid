@@ -4,13 +4,14 @@
 <div class="fr-loop relative grow basis--0">
 <svg viewBox="0 0 300 200" aria-label="Course sketch">
 <polyline points="{{map.line | escape}}" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
-<circle cx="{{map.pit_x}}" cy="{{map.pit_y}}" r="10" stroke="var(--paper)" stroke-width="3" fill="var(--ink)"/>
+<circle cx="{{map.pit_x}}" cy="{{map.pit_y}}" r="14" stroke="black" stroke-width="2" fill="white"/>
+<path transform="translate({{map.pit_x}} {{map.pit_y}})" d="M-4 9V-8H1a5 5 0 0 1 0 10H-4" fill="none" stroke="black" stroke-width="4"/>
 </svg></div>
 {%endif%}
 <div class="grow basis--0 flex flex--col flex--stretch-x flex--evenly gap--none">
 {%if map.line%}<div class="value value--xsmall lg:value--small fr-sub">{{map.year}} COURSE SKETCH</div>{%endif%}
 {%for feature in terrain limit:3%}
-<div class="fr-title value value--base lg:value--large">{{feature | upcase | escape}}</div>
+<div class="fr-title value value--base lg:value--large">{%if feature contains 'New · '%}<span class="fr-ribbon value value--xsmall lg:title--large">NEW</span> {%endif%}{{feature | remove: 'New · ' | upcase | escape}}</div>
 {%endfor%}
-{%if map.line%}<div class="value value--xsmall lg:value--small fr-sub"><i class="fr-pit"></i> PIT{%if race.previous_lap%} · {{race.previous_lap.year}} LAP {{race.previous_lap.km}} KM{%endif%}</div>{%endif%}
+{%if map.line%}<div class="value value--xsmall lg:value--small fr-sub">P = PIT{%if race.previous_lap%} · {{race.previous_lap.year}} LAP {{race.previous_lap.km}} KM{%endif%}</div>{%endif%}
 </div></div>

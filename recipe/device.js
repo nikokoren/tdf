@@ -41,7 +41,7 @@ export function forDevice(r) {
   const x=distance=>Math.round(1000*distance/km)
   const y=height=>Math.round(88-(height-min)*76/(max-min||1))
   const track=points.map((h,i)=>Math.round(i*1000/(points.length-1))+','+y(h)).join(' ')
-  const course={track,peak:max}
+  const course={track,low:Math.round(min),peak:Math.round(max)}
   if(cobbles?.length){
     course.sectors=cobbles.map(c=>({x:x(c.km),width:Math.max(3,x(c.metres/1000))}))
     course.legend=cobbles.filter(c=>/Arenberg|Mons-en-Pévèle|Carrefour de l/i.test(c.name))
@@ -54,7 +54,8 @@ export function forDevice(r) {
       const distance=match?Number(match[1]):climb.includes(' - finish ')?km:null
       if(!distance||distance>km)continue
       course.summits.push({x:x(distance),y:y(points[Math.round(distance/km*(points.length-1))])})
-      course.legend.push(climb.split(' - ')[0])
+      const gradient=climb.match(/(\d+(?:\.\d+)?) kilometres? at ([\d.]+)%/)
+      course.legend.push(climb.split(' - ')[0]+(gradient?' · '+gradient[1]+' km / '+gradient[2]+'%':''))
     }
   }
   card.course=course

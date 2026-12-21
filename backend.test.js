@@ -421,6 +421,10 @@ test('device markup includes the review artwork and only public route annotation
   assert.doesNotMatch(template,/replaceChildren|document.fonts|data-races=|JSON.parse/)
   const engine=new Liquid({strictFilters:true})
   const card=forDevice({...race,view:'course',result:null,qr_url:null,tables:null})
+  const hill=forDevice({distance_km:10,elevation_m:[40,250,1010],
+    climbs:['Summit - 10 kilometres at 9.7% - finish - category 1']})
+  assert.deepEqual([hill.course.low,hill.course.peak],[40,1010])
+  assert.deepEqual(hill.course.legend,['Summit · 10 km / 9.7%'])
   const firstFrame=engine.parseAndRenderSync(template,{date:day,total:1,races:[card]}).split('<script>')[0]
   assert.match(firstFrame,/<svg class="fr-profile"/)
   assert.match(firstFrame,/Arenberg/)
@@ -557,7 +561,7 @@ test('Full and studio choose the leading information from the visible lineup',as
   assert.equal(render([cup,men])[0].meta,'')
   assert.deepEqual(badges([cup,women]),['ROUND 3/12',''])
   for(const [race,lead] of [[stage,'STAGE 4'],[prologue,'PROLOGUE'],[rest,'REST DAY'],[men,'ROUND 3/12']]){
-    assert.deepEqual(badges([race]),[lead])
+    assert.deepEqual(badges([race]),[race===men?"WORLD CUP":lead])
     for(const partner of [cup,women,{...stage,category:'women'}]){
       for(const quiet of [true,false]){
         const rows=render([{...partner,priority:true,status:'finished'},{...race,secondary:true}],{quiet})

@@ -42,6 +42,10 @@ export function displayHeading(r,scope,lineup){
     h.context=[h.context,division].filter(Boolean).join(' · ')
     h.badge=''
   }
+  if(lineup.length===1 && h.badge.startsWith('Round ')){
+    h.context=h.context.replace('World Cup',h.badge.replace(' of ','/'))
+    h.badge='World Cup'
+  }
   h.badge=h.badge.replace(' of ','/')
   return h
 }
