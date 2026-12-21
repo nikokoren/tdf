@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['previews.py','planning/cx-venues.json','provider_check.py','.github/workflows/preview-check.yml']
+    paths: ['previews.py','planning/cx-venues.json','provider_check.py','road_results.py','.github/workflows/preview-check.yml']
 permissions:
   contents: read
 jobs:
@@ -17,3 +17,16 @@ jobs:
       - run: python3 -m pip install lxml==6.0.2
       - run: python3 previews.py --all
       - run: python3 provider_check.py
+      - name: Validate a mapped men's and women's road edition
+        run: |
+          python3 - <<'PY'
+          from road_results import INDEX,collect
+          import json
+          day='2026-04-12'
+          entries=json.loads(INDEX.read_text())[day]
+          assert {e['category'] for e in entries}=={'men','women'}
+          for entry in entries:
+              result=collect(dict(entry,day=day))
+              assert result and len(result['groups']['Podium'])==3
+              print(entry['category'],'Roubaix verified')
+          PY

@@ -2,6 +2,7 @@
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 import json
+import os
 import re
 import sys
 from urllib.parse import urlencode
@@ -50,14 +51,14 @@ def at_start(hours, start):
                 prior_48h_mm=round(sum(hours['precipitation'][i-48:i]),1))
 
 
-def collect(now, manual=False):
+def collect(now, manual=False, days=None):
     events = {}
     for source,e in schedule().items():
         if e['group'] != 'CX World Cup':
             continue
         day = e['first_day']
         delta = (datetime.fromisoformat(day).date()-now.date()).days
-        if delta < 0 or (not manual and (delta > 10 or (delta and now.hour % (6 if delta<=3 else 24)))):
+        if delta < 0 or (not manual and day not in (days or [])):
             continue
         venue = e['race'].split(' · ')[1]
         events.setdefault((day,venue),{})[e['category']] = source
@@ -91,7 +92,7 @@ if __name__ == '__main__':
     publish = '--publish' in sys.argv
     count = 0
     failed = False
-    for item in collect(datetime.now(timezone.utc), '--all' in sys.argv):
+    for item in collect(datetime.now(timezone.utc), '--all' in sys.argv, os.environ.get('PREVIEW_DAYS','').split(',')):
         if publish:
             try:
                 request(ENDPOINT,identity(),item)

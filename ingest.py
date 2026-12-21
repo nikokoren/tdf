@@ -1,5 +1,6 @@
 """One scheduled pass. No reader keys, D1 credentials or rider names in logs."""
 import csv
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 import json
 import os
@@ -15,9 +16,11 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def request(url, token, body=None):
+def request(url, token, body=None, previews=False):
     req = Request(url, headers={'User-Agent':'FlammeRouge/0.1 (https://github.com/nikokoren/tdf)', 'Authorization': 'Bearer '+token, 'Content-Type': 'application/json'},
                   data=json.dumps(body).encode() if body is not None else None)
+    if previews:
+        req.add_header("X-FR-Previews","due")
     with build_opener(NoRedirect).open(req, timeout=20) as res:
         return json.load(res) if res.status != 204 else None
 
@@ -68,7 +71,13 @@ def run():
     for job in jobs:
         label = job['day']+' '+job['category']
         try:
-            result = collect(job, events[job['source']])
+            if job.get('kind') == 'road':
+                from road_results import collect as road
+                result = road(job)
+                if result is None:
+                    print(label,'waiting for confirmed road podium')
+            else:
+                result = collect(job, events[job['source']])
             if result:
                 request(ENDPOINT, token, result)
                 print(label, 'verified result stored', 'with table' if 'cup' in result else '')
@@ -83,16 +92,13 @@ if __name__ == '__main__':
         today = datetime.now(timezone.utc).date()
         window = {str(today-timedelta(days=i)) for i in range(3)}
         active = any(e['first_day'] in window for e in schedule().values())
+        active = active or bool(window.intersection(json.loads(Path('planning/road-days.json').read_text())))
         if active or os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch':
             active = bool(due())
         print('active=' + str(active).lower())
-        now = datetime.now(timezone.utc)
-        preview = os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch'
-        if os.environ.get('SLOT') == 'hourly':
-            for e in schedule().values():
-                delta = (datetime.fromisoformat(e['first_day']).date()-today).days
-                if e['group']=='CX World Cup' and 0<=delta<=10 and (delta==0 or now.hour % (6 if delta<=3 else 24)==0):
-                    preview = True
-        print('preview=' + str(preview).lower())
-    else:
-        raise SystemExit(run())
+        manual = os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch'
+        dates = {e['first_day'] for e in schedule().values() if e['group']=='CX World Cup'
+                 and 0 <= (datetime.fromisoformat(e['first_day']).date()-today).days <= 10}
+        due_days = dates.intersection(request(ENDPOINT,identity(),previews=True)) if dates and not manual else set()
+        print('preview=' + str(manual or bool(due_days)).lower())
+        print('days=' + ','.join(sorted(due_days)))

@@ -1,4 +1,5 @@
-import {publishProgramme} from './previews.js'
+import {roadQueue,saveRoad} from './road-ingest.js'
+import {publishProgramme,duePreviews} from './previews.js'
 // The only authorized writer is the scheduled runner on the original main branch.
 import {createRemoteJWKSet,jwtVerify} from 'jose'
 const issuer='https://token.actions.githubusercontent.com'
@@ -37,7 +38,7 @@ export async function pending(db,today,now){
     jobs.push({race:r.id,day,category:r.category,source:source_id,
       cup:r.classification==='CDM',partial:!!partial})
   }
-  return jobs
+  return jobs.concat(await roadQueue(db,today,now))
 }
 
 const name=s=>typeof s==='string' && s===s.trim() &&
@@ -71,6 +72,8 @@ export async function ingest(request,db,today,env){
   const token=/^Bearer (\S+)$/i.exec(request.headers.get('Authorization')||'')?.[1]
   if(!audience||request.url!==audience||!await authorized(token,audience))
     return new Response(null,{status:403})
+  if(request.method==='GET'&&request.headers.get('X-FR-Previews')==='due')
+    return Response.json(await duePreviews(db,today,Date.now()),{headers:{'Cache-Control':'no-store'}})
   if(request.method==='GET')return Response.json(await pending(db,today,Date.now()),{headers:{'Cache-Control':'no-store'}})
   if(request.method!=='POST')return new Response(null,{status:405})
   const length=Number(request.headers.get('Content-Length'))
@@ -81,5 +84,9 @@ export async function ingest(request,db,today,env){
   const job=jobs.find(j=>j.race===data?.race && j.day===data.day &&
     j.category===data.category && j.source===data.source)
   if(!job)return new Response(null,{status:409})
+  if(job.kind==='road'){
+    if(data.kind!=='road'||data.slot!==job.slot)return new Response(null,{status:409})
+    return new Response(null,{status:await saveRoad(db,job,data.groups)?204:422})
+  }
   return new Response(null,{status:await storeResult(db,job,data)?204:422})
 }

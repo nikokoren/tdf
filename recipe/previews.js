@@ -45,3 +45,20 @@ export function previewFields(r,now=Date.now()){
     extra.weather={...r.forecast,source:'Open-Meteo',url:'https://open-meteo.com/',for_utc:r.start_utc}
   return extra
 }
+
+// Use last successful refresh, since a scheduled runner can arrive hours late.
+export async function duePreviews(db,today,now){
+  const {results}=await db.prepare(`SELECT day,races FROM agenda
+    WHERE day BETWEEN ?1 AND date(?1,'+10 days') ORDER BY day`).bind(today).all()
+  return results.filter(({day,races})=>{
+    const delta=(Date.parse(day)-Date.parse(today))/86400000
+    const interval=(delta<=1?1:delta<=6?6:24)*3600000
+    return JSON.parse(races).some(r=>{
+      if(r.discipline!=='cx'||r.classification!=='CDM'||r.cancelled||r.rest_day||
+        Date.parse(r.start_utc)<=now)return false
+      const checked=r.programme_checked||0
+      return now-checked>=interval || (delta<=6 && now-checked>=3600000 &&
+        now-(r.forecast?.checked||0)>=interval)
+    })
+  }).map(row=>row.day)
+}

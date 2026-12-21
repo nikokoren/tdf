@@ -1,3 +1,4 @@
+import {passages} from './recipe/road-ingest.js'
 import {previewFields} from './recipe/previews.js'
 import {ingest} from './recipe/ingest.js'
 import {refreshCross,retryCross} from './recipe/cyclocross.js'
@@ -205,7 +206,7 @@ export async function handle(request, db, today, env={}, ctx) {
         races:events.map(r=>({...scheduleSummary(next.day,r),
           ...(device?{...previewFields(r),cup_round:r.cup_round,cup_total:r.cup_total,
             distance_km:r.distance_km,ascent_m:r.ascent_m,terrain:r.terrain,stage:r.stage,
-            finish_utc:r.finish_utc,course:forDevice(r).course}:{}),
+            finish_utc:r.finish_utc,passages:passages(r),course:forDevice(r).course}:{}),
           header:device?deviceHeading(r,scope,empty.shared):raceHeading(r,scope)}))}
     }
     if(device && next){
@@ -241,6 +242,7 @@ export async function handle(request, db, today, env={}, ctx) {
   const shared=device?pageHeading(races,scope):null
   for(const race of races){
     if(device)Object.assign(race,previewFields(race))
+    if(device&&race.cobbles)race.passages=passages(race)
     delete race.forecast
     race.header=device?deviceHeading(race,scope,shared):raceHeading(race,scope)
     race.view='course'

@@ -77,3 +77,35 @@ test('programme patches only one future mapped start and expires forecasts',asyn
   assert.equal(previewFields(a,now+13*3600000).weather,undefined)
   assert.equal(await publishProgramme(db,item,Date.parse(day+'T15:00Z')),false)
 })
+
+import {roadQueue,saveRoad,passages} from './recipe/road-ingest.js'
+test('road jobs match edition, category and stage and never overwrite a result',async()=>{
+  const sql=new DatabaseSync(':memory:')
+  sql.exec(readFileSync('schema.sql','utf8'))
+  const db={prepare:q=>({bind:(...args)=>({
+    first:()=>sql.prepare(q).get(...args),all:()=>({results:sql.prepare(q).all(...args)})
+  })})}
+  const day='2026-07-04'
+  const race={id:'road:test',name:'Tour de France',stage:'1',category:'men',discipline:'road'}
+  sql.prepare('INSERT INTO agenda VALUES(?,?)').run(day,JSON.stringify([
+    race,{...race,id:'other',stage:'2'},{...race,id:'women',category:'women'},{...race,id:'cancel',cancelled:true}
+  ]))
+  const jobs=await roadQueue(db,day,Date.parse(day+'T15:00Z'))
+  assert.deepEqual(jobs.map(j=>j.race),[race.id])
+  const podium=['1. A Rider','2. B Rider','3. C Rider']
+  assert.equal(await saveRoad(db,jobs[0],{Podium:podium,Other:['1. D']}),false)
+  assert.ok(await saveRoad(db,jobs[0],{Podium:podium}))
+  assert.equal(await saveRoad(db,jobs[0],{Podium:podium}),false)
+  assert.equal((await roadQueue(db,day,Date.now())).length,0)
+  assert.equal(passages({cobbles:[{name:'Arenberg'}]}),undefined)
+})
+
+import {duePreviews} from './recipe/previews.js'
+test('a late runner catches up without refetching fresh forecasts',async()=>{
+  const now=Date.parse('2026-12-21T08:15Z')
+  const rows=[1,3,4,5,9].map((n,i)=>({day:'2026-12-'+(21+n),races:JSON.stringify([{
+    discipline:'cx',classification:'CDM',programme_checked:now-[2,2,7,3,9][i]*3600000,
+    forecast:{checked:now-[2,2,7,30,9][i]*3600000}}])}))
+  const db={prepare:()=>({bind:()=>({all:()=>({results:rows})})})}
+  assert.deepEqual(await duePreviews(db,'2026-12-21',now),['2026-12-22','2026-12-25','2026-12-26'])
+})

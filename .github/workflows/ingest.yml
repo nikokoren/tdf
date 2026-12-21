@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 7
     env:
-      SLOT: ${{ github.event.schedule == '22,52 9-18 * * *' && 'fast' || github.event.schedule == '7 * * * *' && 'hourly' || 'regular' }}
+      SLOT: ${{ github.event.schedule == '22,52 9-18 * * *' && 'fast' || 'regular' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -36,5 +36,6 @@ jobs:
       - name: Refresh official starts and race-hour forecasts
         if: always() && steps.plan.outputs.preview == 'true'
         env:
+          PREVIEW_DAYS: ${{ steps.plan.outputs.days }}
           MANUAL: ${{ github.event_name == 'workflow_dispatch' && '--all' || '' }}
         run: python3 previews.py --publish $MANUAL
