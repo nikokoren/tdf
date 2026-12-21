@@ -18,6 +18,17 @@ jobs:
       - run: command -v pdftotext || (sudo apt-get update -qq && sudo apt-get install -y poppler-utils)
       - run: python3 -m unittest test_cx_entries
       - run: python3 previews.py --all
+      - name: Verify the organizer entry sheets and exclude substitutes
+        run: |
+          python3 - <<'PY'
+          from cx_entries import BASE, entries, fetch, official_url
+          for category,number,stamp,clock,count in [('women',590,1797330813,'13:40',92),('men',591,1797330814,'15:10',87)]:
+              url=f'{BASE}/storage/programs/file_participants/{number}/{number}.pdf?t={stamp}'
+              assert official_url(url)
+              kind,roster=entries(fetch(url),'2026-12-19',category,clock)
+              assert kind=='entry' and len(roster)==count
+              print(category, count, 'organizer entries verified')
+          PY
       - name: Probe both dated Koksijde start lists
         continue-on-error: true
         run: |
