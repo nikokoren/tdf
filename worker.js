@@ -100,13 +100,13 @@ async function rotationPage(db,reader,today,matches,pin,pages,requested){
   return row.position+1
 }
 
-async function cxSlide(db,reader,today,field,shared,cup,raceDay){
+async function cxSlide(db,reader,today,field,shared,cup,raceDay,scope){
   const panels=cxPanels(field,shared,cup,raceDay)
   if(!panels)return
   // Use the existing per-reader rotation so slow refreshes do not skip panels.
   const key=JSON.stringify(['cx',field.map(r=>[r.name,r.category]),panels])
   const position=await rotationPage(db,reader,today,[{id:key}],null,panels.length)
-  return {panel:panels[position-1],position,total:panels.length}
+  return {panel:panels[position-1],position,total:panels.length,single_category:!scope.categories&&field.length===1}
 }
 
 export async function handle(request, db, today, env={}, ctx) {
@@ -227,7 +227,7 @@ export async function handle(request, db, today, env={}, ctx) {
           header:device?deviceHeading(r,scope,empty.shared):raceHeading(r,scope)}))}
     }
     if(device && next){
-      empty.cx_slide=await cxSlide(db,reader,today,empty.upcoming.races,empty.shared,empty.cup,false)
+      empty.cx_slide=await cxSlide(db,reader,today,empty.upcoming.races,empty.shared,empty.cup,false,scope)
       const following=await nextDay(next.day)
       if(following){
         const later=upcomingEvents(following)
@@ -356,7 +356,7 @@ export async function handle(request, db, today, env={}, ctx) {
       if(next)race.next_stage={...scheduleSummary(tomorrow,next),header:raceHeading(next,scope),ascent_m:next.ascent_m}
     }
   }
-  const cx_slide=device&&!replay&&pages===1?await cxSlide(db,reader,today,races,shared,cup,true):undefined
+  const cx_slide=device&&!replay&&pages===1?await cxSlide(db,reader,today,races,shared,cup,true,scope):undefined
   return Response.json({date:today,total,page,pages,...(device?{shared,cx_slide,cup}:{}),races:device?races.map(forDevice):races,
     ...(replay?{replay:replay.phase}:{})},{headers})
 }

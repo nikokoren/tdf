@@ -69,7 +69,7 @@ function cobbleNotes(r){
       return /^[0-9T:+.Z-]+$/.test(utc)?'<span data-fr-time="'+utc+'">'+t+'</span>':t
     }).join('–')
     return '<div><small class="label lg:label--large">'+label+'</small><b class="title lg:title--large">'+ +(r.distance_km-c.km).toFixed(1)+' km to go</b>'+
-      (window?'<div class="fr-est description description--large lg:description--xlarge">Est. '+window+'</div>':'')+'</div>'
+      (window?'<div class="fr-est description description--large lg:value--small">Est. '+window+'</div>':'')+'</div>'
   }).join('')
 }
 
@@ -106,16 +106,11 @@ export function artwork(db){
 {% if gap contains ':' or gap contains '+' or gap == 's.t.' or numeric > 0 %}
 {% assign n = who.size | minus: gap.size | minus: 1 %}{% assign who = who | slice: 0,n %}
 {% else %}{% assign gap = '' %}{% endif %}
-{% if r.secondary and r.discipline == 'cx' and section == 'Podium' %}
-  {% assign parts = who | split: ' ' %}
-  {% capture surname %}{% for part in parts %}{% assign upper = part | upcase %}{% if upper == part %}{{ part }} {% else %}{% break %}{% endif %}{% endfor %}{% endcapture %}
-  {% assign who = surname | strip | default: who %}
-{% endif %}`
-  const plainRank=rank.split("{% if r.secondary")[0]
+`
   const resources={
     CIRCUIT:read('recipe/circuit.liquid'),
-    RIDER:rank+'<span class="fr-clip grow basis--0">{{ who | escape }}</span><span class="fr-gap flex-none description description--large lg:description--xlarge">{{ gap | escape }}</span>',
-    PERSON:plainRank+'<span class="fr-clip grow basis--0">{{ who | escape }}</span><b class="flex-none description description--large lg:description--xlarge">{% if gap.size == 0 and forloop.first %}Leader{% else %}{{ gap | escape }}{% endif %}</b>',
+    RIDER:rank+'<span class="fr-clip grow basis--0">{{ who | escape }}</span><span class="fr-gap flex-none description description--large lg:value--small">{{ gap | escape }}</span>',
+    PERSON:rank+'<span class="fr-clip grow basis--0">{{ who | escape }}</span><b class="flex-none description description--large lg:value--small">{% if gap.size == 0 and forloop.first %}Leader{% else %}{{ gap | escape }}{% endif %}</b>',
     SVGSTYLE:Object.entries(svgStyles).map(([rule,c])=>'.fr-profile .'+c+'{'+rule+'}').join(''),
     TEXTURE:lockTexture(),LOCK:lockIcon(),
     PROFILES:profiles.join(''),NOTES:notes.join(''),FACTS:facts.join(''),

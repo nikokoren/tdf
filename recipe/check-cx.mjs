@@ -88,6 +88,7 @@ for(const mode of ['live','timed','hidden'])for(const category of ['all','women'
  for(const [date,label] of [['2026-12-21','next'],['2026-12-24','near'],['2026-12-25','eve'],['2026-12-26','gavere'],['2026-12-27','namur'],['2026-12-29','besancon']]){
   Date.now=()=>Date.parse(date+'T08:00Z')
   const data=await feed(date)
+  assert.equal(data.cx_slide.single_category,['women','men'].includes(category))
   assert.equal(data.cx_slide.panel,label==='next'?'season':'times')
   if(!data.total)assert.equal(data.upcoming.day,'2026-12-26')
   else assert.equal(data.races[0].header.title.toLowerCase().replace('ç','c'),label)

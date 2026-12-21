@@ -180,6 +180,8 @@ test('CX countdown prioritizes available content and exits rotation on the first
   assert.equal(cxPanels(rows,{},options,false,now),undefined)
   const morning=Date.parse('2026-12-26T07:00Z')
   assert.deepEqual(plan(morning,true),['weather','course','weather','form-men'])
+  options.forms.push({category:'women'})
+  assert.deepEqual(plan(morning,true),['weather','course','weather','form-men','weather','form-women'])
   rows[0].status='start_passed'
   assert.deepEqual(plan(morning,true),['course','weather'])
   delete rows[1].weather

@@ -534,7 +534,7 @@ test('Full and studio choose the leading information from the visible lineup',as
     assert.equal(parts.length,lineup.length)
     return parts.map((part,i)=>{
       const read=re=>(part.match(re)?.[1]||'').replace(/<b(?: [^>]*)?>/g,' ').replace(/<[^>]+>/g,'')
-      const badge=read(/class="fr-tag [^"]*">(.*?)<\/div>/)||read(/class="fr-number">(.*?)<\/span>/)
+      const badge=read(/class="fr-tag [^"]*">(.*?)<\/div>/)||read(/class="fr-number [^"]*">(.*?)<\/span>/)
       const title=read(/class="fr-title [^"]*">(.*?)<\/div>/)
       const meta=read(/class="fr-clip fr-sub [^"]*">(.*?)<\/div>/)
       const studio=displayHeading(lineup[i],selection,lineup)

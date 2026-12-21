@@ -8,7 +8,7 @@ export function cxPanels(field,shared,cup,raceDay,now=Date.now()){
   const schedule=weather?'weather':'times'
   if(raceDay){
     if(field.some(r=>['start_passed','awaiting'].includes(r.status)))return ['course',schedule]
-    return [schedule,'course',schedule,...(cup?.forms||[]).map(f=>'form-'+f.category)]
+    return [schedule,'course',...(cup?.forms?.length?cup.forms.flatMap(f=>[schedule,'form-'+f.category]):[schedule])]
   }
   if(first.classification==='CM')return [schedule,'course']
   const close=field.some(r=>hours(r)>0&&hours(r)<=72)
