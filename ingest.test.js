@@ -158,3 +158,25 @@ test('Cup countdown filters future rounds and requires all contributing results 
   assert.equal((await preview('live')).tables.length,1)
   assert.equal(await preview('live','one',[{...pair(3)[0],classification:'CM'}]),undefined)
 })
+
+import {cxPanels} from './recipe/cx-panels.js'
+test('CX countdown prioritizes available content and exits rotation on the first finish',()=>{
+  const now=Date.parse('2026-12-23T12:40Z')
+  const rows=['women','men'].map((category,i)=>({category,classification:'CDM',
+    start_local:i?'15:10':'13:40',start_utc:i?'2026-12-26T14:10Z':'2026-12-26T12:40Z',
+    features:['Climbs'],weather:{temp_c:3},status:'scheduled'}))
+  const options={tables:[{category:'women'}],forms:[{category:'men'}]}
+  const plan=(at=now,day=false)=>cxPanels(rows,{meeting:{}},options,day,at)
+  assert.deepEqual(plan(now-1),['season','course','times','points-women'])
+  assert.deepEqual(plan(),['times','course','form-men','times','season','points-women'])
+  assert.equal(plan(now+5400000)[0],'weather')
+  assert.equal(cxPanels(rows,{},options,false,now),undefined)
+  const morning=Date.parse('2026-12-26T07:00Z')
+  assert.deepEqual(plan(morning,true),['weather','course','weather'])
+  rows[0].status='start_passed'
+  assert.deepEqual(plan(morning,true),['course','weather'])
+  delete rows[1].weather
+  assert.deepEqual(plan(morning,true),['course','times'])
+  rows[0].status='finished'
+  assert.equal(plan(morning,true),undefined)
+})

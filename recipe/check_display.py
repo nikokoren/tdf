@@ -40,7 +40,16 @@ with sync_playwright() as pw:
             # Parse the HTML as delivered, with no opportunity for JS to repair it.
             page.set_content(document(path, classes))
             assert not errors, (panel, path.name, errors)
+            # Exercise the platform's layout and utilities on the actual first frame.
+            assert page.locator('.view > .layout').count() == page.locator('.layout').count() == 1
             board = page.locator('.fr-board')
+            assert board.locator('.fr-page.flex.flex--col').evaluate(
+                "n=>getComputedStyle(n).display==='flex' && getComputedStyle(n).flexDirection==='column'")
+            assert board.locator('.fr-head,.fr-body,.fr-qr,.fr-riders,.fr-up').evaluate_all(
+                "ns=>ns.every(n=>n.classList.contains('flex') && getComputedStyle(n).display==='flex')")
+            if path.stem == 'route':
+                assert board.locator('.fr-notes.grid.grid--cols-3').evaluate(
+                    "n=>getComputedStyle(n).gridTemplateColumns.split(' ').length===3")
             assert board.evaluate("""node=>{
                 const bounds=node.parentNode.getBoundingClientRect()
                 return [...node.querySelectorAll('svg, img, text, .fr-qr')].every(e=>{
@@ -68,13 +77,33 @@ with sync_playwright() as pw:
             elif path.stem == 'finish':
                 assert not codes and 'FINAL PODIUM' in visible
             elif path.stem == 'tour':
-                assert 'GC THROUGH STAGE 18' in visible and 'Col du Noyer' in visible
+                assert 'STANDINGS THROUGH STAGE 18' in visible and 'Col du Noyer' in visible
                 assert 'Standings hidden' in visible and codes == 1
             png = page.locator('.screen').screenshot(path=fixtures / f'{panel}-{path.stem}.png')
             image = Image.open(BytesIO(png)).convert('L')
             bright = sum(image.histogram()[160:])
             assert bright > image.width * image.height * .005, (panel, path.name, 'blank frame')
         print(panel, 'passed with JavaScript disabled')
+    # Exercise the padded X viewport and a renderer that blocks data-URI fonts.
+    replay = document(fixtures / 'route.html', panels['x']).replace('screen--no-bleed ', '')
+    for blocked in (False, True):
+        # Isolate the browser font cache between these cases.
+        preview = browser.new_page(java_script_enabled=False)
+        preview.route('**/*', serve)
+        content = replay
+        if blocked:
+            content = replay.replace('<link rel=',
+                '<meta http-equiv="Content-Security-Policy" content="font-src https://trmnl.com"><link rel=')
+        preview.set_content(content)
+        preview.evaluate('document.fonts.ready.then(()=>true)')
+        fonts = preview.evaluate("""[...document.fonts].filter(f=>['Race','Barlow'].includes(f.family))
+                              .map(f=>f.status)""")
+        assert fonts == (['error'] if blocked else ['loaded']) * 2, fonts
+        assert preview.locator('.fr-profile').is_visible()
+        assert preview.locator('.fr-title').evaluate('n=>n.scrollWidth<=n.clientWidth+1')
+        assert preview.locator('.fr-notes b').count() == 3
+        assert '54.7 km' in preview.locator('.fr-stats').inner_text()
+        preview.close()
     # Optional clock conversion must work in the normal parsing path too.
     clock = browser.new_page()
     clock.route('**/*', serve)

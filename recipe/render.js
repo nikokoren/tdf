@@ -1,4 +1,3 @@
-import {artwork} from './artwork.js'
 // Local preview only. Render the *real* polling payload through the imported template.
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
@@ -14,7 +13,7 @@ const db={prepare:q=>({bind:(...args)=>({
   first:()=>sql.prepare(q).get(...args),all:()=>({results:sql.prepare(q).all(...args)}),run:()=>sql.prepare(q).run(...args)
 })})}
 const engine=new Liquid({strictFilters:true})
-const template=engine.parse(artwork(sql))
+const template=engine.parse(readFileSync('recipe/full.liquid','utf8'))
 const dir='.race-cache/recipe/'
 mkdirSync(dir,{recursive:true})
 const runs=[

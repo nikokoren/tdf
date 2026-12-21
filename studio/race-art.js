@@ -56,7 +56,8 @@ function clockBlock(r,right,base,width=142){
 
 function headerBadge(label,h){
  if(!label)return ''
- return rect(18,0,113,h,yellow)+type(74,h/2+8,label.toUpperCase(),label==='Rest day'?24:label.length>10?17:22,ink,101,'middle','Race')
+ if(h===66&&label.startsWith('Stage '))return rect(18,0,113,h,yellow)+type(74,20,'STAGE',16,ink,96,'middle','Race')+type(74,57,label.slice(6),40,ink,96,'middle','Race')
+ return rect(18,0,113,h,yellow)+type(74,h/2+8,label.toUpperCase(),label==='Rest day'?24:label.length>8?18:24,ink,101,'middle','Race')
 }
 function raceBar(r){
  const {badge,title,context,route,facts}=heading(r)
@@ -68,7 +69,7 @@ function raceBar(r){
  if(meta)b+=type(left,21,meta,16,grey,width)
  if(split){
   b+=rect(378,10,1,44,grey)
-  if(route)b+=type(391,facts?23:39,route,17,grey,233)
+  if(route)b+=type(391,facts?23:39,route,19,grey,233)
   if(facts)b+=type(391,route?51:40,facts,21,white,233)
  }
  return b+clockBlock(r,763,52,124)+rect(18,64,764,1,grey)
@@ -93,7 +94,7 @@ function mast(r,i){
  if(i===2)return svg(800,92,rect(0,0,800,33,yellow)+type(18,23,sub,17,ink,603)+type(780,23,badge.toUpperCase(),18,ink,145,'end')+type(18,76,primary.toUpperCase(),37,white,590)+clockBlock(r,780,83))
  const left=badge?146:18,start=638-(i===1?0:88*stats.length)
  let b='<g transform="translate(0 13)">'+headerBadge(badge,66)+'</g>'
- b+=type(left,31,sub,16,grey,start-left-12)+type(left,72,primary.toUpperCase(),i===1?44:34,white,start-left-12,'start','Race')
+ b+=type(left,31,sub,17,grey,start-left-12)+type(left,72,primary.toUpperCase(),i===1?44:34,white,start-left-12,'start','Race')
  if(i!==1)stats.forEach(([k,v],j)=>{const x=start+j*88;b+=micro(x,31,k,80)+type(x,66,v,19,white,80)})
  return svg(800,92,b+clockBlock(r,780,69,137))
 }
@@ -135,17 +136,22 @@ function pave(r,h=286,style=s){
   const x=X(c.km),cx=slots[i],y=Y(pts[Math.round(c.km/r.distance_km*100)])
   const top=i%2?63:23
   b+=path('M'+cx+' '+(top+59)+'L'+x+' '+Math.min(base-2,y),'none',ink,1.3,'stroke-dasharray="3 2"')
-  b+=flag(cx,top,c.number)+type(cx,top+38,c.name,16,ink,140,'middle','Race')+type(cx,top+53,(c.metres/1000).toFixed(1)+' km',13,ink,110,'middle')
+  b+=flag(cx,top,c.number)+type(cx,top+38,c.name,16,ink,140,'middle','Race')+type(cx,top+53,(c.metres/1000).toFixed(1)+' km',15,ink,110,'middle')
  })
  b+=rect(left,base,w,29,ink)
  for(const c of r.cobbles){
   const featuredSector=featured.includes(c)
   b+=rect(X(c.km),base+3,Math.max(2,w*c.metres/(r.distance_km*1000)),featuredSector?23:14,featuredSector?yellow:white)
  }
- b+=type(30,h-14,'0 km',14,ink)+type(770,h-14,distance(r),14,ink,90,'end')
+ b+=type(30,h-12,'0 km',17,ink)+type(770,h-12,distance(r),17,ink,90,'end')
+ // Reserve 90 units for the finish label plus half a sector label and a gutter.
+ // Keep the remaining marks at their actual distances on the profile.
+ let previous=left+50
  for(const c of featured){
-  const x=Math.min(X(c.km),680)
-  b+=type(x,h-14,c.km,14,ink,44,'middle')
+  const x=X(c.km)
+  if(x-22<previous+8||x+22+8>left+w-90)continue
+  previous=x+22
+  b+=type(x,h-12,c.km,16,ink,43,'middle')
  }
  return svg(800,h,b)
 }
@@ -182,9 +188,9 @@ export function course(r,style=s){
  b+=path(hatching,'none','#d2a900',style.panel==='color'?.6:1)
  b+=rect(30,219,740,31,ink)
  let labels=[]
- function marker(km,y){
+ function marker(km,y,cx=X(km)){
   let x=X(km)
-  b+=path('M'+x+' '+y+'V'+ground(km),'none','#46504e',1,'stroke-dasharray="2 3"')
+  b+=path('M'+cx+' '+y+(cx===x?'V':'L'+x+' ')+ground(km),'none','#46504e',1,'stroke-dasharray="2 3"')
   b+='<circle cx="'+x+'" cy="'+ground(km)+'" r="2.6" fill="'+ink+'"/>'
   labels.push(km)
  }
@@ -206,16 +212,23 @@ export function course(r,style=s){
    b+=type(X(km),labelY,pts[k*10]+' m',15,ink,60,'middle')
   }
  }
+ // Reserve space for the hardest climbs first, shifting nearby labels only as far
+ // as necessary. The connector always ends at the original summit.
  const slots=[]
- for(const c of climbs){
+ const difficulty=c=>c.cat==='HC'?0:Number(c.cat)
+ for(const c of [...climbs].sort((a,b)=>difficulty(a)-difficulty(b))){
   const x=X(c.km)
   let cx=alpine(r,style.date)?({4.7:61,25.2:176,99.2:607,127.9:753})[c.km]:Math.max(82,Math.min(715,x))
   let top=alpine(r,style.date)?({4.7:81,25.2:26,99.2:25,127.9:89})[c.km]:cx<180||cx>625?83:29
   if(!alpine(r,style.date)){
-   if(slots.some(v=>Math.abs(v-cx)<101)){
+   const candidates=[cx,...slots.flatMap(v=>[v-102,v+102])]
+   const nearest=candidates.filter(v=>v>=82&&v<=715&&Math.abs(v-cx)<=50&&slots.every(x=>Math.abs(v-x)>=101))
+     .sort((a,b)=>Math.abs(a-cx)-Math.abs(b-cx))[0]
+   if(nearest==null){
     if(c.km===d)b+=flag(752,88,c.cat)
     continue
    }
+   cx=nearest
    slots.push(cx)
    if(top===83&&ground(c.km)<158)top=66
   }
@@ -224,8 +237,7 @@ export function course(r,style=s){
    b+=flag(cx,top,c.cat)+type(723,64,c.length+' km · '+c.grade+'%',13,ink,117,'end')
    continue
   }
-  if(cx!==x)b+=path('M'+cx+' '+edge+'L'+x+' '+Math.max(edge,ground(c.km)-8),'none',ink,1)
-  marker(c.km,Math.min(edge,ground(c.km)))
+  marker(c.km,Math.min(edge,ground(c.km)),cx)
   const width=alpine(r,style.date)?(c.km===4.7?62:c.km===25.2?65:46):93
   b+=flag(cx,top,c.cat)+type(cx,top+36,c.name,14,ink,width,'middle','Race')+type(cx,top+50,c.length+' km · '+c.grade+'%',12,ink,width,'middle','Race')+type(cx,top+64,c.height+' m',12,ink,width,'middle','Race')
  }
@@ -236,11 +248,10 @@ export function course(r,style=s){
   let row=ends.findIndex(a=>x-a>31)
   if(row<0)continue
   ends[row]=x
-  b+=type(x,231+row*14,km,12,yellow,32,'middle','Race')
+  b+=type(x,232+row*14,km,14,yellow,32,'middle','Race')
  }
  b+=type(30,271,'0 km',15,ink)+type(770,271,d+' km',15,ink,120,'end')
  if(alpine(r,style.date))b+=micro(147,269,'Hautes-Alpes',140,ink,'middle')+micro(401,269,'Isère',120,ink,'middle')
- else b+=micro(400,270,'Elevation • metres above sea level',400,ink,'middle')
  return svg(800,286,b)
 }
 
@@ -264,18 +275,28 @@ function trio(rows,x,y,w){
   return type(left,y,1+i,17,yellow)+type(left+21,y,who,19,white,w/3-30)+type(left+21,y+23,metric||(!i?'Leader':''),16,grey,w/3-30)
  }).join('')
 }
+// A constant stencil. Never blur, measure or embed any protected rider data.
+export function lockTexture(){
+ return '<svg width="100%" height="100%" viewBox="0 0 540 80" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3">'+
+  [11,14,17,37,40,43,63,66,69].map(y=>'<path d="M12 '+y+'h126m52 0h126m52 0h126"/>').join('')+'</svg>'
+}
+export function lockIcon(){
+ return '<svg width="18" height="24" viewBox="0 0 18 24" fill="currentColor"><path d="M2 10V7a7 7 0 0 1 14 0v3h2v14H0V10Zm3 0h8V7a4 4 0 0 0-8 0Z" fill-rule="evenodd"/></svg>'
+}
 function lockedPanel(x,y,w,h,label){
- // Fixed geometry, independent of protected names, lengths and gaps.
- let b=rect(x,y,w,h,'#1b1e1d')
- for(let j=1;j<=3;j++)b+=path('M'+(x+18)+' '+(y+h*j/4)+'h'+(w-36),'none',grey,5,'stroke-dasharray="1 5"')
- return b+rect(x+w/2-114,y+h/2-20,228,40,ink)+type(x+w/2,y+h/2+7,label,21,white,205,'middle')
+ return rect(x,y,w,h,'#1b1e1d')+'<g transform="translate('+x+' '+y+')" color="#828887">'+
+  lockTexture().replace('100%',w).replace('100%',h)+'</g>'+rect(x+w/2-128,y+h/2-20,256,40,ink)+
+  '<g transform="translate('+(x+w/2-111)+' '+(y+h/2-12)+')" color="'+yellow+'">'+lockIcon()+'</g>'+
+  type(x+w/2+12,y+h/2+7,label,21,white,200,'middle')
 }
 function gcContent(prior,x,y,w){
- if(!prior.rows.length)return type(x,y+15,prior.hidden?'Standings hidden':'Standings unavailable',23,white,w)
+ if(prior.hidden)return lockedPanel(x,y-20,w,56,'Standings hidden')
+ if(!prior.rows.length)return type(x,y+15,'Standings unavailable',23,white,w)
  return trio(prior.rows,x,y,w)
 }
 function standingsFooter(prior,w,note){
  let b=gcBanner(prior,18,3,w,note)
+ if(prior.hidden)return b+lockedPanel(18,38,w,tall()?142:58,'Standings hidden')
  if(!tall()||!prior.rows.length)return b+gcContent(prior,24,60,w-8)
  const leaders=['Points','Mountains','Youth'].filter(k=>prior.tables[k]?.length)
  const left=leaders.length?w-208:w

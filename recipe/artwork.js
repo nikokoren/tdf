@@ -1,5 +1,6 @@
-import {readFileSync} from 'node:fs'
-import {course,keySectors,cobbleSummary} from '../studio/race-art.js'
+import {readFileSync,writeFileSync} from 'node:fs'
+import {pathToFileURL} from 'node:url'
+import {course,keySectors,cobbleSummary,lockTexture,lockIcon} from '../studio/race-art.js'
 
 // Compile the review board's SVG at build time. The display renderer may
 // capture the very first frame or skip inline scripts altogether.
@@ -7,6 +8,24 @@ const colors={
   '#090b0b':'black','#e5eae7':'var(--paper)','#ffda00':'var(--accent)',
   '#f3f5ef':'white','#d83222':'var(--flag)','#1b6593':'var(--start)',
   '#17884d':'var(--sprint)','#46504e':'black','#d2a900':'var(--hatch)'
+}
+// Share repeated SVG presentation attributes across the embedded courses.
+// The Full tab has a 100 KB cap. Keep geometry, text and label lengths intact.
+const svgStyles={
+  'text-anchor:middle':'m','text-anchor:end':'e','font-family:Race,"FR Narrow","Inter Variable",Arial,sans-serif':'r',
+  'fill:white':'w','fill:var(--accent)':'a','fill:none':'n','stroke:black':'k',
+  'stroke-dasharray:2 3':'d','font-size:12px':'s','font-size:14px':'b','font-size:16px':'l'
+}
+function compactTag(tag){
+  const classes=[]
+  const result=tag.replace(/ (text-anchor|fill|stroke|stroke-dasharray|font-size|class)="([^"]+)"/g,(attr,name,value)=>{
+    const style=name==='class'&&value==='fr-condensed'?'r':
+      svgStyles[name+':'+value+(name==='font-size'?'px':'')]
+    if(!style)return attr
+    classes.push(style)
+    return ''
+  })
+  return classes.length?result.replace(/^<\w+/,start=>start+' class="'+classes.join(' ')+'"'):result
 }
 function profile(day,r){
   const svg=course(r,{date:day,panel:'color'})
@@ -20,7 +39,23 @@ function profile(day,r){
       .replace(' font-family="Race,Arial,sans-serif"',' class="fr-condensed"')
       .replace(' text-anchor="start"','').replace(' letter-spacing="0"','')
       .replace(' stroke="none" stroke-width="1"','')
-      .replace(' fill="black"',''))
+      .replace(' fill="black"','')
+      .replace(' stroke-width="1"','')
+      .replace(/^<text x="0" y="0"/,'<text'))
+    // The long elevation trace retains sub-pixel geometry in the studio.
+    .replace(/d="M30 221L[^"]+"/g,d=>d.replace(/\d+\.\d+/g,n=>String(Math.round(n))))
+    .replace(/<(?:text|path|rect|circle) [^>]+>/g,compactTag)
+    // Keep room for the responsive markup under TRMNL's byte cap. Adjacent
+    // sector bars of the same colour can share one path without moving a bar.
+    .replace(/(?:<rect class="[aw]" x="[\d.]+" y="224" width="[\d.]+" height="\d+"\/>)+/g,bars=>{
+      let color='',path=''
+      for(const [,fill,x,width,height] of bars.matchAll(/class="(.)" x="([^"]+)" y="224" width="([^"]+)" height="([^"]+)"/g)){
+        if(color!==fill)path+=(color?'"/>':'')+'<path class="'+fill+'" d="'
+        color=fill
+        path+='M'+x+' 224h'+width+'v'+height+'H'+x+'Z'
+      }
+      return path+'"/>'
+    })
     .replaceAll('{','&#123;')
 }
 function cobbleNotes(r){
@@ -33,20 +68,26 @@ function cobbleNotes(r){
       if(!/^\d{2}:\d{2}$/.test(t))return ''
       return /^[0-9T:+.Z-]+$/.test(utc)?'<span data-fr-time="'+utc+'">'+t+'</span>':t
     }).join('–')
-    return '<div><small>'+label+'</small><b>'+ +(r.distance_km-c.km).toFixed(1)+' km to go</b>'+
-      (window?'<div class="fr-est">Est. '+window+'</div>':'')+'</div>'
+    return '<div><small class="label lg:label--large">'+label+'</small><b class="title lg:title--large">'+ +(r.distance_km-c.km).toFixed(1)+' km to go</b>'+
+      (window?'<div class="fr-est description description--large lg:description--xlarge">Est. '+window+'</div>':'')+'</div>'
   }).join('')
 }
 
+// The file shipped in Git is reproducible with just the public review data.
+// The private setup kit can also build from its own D1 calendar snapshot.
 export function artwork(db){
   const profiles=[],notes=[],facts=[]
-  for(const {day,races} of db.prepare('SELECT day,races FROM agenda ORDER BY day').all()){
-    for(const r of JSON.parse(races)){
+  const agenda=db
+    ? db.prepare('SELECT day,races FROM agenda ORDER BY day').all().map(row=>[row.day,JSON.parse(row.races)])
+    : Object.entries(JSON.parse(readFileSync('studio/review-schedule.json','utf8')))
+  for(const [day,races] of agenda){
+    for(const r of races){
       if(!r.elevation_m?.length||!r.distance_km)continue
       const roubaix=r.name==='Paris-Roubaix'&&r.cobbles?.length
       const tour=r.name==='Tour de France'&&['19','20'].includes(r.stage)
       if(!roubaix&&!tour)continue
-      const key=[day,r.name,r.category,r.distance_km+' km'].join('/')
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!['men','women'].includes(r.category))continue
+      const key=[day,r.name.toLowerCase(),r.category,r.stage||''].join('/')
       const when="{% when '"+key+"' %}"
       profiles.push(when+profile(day,r))
       if(roubaix){
@@ -58,9 +99,38 @@ export function artwork(db){
   }
   const read=file=>readFileSync(file,'utf8')
   const font=name=>readFileSync('recipe/'+name+'.woff2').toString('base64')
+  // Split a ranked line without requiring a new feed format. Names can have spaces.
+  const rank=`{% assign who = line | replace: '+ ', '+' | remove: ' PTS' | split: ' ' | slice: 1, 50 | join: ' ' %}
+{% assign gap = who | split: ' ' | last %}
+{% assign numeric = gap | plus: 0 %}
+{% if gap contains ':' or gap contains '+' or gap == 's.t.' or numeric > 0 %}
+{% assign n = who.size | minus: gap.size | minus: 1 %}{% assign who = who | slice: 0,n %}
+{% else %}{% assign gap = '' %}{% endif %}
+{% if r.secondary and r.discipline == 'cx' and section == 'Podium' %}
+  {% assign parts = who | split: ' ' %}
+  {% capture surname %}{% for part in parts %}{% assign upper = part | upcase %}{% if upper == part %}{{ part }} {% else %}{% break %}{% endif %}{% endfor %}{% endcapture %}
+  {% assign who = surname | strip | default: who %}
+{% endif %}`
+  const plainRank=rank.split("{% if r.secondary")[0]
   const resources={
+    CIRCUIT:read('recipe/circuit.liquid'),
+    RIDER:rank+'<span class="fr-clip grow basis--0">{{ who | escape }}</span><span class="fr-gap flex-none description description--large lg:description--xlarge">{{ gap | escape }}</span>',
+    PERSON:plainRank+'<span class="fr-clip grow basis--0">{{ who | escape }}</span><b class="flex-none description description--large lg:description--xlarge">{% if gap.size == 0 and forloop.first %}Leader{% else %}{{ gap | escape }}{% endif %}</b>',
+    SVGSTYLE:Object.entries(svgStyles).map(([rule,c])=>'.fr-profile .'+c+'{'+rule+'}').join(''),
+    TEXTURE:lockTexture(),LOCK:lockIcon(),
     PROFILES:profiles.join(''),NOTES:notes.join(''),FACTS:facts.join(''),
-    LICENSE:read('studio/Barlow-OFL.txt'),BARLOW:font('barlow'),DISPLAY:font('display')
+    LICENSE:read('studio/Barlow-OFL.txt').replace(/[ \t]+$/gm,''),BARLOW:font('barlow'),DISPLAY:font('display')
   }
-  return read('recipe/full.liquid').replace(/%%([A-Z]+)%%/g,(_,name)=>resources[name])
+  const markup=read('recipe/layout.template').replace('%%CX%%',read('recipe/rotation.liquid')).replace(/%%([A-Z]+)%%/g,(_,name)=>{
+    if(!Object.hasOwn(resources,name))throw Error('Missing layout resource '+name)
+    return resources[name]
+  })
+    .replace(/^[ \t]+/gm,'').replace(/\n{2,}/g,'\n')
+    .replace(/({[%{]) +| +([%}]})/g,'$1$2')
+  if(Buffer.byteLength(markup)>100000)throw Error('Full layout exceeds TRMNL size limit '+Buffer.byteLength(markup))
+  return markup
+}
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  writeFileSync('recipe/full.liquid',artwork())
 }

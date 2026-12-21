@@ -1,0 +1,16 @@
+{%assign map = race.circuit%}
+<div class="grow flex flex--row flex--stretch-y gap--large">
+{%if map.line%}
+<div class="fr-loop relative grow basis--0">
+<svg viewBox="0 0 300 200" aria-label="Course sketch">
+<polyline points="{{map.line | escape}}" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+<circle cx="{{map.pit_x}}" cy="{{map.pit_y}}" r="10" stroke="var(--paper)" stroke-width="3" fill="var(--ink)"/>
+</svg></div>
+{%endif%}
+<div class="grow basis--0 flex flex--col flex--stretch-x flex--evenly gap--none">
+{%if map.line%}<div class="value value--xsmall lg:value--small fr-sub">{{map.year}} COURSE SKETCH</div>{%endif%}
+{%for feature in terrain limit:3%}
+<div class="fr-title value value--base lg:value--large">{{feature | upcase | escape}}</div>
+{%endfor%}
+{%if map.line%}<div class="value value--xsmall lg:value--small fr-sub"><i class="fr-pit"></i> PIT AREA</div>{%endif%}
+</div></div>

@@ -6,6 +6,12 @@ import {pathToFileURL} from 'node:url'
 import {stringify} from 'yaml'
 
 export const seed='.race-cache/mvp/feed.sql'
+export const about={
+  keyname:'author_bio',field_type:'author_bio',name:'About Flamme Rouge',
+  description:'Follow men’s and women’s road races and cyclocross with course profiles, standings and optional spoiler protection. This private recipe uses your own Cloudflare Worker. Follow the setup guide to create your Private reader key, then copy it from Flamme-Rouge-device/reader.txt. Keep it private. For help, open an issue on GitHub.',
+  github_url:'https://github.com/nikokoren/tdf',
+  learn_more_url:'https://github.com/nikokoren/tdf/blob/main/recipe/START-HERE.md'
+}
 export const dir='.race-cache/device'
 // TRMNL accepts name=value. The deployed feed expects a capital B in Bearer.
 export const pollingHeader='authorization=Bearer {{ reader_key | strip }}'
@@ -33,22 +39,25 @@ export function build(origin){
     '&category={{ division }}&discipline={{ sport }}&priority={{ priority }}'+
     "&picks={{ picks | join: ',' | url_encode }}&replay={{ replay }}&phase={{ phase }}&run={{ run }}"+
     '&tz={{ trmnl.user.time_zone_iana | url_encode }}'
-  const fields=[]
+  const fields=[about]
   const select=(keyname,name,values,extra={})=>fields.push({
     keyname,name,field_type:'select',
     options:Object.entries(values).map(([v,k])=>({[k]:v})),default:Object.keys(values)[0],...extra})
   if(!origin)fields.push({keyname:'worker_host',name:'Worker hostname',field_type:'string',
     description:'Only the hostname, for example flamme-rouge.example.workers.dev. Omit https:// and the trailing slash.'})
   fields.push({keyname:'reader_key',name:'Private reader key',field_type:'password',
-    description:'Paste only the 64 characters from reader.txt. Leave off the Bearer prefix.'})
+    description:'Run node recipe/setup.js --deploy once from the setup folder. Paste the 64 characters in Flamme-Rouge-device/reader.txt without the Bearer prefix. For an existing installation, use the original file.'})
   select('result_mode','Results',{hidden:'Spoiler-free',timed:'Timed reveal',live:'Show all'})
   select('delay_hours','Timed reveal delay',{'3':'3 hours','6':'6 hours','12':'12 hours','24':'24 hours'})
   select('sport','Discipline',{all:'Road and cyclocross',road:'Road',cx:'Cyclocross'})
   select('division','Category',{all:'Men and women',women:'Women',men:'Men'})
   fields.push({keyname:'picks',name:'Follow specific races',field_type:'select',multiple:true,optional:true,
-    description:'Leave empty for the full selection. Discipline and category filters still apply.',
-    options:[...editions].map(([id,label])=>({[label]:id}))})
-  select('priority','Shared screen',{auto:'Automatic',equal:'Equal split',women:'Prioritize women',men:'Prioritize men'})
+    description:'Combine series and races. Leave empty for the full calendar. Category and discipline filters still apply.',
+    options:[{'Road WorldTour':'series:worldtour'},{'CX World Cup':'series:cup'},
+      {'All road':'series:road'},{'All cyclocross':'series:cx'},
+      ...[...editions].map(([id,label])=>({[label]:id}))]})
+  select('priority','Shared screen',{auto:'Automatic',equal:'Equal split',women:'Prioritize women',men:'Prioritize men'},
+    {description:'Category priority only applies when both categories are followed. A single race always fills the screen.'})
   select('replay','Calendar',{today:'Today and upcoming races',tour19:'Replay · Tour stage 19',tour20:'Replay · Tour stage 20',
     roubaix:'Replay · Paris–Roubaix men',roubaix_pair:'Replay · Both Paris–Roubaix races'},
     {description:'Replays use historical data and separate reveal history. Return to Today for live races.'})
