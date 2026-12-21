@@ -72,12 +72,19 @@ test('programme patches only one future mapped start and expires forecasts',asyn
   assert.equal(await publishProgramme(db,item,now-1),false)
   const entries={kind:'start',count:50,days:['2026-12-20'],riders:[{name:'A Rider',places:[3],birth_year:1980}]}
   assert.equal(await publishProgramme(db,{...item,entries:{...entries,days:[day]}},now),false)
+  const full={...entries,individual:true,days:['2026-11-27','2026-11-29','2026-12-13','2026-12-19','2026-12-20'],
+    riders:[{name:'A Rider',places:[0,31,'DNF','DSQ',1]}]}
+  assert.ok(await publishProgramme(db,{...item,entries:full},now))
+  for(const places of [[0,31,0,1,1],[0,31,'DNS',2,1],[0,31,2,1,201]])
+    assert.equal(await publishProgramme(db,{...item,entries:{...full,riders:[{name:'A Rider',places}]}},now),false)
   assert.ok(await publishProgramme(db,{...item,entries},now))
   const [a,b]=JSON.parse(sql.prepare('SELECT races FROM agenda').get().races)
   assert.equal(a.start_local,'13:40')
   assert.equal(a.entry_preview.riders[0].birth_year,undefined)
   assert.equal(previewFields(a,now).entry_preview,undefined)
   assert.equal(previewFields(a,now).circuit.year,2025)
+  assert.deepEqual(previewFields(a,now).previous_lap,{year:'2025',km:2.8})
+  assert.equal(previewFields({...a,start_day:'2025-12-26'},now).previous_lap,undefined)
   assert.deepEqual(b,rows[1])
   assert.equal(previewFields(a,now).weather.temp_c,4)
   assert.equal(previewFields({...a,start_utc:day+"T14:10:00+00:00"},now).weather,undefined)
@@ -172,11 +179,37 @@ test('CX countdown prioritizes available content and exits rotation on the first
   assert.equal(plan(now+5400000)[0],'weather')
   assert.equal(cxPanels(rows,{},options,false,now),undefined)
   const morning=Date.parse('2026-12-26T07:00Z')
-  assert.deepEqual(plan(morning,true),['weather','course','weather'])
+  assert.deepEqual(plan(morning,true),['weather','course','weather','form-men'])
   rows[0].status='start_passed'
   assert.deepEqual(plan(morning,true),['course','weather'])
   delete rows[1].weather
   assert.deepEqual(plan(morning,true),['course','times'])
   rows[0].status='finished'
   assert.equal(plan(morning,true),undefined)
+})
+
+import {titleScenario} from './recipe/cup-preview.js'
+test('elite points scenarios leave countbacks open',()=>{
+  assert.equal(titleScenario(81,2),'TITLE SECURED')
+  assert.equal(titleScenario(80,2),'LEADER CLINCHES WITH WIN')
+  assert.equal(titleScenario(30,2),'80 PTS AVAILABLE')
+  assert.equal(titleScenario(31,2),'LEADER CLINCHES WITH WIN')
+  assert.equal(titleScenario(0,1),'LEADER CLINCHES WITH WIN')
+})
+test('Worlds gets a championship schedule and course only',async()=>{
+  const sql=new DatabaseSync(':memory:')
+  sql.exec(readFileSync('schema.sql','utf8'))
+  const db={prepare:q=>({bind:(...args)=>({first:()=>sql.prepare(q).get(...args)})})}
+  const day='2027-01-31',now=Date.parse('2027-01-28T15:00Z')
+  const race={id:'cx:men',category:'men',discipline:'cx',classification:'CM',name:'UCI World Championships Oostende'}
+  sql.prepare('INSERT INTO agenda VALUES(?,?)').run(day,JSON.stringify([race]))
+  sql.prepare('INSERT INTO cx_sources VALUES(?,?,?,0)').run(race.id,day,'18829')
+  const item={category:'men',source:'18829',venue:'Oostende',day,start_utc:day+'T14:10:00+00:00'}
+  assert.equal(await publishProgramme(db,{...item,venue:'Gavere'},now),false)
+  assert.equal(await publishProgramme(db,item,now),true)
+  const [event]=JSON.parse(sql.prepare('SELECT races FROM agenda').get().races)
+  assert.equal(event.start_local,'15:10')
+  const extra=previewFields(event,now)
+  assert.equal(extra.circuit.year,2027)
+  assert.deepEqual(cxPanels([{...event,...extra}],null,null,false,now),['times','course'])
 })

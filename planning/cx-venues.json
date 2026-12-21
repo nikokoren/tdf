@@ -196,5 +196,24 @@
       "pit_x": 176,
       "pit_y": 88
     }
+  },
+  "Oostende": {
+    "slug": "oostende",
+    "zone": "Europe/Brussels",
+    "lat": 51.22,
+    "lon": 2.9,
+    "features": [
+      "Beach sand",
+      "New · Galleries",
+      "Two bridges"
+    ],
+    "programme": "https://www.ostend2027.com/nl/programma",
+    "map_source": "https://www.ostend2027.com/nl/parcours",
+    "circuit": {
+      "year": 2027,
+      "line": "115,120 110,96 82,56 103,41 130,53 178,51 186,57 253,27 241,16 263,7 267,12 245,19 284,45 258,50 268,56 252,54 240,74 171,88 153,81 158,100 161,111 115,120 51,146 53,159 87,171 104,193 148,175 140,163 161,154 190,151 135,141 141,128 107,147 127,161 94,151 65,157 115,120",
+      "pit_x": 158,
+      "pit_y": 100
+    }
   }
 }

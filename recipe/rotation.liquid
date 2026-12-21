@@ -1,7 +1,7 @@
 {%assign race = field.first%}
 {%assign current = race.cup_round%}
 {%assign count = race.cup_total%}
-{%assign place = race.name | remove: 'UCI World Cup '%}
+{%assign place = race.name | remove: 'UCI World Cup ' | remove: 'UCI World Championships '%}
 {%assign terrain = race.features%}
 {%assign panel = cx_slide.panel%}
 <div class="fr-focus flex flex--col flex--stretch-x h--full gap--none">
@@ -25,7 +25,7 @@
 </div>
 {%if panel == 'weather'%}
 <div class="value value--small lg:value--base fr-accent">{{r.weather.temp_c | round}}°C · {{r.weather.rain_pct | round}}% PRECIP.</div>
-<div class="title title--large lg:title--xxlarge fr-sub">WIND {{r.weather.wind_kmh | round}} KM/H</div>
+<div class="label label--large lg:label--xxlarge fr-sub">WIND {{r.weather.wind_kmh | round}} KM/H{%if r.weather.prior_48h_mm%} · {{r.weather.prior_48h_mm}} MM IN 48H{%endif%}</div>
 {%endif%}
 </div>{%unless forloop.last%}<i></i>{%endunless%}
 {%endfor%}
@@ -38,11 +38,11 @@
 <div class="grow flex flex--col flex--stretch-x flex--evenly gap--none">
 <div class="flex flex--row flex--between value value--xsmall lg:value--small fr-sub">
 <span>{%if form.kind == 'start'%}START LIST{%else%}PROVISIONAL ENTRIES{%endif%} · {{form.count}}</span>
-<span>TOP 20 · R{{form.first}}–R{{form.last}}</span></div>
+<span>{%if form.individual%}LAST {{form.riders.first.places.size}} CUP STARTS{%else%}TOP 20 · R{{form.first}}–R{{form.last}}{%endif%}</span></div>
 {%for rider in form.riders%}
 <div class="flex flex--row flex--between value value--small lg:value--base gap--small">
 <span class="fr-title fr-clip grow">{{rider.name | upcase | escape}}</span>
-{%for pos in rider.places%}<span class="fr-pos flex-none{%if pos == 1%} fr-accent{%endif%}">{%if pos > 0%}{{pos}}{%else%}–{%endif%}</span>{%endfor%}
+{%for pos in rider.places%}<span class="fr-pos flex-none{%if pos == 1%} fr-accent{%endif%}">{%if pos == 0%}–{%else%}{{pos}}{%endif%}</span>{%endfor%}
 </div>
 {%endfor%}
 </div>
@@ -51,7 +51,7 @@
 {%assign table = cup.tables | where: 'category', category | first%}
 <div class="grow flex flex--col flex--stretch-x flex--evenly gap--none">
 <div class="flex flex--row flex--between value value--xsmall lg:value--small fr-sub">
-<span>AFTER ROUND {{table.round}} · {{table.as_of | date: "%d %b" | upcase}}</span><span>POINTS / GAP</span></div>
+<span>AFTER ROUND {{table.round}} · {{table.as_of | date: "%d %b" | upcase}}</span><span>{{table.scenario | default: "POINTS / GAP"}}</span></div>
 {%for rider in table.leaders%}
 <div class="flex flex--row flex--between value value--base lg:value--large gap--small">
 <span class="fr-accent flex-none" style="width:5%">{{forloop.index}}</span>
@@ -79,7 +79,7 @@
 {%endif%}
 <div class="fr-base flex flex--row flex--between flex-none value value--xsmall lg:value--small">
 {%if panel == 'weather'%}<span class="fr-sub label label--large lg:label--xxlarge">Forecast by Open-Meteo · open-meteo.com · CC BY 4.0</span>
-{%elsif panel == 'times'%}<span>CX WORLD CUP</span><span class="fr-accent">ROUND {{current}} OF {{count}}</span>
+{%elsif panel == 'times'%}{%if race.classification == 'CM'%}<span>WORLD CHAMPIONSHIPS</span><span>2027</span>{%else%}<span>CX WORLD CUP</span><span class="fr-accent">ROUND {{current}} OF {{count}}</span>{%endif%}
 {%else%}
 {%for r in field%}<div class="flex flex--row gap--small"><span>{{r.category | upcase}}</span>{%if r.start_local%}<small class="fr-sub label lg:label--large">{%if r.status == 'start_passed'%}SCHEDULED{%elsif r.status == 'awaiting'%}AWAITING RESULTS{%else%}VENUE START{%endif%}</small><span class="fr-accent" data-fr-time="{{r.start_utc | escape}}" data-day="{{r.start_day | escape}}">{{r.start_local | escape}}</span>{%else%}TBC{%endif%}</div>{%endfor%}
 {%endif%}

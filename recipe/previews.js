@@ -1,18 +1,21 @@
+import courses from '../planning/cx-course-facts.json' with {type:'json'}
 import venues from '../planning/cx-venues.json' with {type:'json'}
 
 const forecastWindow=72*3600000
 const limits={temp_c:[-60,60],rain_pct:[0,100],precip_mm:[0,300],
   wind_kmh:[0,300],gust_kmh:[0,400],direction_deg:[0,360],prior_48h_mm:[0,1500]}
 
-function validEntries({count,days,riders,kind},day){
-  return ['entry','start'].includes(kind)&&Number.isInteger(count)&&count>=3&&count<=200&&
-    Array.isArray(days)&&days.length>0&&days.length<=5&&days.every((d,i)=>
+function validEntries({count,days,riders,kind,individual=false},day){
+  return typeof individual==='boolean'&&['entry','start'].includes(kind)&&Number.isInteger(count)&&count>=3&&count<=200&&
+    Array.isArray(days)&&days.length>0&&days.length<=(individual?12:5)&&days.every((d,i)=>
       typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&d<day&&(!i||days[i-1]<d))&&
     Array.isArray(riders)&&riders.length>=1&&riders.length<=3&&
     new Set(riders.map(r=>r?.name)).size===riders.length&&riders.every(r=>
       typeof r?.name==='string'&&/^[\p{L}\p{M} .’'‐–-]{2,100}$/u.test(r.name)&&
-      Array.isArray(r.places)&&r.places.length===days.length&&r.places.some(Boolean)&&
-      r.places.every(n=>Number.isInteger(n)&&n>=0&&n<=20))
+      Array.isArray(r.places)&&r.places.length===Math.min(5,days.length)&&r.places.some(Boolean)&&
+      r.places.every((n,i)=>individual?
+        (n===0?!r.places.slice(0,i).some(Boolean):['DNF','DSQ'].includes(n)||Number.isInteger(n)&&n>0&&n<=200)
+        :Number.isInteger(n)&&n>=0&&n<=20))
 }
 
 export async function publishProgramme(db,item,now=Date.now()){
@@ -33,13 +36,16 @@ export async function publishProgramme(db,item,now=Date.now()){
     WHERE a.day=? AND s.source_id=?`).bind(day,source).first()
   if(!row)return false
   const race=JSON.parse(row.event)
-  if(race.category!==category||race.name!=='UCI World Cup '+venue||race.classification!=='CDM'||
+  const worlds=venue==='Oostende'
+  if(worlds&&(day!==(category==='women'?'2027-01-30':'2027-01-31')||item.entries))return false
+  if(race.category!==category||race.name!==(worlds?'UCI World Championships ':'UCI World Cup ')+venue||
+    race.classification!==(worlds?'CM':'CDM')||
     race.discipline!=='cx'||race.cancelled||race.rest_day||Date.parse(race.start_utc)<=now)return false
   const patch={start_day:day,start_local:clock,start_utc,programme_checked:now}
   const field=item.entries
   // Only keep the short display projection, never birth years or the raw sheet.
   if(field&&(when-now>5*86400000||!validEntries(field,day)))return false
-  patch.entry_preview=field?{kind:field.kind,count:field.count,days:field.days,checked:now,
+  patch.entry_preview=field?{individual:!!field.individual,kind:field.kind,count:field.count,days:field.days,checked:now,
     riders:field.riders.map(({name,places})=>({name,places}))}:null
   if(weather)patch.forecast={...weather,checked:now}
   else if(race.start_utc!==start_utc)patch.forecast=null
@@ -52,10 +58,15 @@ export async function publishProgramme(db,item,now=Date.now()){
 }
 
 export function previewFields(r,now=Date.now()){
-  const venue=r.classification==='CDM' && venues[r.name?.replace(/^UCI World Cup /,'')]
+  const worlds=r.classification==='CM'&&r.name==='UCI World Championships Oostende'
+  const name=worlds?'Oostende':r.name?.replace(/^UCI World Cup /,'')
+  const venue=worlds||r.classification==='CDM'&&name!=='Oostende'?venues[name]:null
   if(!venue)return {}
   const extra={features:venue.features,circuit:venue.circuit}
-  if(r.programme_checked)extra.programme_url='https://www.ucicyclocrossworldcup.com/en/calendar/2026-2027/'+venue.slug
+  const history=courses[name]
+  const day=Object.keys(history||{}).filter(d=>d<(r.start_day||r.start)&&history[d][r.category]).sort().at(-1)
+  if(day)extra.previous_lap={year:day.slice(0,4),km:history[day][r.category].lap_km}
+  if(r.programme_checked)extra.programme_url=venue.programme||'https://www.ucicyclocrossworldcup.com/en/calendar/2026-2027/'+venue.slug
   const age=now-r.forecast?.checked
   const until=Date.parse(r.start_utc)-now
   if(until<=forecastWindow&&age>=0&&age<=(until<=86400000?3:12)*3600000&&until>=-2*3600000)
@@ -71,7 +82,7 @@ export async function duePreviews(db,today,now){
     const delta=(Date.parse(day)-Date.parse(today))/86400000
     const interval=(delta<=1?1:delta<=6?6:24)*3600000
     return JSON.parse(races).some(r=>{
-      if(r.discipline!=='cx'||r.classification!=='CDM'||r.cancelled||r.rest_day||
+      if(r.discipline!=='cx'||!['CDM','CM'].includes(r.classification)||r.cancelled||r.rest_day||
         Date.parse(r.start_utc)<=now)return false
       const checked=r.programme_checked||0
       return now-checked>=interval || (Date.parse(r.start_utc)-now<=forecastWindow &&

@@ -70,14 +70,14 @@ def parse_sheet(pdf, day, category, clock):
 
 def shortlist(roster, db, day, category):
     days = sorted(e['first_day'] for e in schedule().values() if e['group']=='CX World Cup'
-                  and e['category']==category and e['first_day']<day)[-5:]
+                  and e['category']==category and e['first_day']<day)
     if not days:
         return
     history = []
     for prior in days:
-        rows=db.execute('SELECT rider,nation,birth_year,position FROM finishes WHERE day=? AND category=?',
+        rows=db.execute('SELECT rider,nation,birth_year,position FROM starts WHERE day=? AND category=?',
                         (prior,category)).fetchall()
-        if len(rows)!=20:
+        if not rows:
             return
         history.append(rows)
     def key(name,nation,year):
@@ -91,14 +91,15 @@ def shortlist(roster, db, day, category):
         hits=[[p for name,nat,y,p in rows if key(name,nat,y)==k] for rows in history]
         if any(len(h)>1 for h in hits):
             continue
-        places=[h[0] if h else 0 for h in hits]
-        if any(places):
-            candidates.append(dict(name=row[0],places=places))
-    # Order by best recent top-20 finish, breaking ties with the latest round.
-    candidates.sort(key=lambda c:(min(p for p in c['places'] if p),
-                                 [p or 21 for p in reversed(c['places'])]))
+        places=[h[0] for h in hits if h][-5:]
+        if any(isinstance(p,int) for p in places):
+            candidates.append(dict(name=row[0],places=[0]*(min(len(days),5)-len(places))+places))
+    def ranked(c):
+        ranks=[p if isinstance(p,int) and p else 201 for p in reversed(c['places'])]
+        return min(ranks), ranks
+    candidates.sort(key=ranked)
     if candidates and len(roster)>=3:
-        return dict(count=len(roster),days=days,riders=candidates[:3])
+        return dict(count=len(roster),individual=True,days=days,riders=candidates[:3])
 
 
 @lru_cache

@@ -1,0 +1,335 @@
+{
+  "Ostrava": {
+    "2026-11-27": {
+      "women": {
+        "lap_km": 2.6,
+        "laps": 7,
+        "distance_km": 18.35,
+        "starters": 63,
+        "weather": "Snow",
+        "temp_c": -1,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/488/488.pdf?t=1795803823"
+      },
+      "men": {
+        "lap_km": 2.6,
+        "laps": 9,
+        "distance_km": 23.55,
+        "starters": 75,
+        "weather": "Snow",
+        "temp_c": -2,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/491/491.pdf?t=1795809629"
+      }
+    }
+  },
+  "Tabor": {
+    "2026-11-29": {
+      "women": {
+        "lap_km": 3.2,
+        "laps": 5,
+        "distance_km": 16.15,
+        "starters": 74,
+        "weather": "Cloudy",
+        "temp_c": -2,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/498/498.pdf?t=1795957577"
+      },
+      "men": {
+        "lap_km": 3.2,
+        "laps": 8,
+        "distance_km": 25.75,
+        "starters": 51,
+        "weather": "Cloudy",
+        "temp_c": -2,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/499/499.pdf?t=1795963937"
+      }
+    },
+    "2025-11-23": {
+      "women": {
+        "lap_km": 3.3,
+        "laps": 5,
+        "distance_km": 16.66,
+        "starters": 56,
+        "weather": "Sunny",
+        "temp_c": -1,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/441/441.pdf?t=1763903123"
+      },
+      "men": {
+        "lap_km": 3.3,
+        "laps": 8,
+        "distance_km": 26.56,
+        "starters": 49,
+        "weather": "Sunny",
+        "temp_c": -1,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/443/443.pdf?t=1763909450"
+      }
+    }
+  },
+  "Glasgow": {
+    "2026-12-13": {
+      "women": {
+        "lap_km": 2.8,
+        "laps": 5,
+        "distance_km": 14.1,
+        "starters": 30,
+        "weather": "Cloudy",
+        "temp_c": 9,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/500/500.pdf?t=1797169733"
+      },
+      "men": {
+        "lap_km": 2.8,
+        "laps": 7,
+        "distance_km": 19.7,
+        "starters": 30,
+        "weather": "Cloudy",
+        "temp_c": 9,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/501/501.pdf?t=1797175836"
+      }
+    }
+  },
+  "Antwerpen": {
+    "2026-12-19": {
+      "women": {
+        "lap_km": 3.3,
+        "laps": 5,
+        "distance_km": 16.59,
+        "starters": 83,
+        "weather": "Cloudy",
+        "temp_c": 9,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/504/504.pdf?t=1797688656"
+      },
+      "men": {
+        "lap_km": 3.3,
+        "laps": 7,
+        "distance_km": 23.19,
+        "starters": 84,
+        "weather": "Cloudy",
+        "temp_c": 9,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/505/505.pdf?t=1797695295"
+      }
+    },
+    "2025-12-20": {
+      "women": {
+        "lap_km": 3.3,
+        "laps": 6,
+        "distance_km": 19.87,
+        "starters": 80,
+        "weather": "Cloudy",
+        "temp_c": 7,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/459/459.pdf?t=1766238571"
+      },
+      "men": {
+        "lap_km": 3.3,
+        "laps": 8,
+        "distance_km": 26.47,
+        "starters": 90,
+        "weather": "Cloudy",
+        "temp_c": 7,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/460/460.pdf?t=1766244598"
+      }
+    }
+  },
+  "Koksijde": {
+    "2026-12-20": {
+      "women": {
+        "lap_km": 3.2,
+        "laps": 5,
+        "distance_km": 16.18,
+        "starters": 83,
+        "weather": "Cloudy",
+        "temp_c": 9,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/511/511.pdf?t=1797795039"
+      },
+      "men": {
+        "lap_km": 3.2,
+        "laps": 8,
+        "distance_km": 25.78,
+        "starters": 56,
+        "weather": "Cloudy",
+        "temp_c": 9,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/512/512.pdf?t=1797795076"
+      }
+    },
+    "2025-12-21": {
+      "women": {
+        "lap_km": 3.4,
+        "laps": 5,
+        "distance_km": 17.25,
+        "starters": 68,
+        "weather": "Cloudy",
+        "temp_c": 10,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/464/464.pdf?t=1766325115"
+      },
+      "men": {
+        "lap_km": 3.4,
+        "laps": 7,
+        "distance_km": 24.05,
+        "starters": 57,
+        "weather": "Cloudy",
+        "temp_c": 10,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/465/465.pdf?t=1766330553"
+      }
+    }
+  },
+  "Namur": {
+    "2025-12-14": {
+      "women": {
+        "lap_km": 2.5,
+        "laps": 6,
+        "distance_km": 17.3,
+        "starters": 49,
+        "weather": "Cloudy",
+        "temp_c": 8,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/452/452.pdf?t=1765721149"
+      },
+      "men": {
+        "lap_km": 2.5,
+        "laps": 8,
+        "distance_km": 22.3,
+        "starters": 58,
+        "weather": "Cloudy",
+        "temp_c": 7,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/456/456.pdf?t=1765725571"
+      }
+    }
+  },
+  "Gavere": {
+    "2025-12-26": {
+      "women": {
+        "lap_km": 2.8,
+        "laps": 6,
+        "distance_km": 16.9,
+        "starters": 66,
+        "weather": "Sunny",
+        "temp_c": 0,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/466/466.pdf?t=1766757348"
+      }
+    }
+  },
+  "Zonhoven": {
+    "2026-01-04": {
+      "women": {
+        "lap_km": 3.2,
+        "laps": 6,
+        "distance_km": 19.27,
+        "starters": 64,
+        "weather": "Sunny",
+        "temp_c": 0,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/474/474.pdf?t=1767534492"
+      },
+      "men": {
+        "lap_km": 3.2,
+        "laps": 8,
+        "distance_km": 25.68,
+        "starters": 71,
+        "weather": "Sunny",
+        "temp_c": 0,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/475/475.pdf?t=1767540381"
+      }
+    }
+  },
+  "Benidorm": {
+    "2026-01-18": {
+      "women": {
+        "lap_km": 3.3,
+        "laps": 6,
+        "distance_km": 19.98,
+        "starters": 65,
+        "weather": "Sunny",
+        "temp_c": 14,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/479/479.pdf?t=1768743811"
+      },
+      "men": {
+        "lap_km": 3.3,
+        "laps": 8,
+        "distance_km": 26.59,
+        "starters": 55,
+        "weather": "Sunny",
+        "temp_c": 16,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/480/480.pdf?t=1768750641"
+      }
+    },
+    "2025-01-19": {
+      "women": {
+        "lap_km": 3.2,
+        "laps": 6,
+        "distance_km": 19.29,
+        "starters": 65,
+        "weather": "Sunny",
+        "temp_c": 13,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/426/426.pdf?t=1737295325"
+      },
+      "men": {
+        "lap_km": 3.2,
+        "laps": 8,
+        "distance_km": 25.68,
+        "starters": 50,
+        "weather": "Sunny",
+        "temp_c": 14,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/427/427.pdf?t=1737303794"
+      }
+    }
+  },
+  "Hoogerheide": {
+    "2026-01-25": {
+      "women": {
+        "lap_km": 3.1,
+        "laps": 7,
+        "distance_km": 21.83,
+        "starters": 69,
+        "weather": "Sunny",
+        "temp_c": 4,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/486/486.pdf?t=1769349035"
+      },
+      "men": {
+        "lap_km": 3.1,
+        "laps": 9,
+        "distance_km": 28.03,
+        "starters": 50,
+        "weather": "Sunny",
+        "temp_c": 5,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/487/487.pdf?t=1769354907"
+      }
+    },
+    "2025-01-26": {
+      "women": {
+        "lap_km": 3.1,
+        "laps": 5,
+        "distance_km": 15.62,
+        "starters": 85,
+        "weather": "Cloudy",
+        "temp_c": 6,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/433/433.pdf?t=1737899830"
+      },
+      "men": {
+        "lap_km": 3.1,
+        "laps": 7,
+        "distance_km": 21.82,
+        "starters": 58,
+        "weather": "Cloudy",
+        "temp_c": 6,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/434/434.pdf?t=1737905479"
+      }
+    }
+  },
+  "Besançon": {
+    "2024-12-29": {
+      "women": {
+        "lap_km": 3.1,
+        "laps": 5,
+        "distance_km": 15.25,
+        "starters": 66,
+        "weather": "Cloudy",
+        "temp_c": 0,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/418/418.pdf?t=1735490029"
+      },
+      "men": {
+        "lap_km": 3.1,
+        "laps": 6,
+        "distance_km": 21.45,
+        "starters": 58,
+        "weather": "Cloudy",
+        "temp_c": 0,
+        "url": "https://www.ucicyclocrossworldcup.com/storage/rankings/file_results/419/419.pdf?t=1735493447"
+      }
+    }
+  }
+}

@@ -97,7 +97,7 @@ if __name__ == '__main__':
             active = bool(due())
         print('active=' + str(active).lower())
         manual = os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch'
-        dates = {e['first_day'] for e in schedule().values() if e['group']=='CX World Cup'
+        dates = {e['first_day'] for e in schedule().values() if e['group'] in ('CX World Cup','CX Worlds')
                  and 0 <= (datetime.fromisoformat(e['first_day']).date()-today).days <= 10}
         due_days = dates.intersection(request(ENDPOINT,identity(),previews=True)) if dates and not manual else set()
         print('preview=' + str(manual or bool(due_days)).lower())

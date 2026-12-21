@@ -25,3 +25,14 @@ class PreviewTest(unittest.TestCase):
         data=at_start(hours,start)
         self.assertEqual(data['prior_48h_mm'],48)
         self.assertEqual(data['temp_c'],2)
+
+    def test_worlds_separate_elite_days(self):
+        from previews import worlds_programme
+        doc=html.fromstring('''<div><div id="zaterdag-30-januari">
+        <li>11.30 u. | UCI Cyclo-cross World Championships Junior Vrouwen</li>
+        <li><strong>15.10 u.</strong> | UCI Cyclo-cross World Championships Elite Vrouwen</li></div>
+        <div id="zondag-31-januari">
+        <li><strong>15.10 u. </strong>| UCI Cyclo-cross World Championships Elite Mannen</li></div></div>''')
+        for day,category in [(30,'women'),(31,'men')]:
+            self.assertEqual(worlds_programme(doc,f'2027-01-{day}'),
+                             {category:datetime(2027,1,day,14,10,tzinfo=timezone.utc)})

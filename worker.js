@@ -258,6 +258,12 @@ export async function handle(request, db, today, env={}, ctx) {
     await refreshCross(db,today,races)
   }
   const shared=device?pageHeading(races,scope):null
+  let cup
+  if(device&&!replay&&pages===1&&races.some(r=>r.entry_preview)&&
+     races.every(r=>Date.parse(r.start_utc)>Date.now())&&['live','timed','hidden','smart'].includes(mode)){
+    const preview=await cupPreview(db,today,today,races,accepts,progressReader,mode,cutoff)
+    if(preview?.forms)cup={forms:preview.forms}
+  }
   for(const race of races){
     if(device)Object.assign(race,previewFields(race))
     if(device&&race.cobbles)race.passages=passages(race)
@@ -350,8 +356,8 @@ export async function handle(request, db, today, env={}, ctx) {
       if(next)race.next_stage={...scheduleSummary(tomorrow,next),header:raceHeading(next,scope),ascent_m:next.ascent_m}
     }
   }
-  const cx_slide=device&&!replay&&pages===1?await cxSlide(db,reader,today,races,shared,null,true):undefined
-  return Response.json({date:today,total,page,pages,...(device?{shared,cx_slide}:{}),races:device?races.map(forDevice):races,
+  const cx_slide=device&&!replay&&pages===1?await cxSlide(db,reader,today,races,shared,cup,true):undefined
+  return Response.json({date:today,total,page,pages,...(device?{shared,cx_slide,cup}:{}),races:device?races.map(forDevice):races,
     ...(replay?{replay:replay.phase}:{})},{headers})
 }
 

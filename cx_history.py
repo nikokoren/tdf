@@ -1,4 +1,4 @@
-"""Private, local top-20 archive from dated elite result sheets. Never log names."""
+"""Private, local starter archive from dated elite result sheets. Never log names."""
 import re
 import sqlite3
 import subprocess
@@ -10,21 +10,34 @@ from world_cup import BASE, ELITE, results, norm, top
 
 
 def sheet(raw, day, category):
-    pdf = subprocess.run(['pdftotext','-layout','-f','1','-l','1','-','-'], input=raw,
+    pdf = subprocess.run(['pdftotext','-layout','-','-'], input=raw,
                          capture_output=True, timeout=10, check=True).stdout.decode()
     head = ' '.join(pdf.splitlines()[:5])
     stamp = date.fromisoformat(day).strftime('%a %d %b %Y').upper()
     if not (stamp in head or stamp.replace(' 0',' ') in head) or not re.search(
             r'\b'+ELITE[category]+r'\b',head) or 'Individual Results' not in head:
         raise ValueError('wrong edition')
-    rows = []
-    for pos,name,nation,year in re.findall(r'^ *(\d+)\. +\d+ +(.+?) +([A-Z]{3}) +(\d{4}) +',pdf,re.M):
-        if int(pos)!=len(rows)+1:
-            break
-        rows.append((int(pos),name.strip(),nation,year))
-        if len(rows)==20:
-            break
-    if len(rows)!=20:
+    return parse_report(pdf)
+
+
+def parse_report(pdf):
+    total, = re.findall(r'Entries / Nations[^\n]*\n +(\d+)',pdf)
+    summary, = re.findall(r'Finished +Lapped +DNF +DSQ +DNS[^\n]*\n +(.+)',pdf)
+    finished,lapped,dnf,dsq,dns=map(int,summary.split()[:5])
+    rows=[]
+    bibs=set()
+    for pos,bib,name,nation,year,tail in re.findall(
+            r'^ *(?:(\d+)\. +)?(\d+) +(?:\* +)?(.+?) +([A-Z]{3}) +(\d{4}) +(.*)$',pdf,re.M):
+        rank=int(pos) if pos else tail.strip()
+        if bib in bibs or (not pos and rank not in ('DNS','DSQ','DNF')):
+            raise ValueError('invalid result row')
+        bibs.add(bib)
+        if rank!='DNS':
+            rows.append((rank,name.strip(),nation,year))
+    ranks=[r[0] for r in rows]
+    if (len(bibs)!=int(total) or len(rows)+dns!=int(total) or
+        ranks.count('DNF')!=dnf or ranks.count('DSQ')!=dsq or
+        [r for r in ranks if isinstance(r,int)]!=list(range(1,finished+lapped+1)) or finished+lapped<3):
         raise ValueError('partial sheet')
     return rows
 
@@ -43,15 +56,15 @@ def confirm_podium(rows,podium,box):
 
 
 def backfill(db):
-    db.execute('''CREATE TABLE IF NOT EXISTS finishes(day,venue,category,position,rider,nation,birth_year,
-              PRIMARY KEY(day,venue,category,position))''')
+    db.execute('''CREATE TABLE IF NOT EXISTS starts(day,venue,category,position,rider,nation,birth_year,
+              PRIMARY KEY(day,venue,category,rider,nation,birth_year))''')
     for event in schedule().values():
         day,category = event['first_day'],event['category']
         if event['group']!='CX World Cup' or day>date.today().isoformat():
             continue
         venue=event['race'].split(' · ')[1]
-        if db.execute('SELECT count(*) FROM finishes WHERE day=? AND venue=? AND category=?',
-                      (day,venue,category)).fetchone()[0]==20:
+        if db.execute('SELECT count(*) FROM starts WHERE day=? AND venue=? AND category=?',
+                      (day,venue,category)).fetchone()[0]>0:
             continue
         try:
             block, = [b for b in results().xpath('//div[contains(@class,"accordion--uitslagen |")]')
@@ -64,7 +77,7 @@ def backfill(db):
             rows=sheet(fetch(url),day,category)
             confirm_podium(rows,podium,box)
             with db:
-                db.executemany('INSERT INTO finishes VALUES(?,?,?,?,?,?,?)',
+                db.executemany('INSERT INTO starts VALUES(?,?,?,?,?,?,?)',
                                [(day,venue,category,*row) for row in rows])
             print(venue,category,len(rows),flush=True)
         except Exception as error:
@@ -76,4 +89,4 @@ if __name__=='__main__':
     cache.mkdir(exist_ok=True)
     with sqlite3.connect(cache/'cx-history.sqlite') as archive:
         backfill(archive)
-        print('Recorded finishes', archive.execute('SELECT COUNT(*) FROM finishes').fetchone()[0])
+        print('Recorded starts', archive.execute('SELECT COUNT(*) FROM starts').fetchone()[0])

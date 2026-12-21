@@ -12,5 +12,5 @@
 {%for feature in terrain limit:3%}
 <div class="fr-title value value--base lg:value--large">{{feature | upcase | escape}}</div>
 {%endfor%}
-{%if map.line%}<div class="value value--xsmall lg:value--small fr-sub"><i class="fr-pit"></i> PIT AREA</div>{%endif%}
+{%if map.line%}<div class="value value--xsmall lg:value--small fr-sub"><i class="fr-pit"></i> PIT{%if race.previous_lap%} · {{race.previous_lap.year}} LAP {{race.previous_lap.km}} KM{%endif%}</div>{%endif%}
 </div></div>

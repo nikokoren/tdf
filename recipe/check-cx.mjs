@@ -115,4 +115,20 @@ assert.ok(playlist(72).includes('weather'))
 assert.ok(!playlist(73).includes('weather'))
 assert.ok(!playlist(97).includes('form-women'))
 assert.ok(playlist(24).includes('form-women'))
+
+
+// Exercise panels whose data is deliberately absent in the protected replay.
+const worlds={classification:'CM',name:'UCI World Championships Oostende',category:'women',
+  start_day:'2027-01-30',start_utc:'2027-01-30T14:10Z',start_local:'15:10'}
+const {previewFields}=await import('./previews.js')
+Object.assign(worlds,previewFields(worlds))
+const example=(races,panel,cup)=>save('preview-'+panel+'-'+races[0].classification,{
+  races:[],upcoming:{races,days:2,day:races[0].start_day},cup,cx_slide:{panel,position:1,total:4}})
+for(const panel of ['times','course'])example([worlds],panel)
+const sample=events.map(r=>({...r,...previewFields(r),weather:{wind_kmh:28,prior_48h_mm:12.4,temp_c:4,rain_pct:90}}))
+example(sample,'weather')
+example(sample,'course')
+const riders=['Rider One','Rider Two','Rider Three'].map((name,i)=>({name,points:390-i,gap:i,places:[0,31,'DNF','DSQ',1]}))
+example(sample,'form-men',{forms:[{category:'men',count:93,kind:'entry',individual:true,riders}]})
+example(sample,'points-men',{tables:[{category:'men',round:11,as_of:day,scenario:'LEADER CLINCHES WITH WIN',leaders:riders}]})
 console.log(checks,'isolated feed and Liquid checks passed')

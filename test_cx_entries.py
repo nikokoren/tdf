@@ -38,12 +38,45 @@ Timing and results provided by ChronoRace'''
 
     def test_history_requires_unique_identity_and_complete_rounds(self):
         db=sqlite3.connect(':memory:')
-        db.execute('CREATE TABLE finishes(day,category,rider,nation,birth_year,position)')
+        db.execute('CREATE TABLE starts(day,category,rider,nation,birth_year,position)')
         row=('Rider One','BEL','1990')
-        db.executemany('INSERT INTO finishes VALUES(?,?,?,?,?,?)',
+        db.executemany('INSERT INTO starts VALUES(?,?,?,?,?,?)',
             [('2026-11-27','men',*row,i) if i==1 else ('2026-11-27','men','Other','FRA','1991',i) for i in range(1,21)])
         roster=[row,('Another Rider','BEL','1991'),('Third Rider','ITA','1990')]
         self.assertEqual(shortlist(roster,db,'2026-11-29','men')['riders'][0]['places'],[1])
         self.assertIsNone(shortlist(roster+[row],db,'2026-11-29','men'))
         self.assertIsNone(shortlist(roster,db,'2026-11-29','women'))
         self.assertIsNone(shortlist(roster,db,DAY,'men'))
+
+    def test_summary_reconciliation(self):
+        from cx_history import parse_report
+        sheet=""" 1. 9 First Rider FRA 2000 0:52:00
+ 2. 7 Second Rider USA 1999 +1
+ 3. 1 Lapped Rider GER 1998 -1 LAP
+    2 Other Rider BEL 2001 DNF
+    3 Disqualified Rider BEL 2001 DSQ
+    4 Absent Rider FRA 2001 DNS
+ Entries / Nations
+ 6 / 4
+ Finished Lapped DNF DSQ DNS Weather Temperature Average
+ 2 1 1 1 1 Rain 8°c 24"""
+        self.assertEqual([r[0] for r in parse_report(sheet)],[1,2,3,'DNF','DSQ'])
+        for bad in [sheet.replace('6 /','5 /'),sheet.replace('4 Absent','9 Absent'),
+                    sheet.replace('2 1 1 1 1','2 1 2 0 1'),sheet.replace('3.','4.')]:
+            with self.assertRaises(ValueError):
+                parse_report(bad)
+
+    def test_form_counts_starts_instead_of_rounds(self):
+        from ingest import schedule
+        db=sqlite3.connect(':memory:')
+        db.execute('CREATE TABLE starts(day,category,rider,nation,birth_year,position)')
+        days=sorted(e['first_day'] for e in schedule().values()
+                    if e['category']=='men' and e['group']=='CX World Cup')
+        row=('Rider One','BEL','1990')
+        roster=[row,('Another Rider','BEL','1991'),('Third Rider','ITA','1990')]
+        for day,pos in zip(days,[7,22,None,2,'DNF',3,4]):
+            db.execute('INSERT INTO starts VALUES(?,?,?,?,?,?)',
+                       (day,'men',*(row if pos else ('Other','FRA','1991')),pos or 1))
+        result=shortlist(roster,db,days[7],'men')
+        self.assertEqual(result['days'],days[:7])
+        self.assertEqual(result['riders'][0]['places'],[22,2,'DNF',3,4])

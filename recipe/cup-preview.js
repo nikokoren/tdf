@@ -40,15 +40,31 @@ export async function cupPreview(db,today,day,events,accepts,reader,mode,cutoff)
     const past=rows.filter(x=>x.day<day&&x.r.category===category)
     if(!past.length||past.length!==cup_round-1||!past.every((x,i)=>x.day<today&&x.r.cup_round===i+1&&
       x.stage>0&&(mode==='live'||x.seen>=x.stage||(mode==='timed'&&x.at>0&&x.at<=cutoff))))continue
-    const recent=past.slice(-5)
+    const recent=field?.individual?past:past.slice(-5)
     const now=Date.now(),until=Date.parse(start_utc)-now
     if(field&&until>0&&until<=5*86400000&&now>=field.checked&&
        now-field.checked<=(until<=86400000?3:12)*3600000&&
        field.days.length===recent.length&&recent.every((x,i)=>x.day===field.days[i]))
-      forms.push({category,kind:field.kind,count:field.count,first:cup_round-recent.length,last:cup_round-1,riders:field.riders})
+      forms.push({category,individual:field.individual,kind:field.kind,count:field.count,first:cup_round-recent.length,last:cup_round-1,riders:field.riders})
     const last=past.at(-1)
     const top=leaders(last.standings)
-    if(top)tables.push({category,as_of:last.day,round:cup_round-1,leaders:top})
+    if(!top)continue
+    const total=first.cup_total
+    const future=rows.filter(x=>x.day>day&&x.r.category===category)
+    const complete=year===2026&&total===12&&future.length===total-cup_round&&
+      future.every((x,i)=>!x.r.cancelled&&!x.r.rest_day&&x.r.cup_round===cup_round+i+1)&&
+      past.every(x=>!x.r.cancelled&&!x.r.rest_day)&&top[0].points<=40*past.length
+    const scenario=complete?titleScenario(top[1].gap,total-cup_round+1):undefined
+    tables.push({category,as_of:last.day,round:cup_round-1,leaders:top,scenario})
   }
   return {dates,...(forms.length?{forms}:{}),...(tables.length?{tables}:{})}
+}
+
+// UCI 5.3.013, July 2026. All elite rounds count. A win over second
+// gains at least ten. Equal totals need countback, never assume a winner.
+export function titleScenario(gap,rounds){
+  const available=rounds*40
+  if(gap>available)return 'TITLE SECURED'
+  if(gap+10>available-40)return 'LEADER CLINCHES WITH WIN'
+  return available+' PTS AVAILABLE'
 }

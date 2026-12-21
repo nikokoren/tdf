@@ -33,6 +33,18 @@ def programme(doc, venue, day):
     return starts
 
 
+def worlds_programme(doc, day):
+    panel,category,label={
+        '2027-01-30':('zaterdag-30-januari','women','Vrouwen'),
+        '2027-01-31':('zondag-31-januari','men','Mannen')
+    }[day]
+    pattern=r'(\d{2})\.(\d{2}) u\. *\| UCI Cyclo-cross World Championships Elite '+label
+    match,=[m for li in doc.xpath('//*[@id=$panel]//li',panel=panel)
+            if (m:=re.fullmatch(pattern,text(li)))]
+    start=datetime.fromisoformat(day+'T'+':'.join(match.groups()))
+    return {category:start.replace(tzinfo=ZoneInfo('Europe/Brussels')).astimezone(timezone.utc)}
+
+
 def forecast(v):
     params = urlencode(dict(latitude=v['lat'],longitude=v['lon'],hourly=','.join(FIELDS),
                             timezone='UTC',past_days=2,forecast_days=7))
@@ -54,7 +66,7 @@ def at_start(hours, start):
 def collect(now, manual=False, days=None):
     events = {}
     for source,e in schedule().items():
-        if e['group'] != 'CX World Cup':
+        if e['group'] not in ('CX World Cup','CX Worlds'):
             continue
         day = e['first_day']
         delta = (datetime.fromisoformat(day).date()-now.date()).days
@@ -65,8 +77,8 @@ def collect(now, manual=False, days=None):
     for (day,venue), mapping in events.items():
         v = VENUES[venue]
         try:
-            doc = page(BASE+'/en/calendar/2026-2027/'+v['slug'])
-            starts = programme(doc, venue, day)
+            doc = page(v.get('programme',BASE+'/en/calendar/2026-2027/'+v['slug']))
+            starts = worlds_programme(doc,day) if venue=='Oostende' else programme(doc, venue, day)
         except Exception as error:
             print(venue,'programme unavailable',type(error).__name__)
             continue
@@ -86,7 +98,7 @@ def collect(now, manual=False, days=None):
                     item['weather'] = at_start(hours,start)
                 except (KeyError,ValueError,TypeError,IndexError):
                     print(venue,'forecast incomplete')
-            if start <= now+timedelta(days=5):
+            if venue!='Oostende' and start <= now+timedelta(days=5):
                 try:
                     from cx_entries import field
                     local=start.astimezone(ZoneInfo(v['zone'])).strftime('%H:%M')
@@ -117,6 +129,6 @@ if __name__ == '__main__':
     if failed:
         raise SystemExit('One or more programme writes failed')
     if '--all' in sys.argv and not count and any(
-            e['group']=='CX World Cup' and e['first_day']>str(datetime.now(timezone.utc).date())
+            e['group'] in ('CX World Cup','CX Worlds') and e['first_day']>str(datetime.now(timezone.utc).date())
             for e in schedule().values()):
         raise SystemExit('No upcoming programmes matched')
