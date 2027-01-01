@@ -319,7 +319,7 @@
         {% if multi or quiet %}
           {% assign meta = detail %}
           {% if start_only and r.features.size > 0 %}{% assign meta = 'COURSE' %}{% endif %}
-          {% if start_only and r.weather %}{% assign meta = 'OPEN-METEO' %}{% endif %}
+          {% if start_only and r.weather %}{% assign meta = 'FORECAST' %}{% endif %}
         {% else %}
           {% capture meta %}{% if r.stage and h.route.size > 0 %}{% assign headline = h.route %}{{ h.title }} / {% endif %}{% if detail.size > 0 %}{{ detail }} / {% endif %}{% if r.classification contains 'WT' and r.stage == nil and rest != true %}WORLD TOUR / {% endif %}{% if replay %}REPLAY / {% endif %}{% unless total > 1 %}{% if replay %}{{ date | date: "%d %b" }}{% else %}{{ short_day }}{% endif %}{% endunless %}{% endcapture %}
           {% if total > 1 and meta.size > 0 %}{% assign length = meta.size | minus: 3 %}{% assign meta = meta | slice: 0, length %}{% endif %}
@@ -393,7 +393,7 @@
       {% if rest or multi and r.status == 'finished' %}
       {% elsif r.circuit and multi == false %}
         {% assign race = r %}{% assign terrain = r.features %}
-        %%CIRCUIT%%
+        %%CARDMAP%%
       {% elsif r.discipline == 'cx' and meet == nil %}
         <div class="fr-panel flex flex--col flex--stretch-x flex--center-y grow basis--0">
           {% if r.cup_round %}<div class="fr-accent value value--xsmall lg:value--small">{% assign year = day | date: "%Y" %}{% assign month = day | date: "%m" | plus: 0 %}{% if month < 7 %}{% assign year = year | minus: 1 %}{% endif %}{{ year }} / {{ year | plus: 1 }} SEASON</div>{% endif %}
