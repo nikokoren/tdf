@@ -23,5 +23,5 @@ jobs:
           url,=box.xpath('./a/@href')
           pdf=subprocess.run(['pdftotext','-layout','-f','1','-l','1','-','-'],input=fetch(url),capture_output=True,check=True).stdout.decode()
           print('RESULT html',rows,url)
-          for line in pdf.splitlines()[:14]: print('RESULT',line)
+          for line in pdf.splitlines()[12:26]: print("RESULT",line)
           PY
