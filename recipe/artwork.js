@@ -113,7 +113,7 @@ export function artwork(db){
 {% else %}{% assign gap = '' %}{% endif %}
 `
   const resources={
-    CIRCUIT:read('recipe/circuit.liquid'),
+    CIRCUIT:read('recipe/circuit.liquid'),CARDMAP:read('recipe/circuit-card.liquid'),
     RIDER:rank+'<span class="fr-clip grow basis--0">{{ who | escape }}</span><span class="fr-gap flex-none description description--large lg:value--small">{{ gap | escape }}</span>',
     PERSON:rank+'<span class="fr-clip grow basis--0">{{ who | escape }}</span><b class="flex-none description description--large lg:value--small">{% if gap.size == 0 and forloop.first %}Leader{% else %}{{ gap | escape }}{% endif %}</b>',
     SVGSTYLE:Object.entries(svgStyles).map(([rule,c])=>'.fr-profile .'+c+'{'+rule+'}').join(''),
