@@ -1,0 +1,28 @@
+name: Read rounds 6 to 8 once
+on:
+  push:
+    branches: [backfill-probe]
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: command -v pdftotext || (sudo apt-get update -qq && sudo apt-get install -y poppler-utils)
+      - run: python3 -m pip install -q lxml==6.0.2
+      - run: |
+          python3 - <<'PY'
+          import json
+          from world_cup import podium, ranking
+          for day,venue in [('2026-12-26','Gavere'),('2026-12-27','Namur'),('2026-12-29','Besançon')]:
+              for cat in ('women','men'):
+                  out={'day':day,'venue':venue,'cat':cat}
+                  for key,fn in [('podium',lambda:podium(day,venue,cat)),('cup',lambda:ranking(day,cat))]:
+                      try: out[key]=fn()
+                      except Exception as e: out[key+'_error']=type(e).__name__+' '+str(e)[:80]
+                  print('RESULT '+json.dumps(out,ensure_ascii=False))
+          PY
