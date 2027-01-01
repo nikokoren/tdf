@@ -4,6 +4,13 @@
 {%assign place = race.name | remove: 'UCI World Cup ' | remove: 'UCI World Championships '%}
 {%assign terrain = race.features%}
 {%assign panel = cx_slide.panel%}
+{%comment%}One start line, shared by every screen except the schedule itself.{%endcomment%}
+{%capture starts%}<div class="fr-starts flex flex--row flex--between flex--bottom gap--medium">
+{%for r in field%}<div class="flex flex--row flex--bottom gap--small value value--base lg:value--large">
+<span class="fr-sub">{%if cx_slide.single_category%}START{%else%}{{r.category | upcase}}{%endif%}</span>
+<span>{%if r.status == 'awaiting'%}AWAITING RESULTS{%elsif r.start_local%}<span data-fr-time="{{r.start_utc | escape}}" data-day="{{r.start_day | escape}}">{{r.start_local | escape}}</span>{%else%}TBC{%endif%}</span>
+</div>{%endfor%}
+</div>{%endcapture%}
 <div class="fr-focus flex flex--col flex--stretch-x h--full gap--none">
 <div class="fr-fixed flex flex--row flex--between flex-none">
 <div><div class="fr-count value value--xlarge lg:value--xxlarge">{%if races.size > 0%}TODAY{%elsif upcoming.days == 1%}TOMORROW{%else%}IN {{upcoming.days}} DAYS{%endif%}</div>
@@ -14,12 +21,8 @@
 </div></div>
 <div class="fr-dots flex flex--row flex--center flex-none">{%if cx_slide.total > 1%}{%for p in (1..cx_slide.total)%}<i{%if p == cx_slide.position%} class="fr-on"{%endif%}></i>{%endfor%}{%endif%}</div>
 {%unless panel == 'course'%}<div class="fr-tabs flex flex--row flex--between flex-none">
-<span class="fr-ribbon value value--xsmall lg:value--base">{%if panel contains 'form-'%}CUP FORM{%unless cx_slide.single_category%} · {{panel | remove: 'form-' | upcase}}{%endunless%}{%elsif panel contains 'points-'%}WORLD CUP{%unless cx_slide.single_category%} · {{panel | remove: 'points-' | upcase}}{%endunless%}{%else%}{%case panel%}{%when 'weather'%}START FORECAST{%when 'season'%}NEXT ROUNDS{%else%}RACE SCHEDULE{%endcase%}{%endif%}</span>
-{%unless panel == 'times' or panel == 'weather'%}
-<div class="flex flex--row gap--large">
-{%for r in field%}<div class="flex flex--row gap--small value value--xsmall lg:title--large">{%unless cx_slide.single_category%}<span>{{r.category | upcase}}</span>{%endunless%}
-{%if r.status == 'awaiting'%}AWAITING RESULTS{%elsif r.start_local%}<small class="fr-sub label lg:label--xlarge">{%if r.status == 'start_passed'%}SCHEDULED{%else%}VENUE START{%endif%}</small><span class="fr-accent" data-fr-time="{{r.start_utc | escape}}" data-day="{{r.start_day | escape}}">{{r.start_local | escape}}</span>{%else%}TBC{%endif%}</div>{%endfor%}
-</div>{%endunless%}</div>{%endunless%}
+<span class="fr-ribbon value value--xsmall lg:value--base">{%if panel contains 'form-'%}RIDER FORM{%unless cx_slide.single_category%} · {{panel | remove: 'form-' | upcase}}{%endunless%}{%elsif panel contains 'points-'%}CX WORLD CUP{%unless cx_slide.single_category%} · {{panel | remove: 'points-' | upcase}}{%endunless%}{%else%}{%case panel%}{%when 'weather'%}START FORECAST{%when 'season'%}NEXT ROUNDS{%else%}RACE SCHEDULE{%endcase%}{%endif%}</span>
+</div>{%endunless%}
 {%if panel == 'weather'%}
 {%assign w = race.weather%}
 {%assign mm = w.prior_48h_mm%}
@@ -33,12 +36,7 @@
 <div class="fr-panel grow basis--0"><div class="label lg:label--xlarge fr-sub">RAIN AT START</div><div class="value value--small lg:value--base">{{w.rain_pct | round}}%</div></div>
 <div class="fr-panel grow basis--0"><div class="label lg:label--xlarge fr-sub">WIND</div><div class="value value--small lg:value--base">{{w.wind_kmh | round}} km/h</div></div>
 </div>
-<div class="fr-starts flex flex--row flex--between flex--bottom gap--medium">
-{%for r in field%}<div class="flex flex--row flex--bottom gap--small value value--base lg:value--large">
-<span class="fr-sub">{%if cx_slide.single_category%}START{%else%}{{r.category | upcase}}{%endif%}</span>
-<span>{%if r.status == 'awaiting'%}AWAITING RESULTS{%elsif r.start_local%}<span data-fr-time="{{r.start_utc | escape}}" data-day="{{r.start_day | escape}}">{{r.start_local | escape}}</span>{%else%}TBC{%endif%}</span>
-</div>{%endfor%}
-</div>
+{{starts}}
 </div>
 {%elsif panel == 'times'%}
 <div class="fr-times grow flex flex--row flex--evenly gap--none">
@@ -62,11 +60,12 @@
 <span>{%if form.individual%}FINISH PLACES · LATEST →{%else%}PLACES · R{{form.first}}–R{{form.last}}{%endif%}</span></div>
 {%for rider in form.riders%}
 <div class="flex flex--row flex--between value value--small lg:value--base gap--small">
-<span class="fr-title fr-clip grow">{{rider.name | upcase | escape}}</span>
+<span class="fr-title fr-clip grow">{%assign who = rider.name%}%%NAME%%{{who | upcase | escape}}</span>
 {%for pos in rider.places%}<span class="fr-pos flex-none{%if pos == 1%} fr-accent{%endif%}">{%if pos == 0%}–{%else%}{{pos}}{%endif%}</span>{%endfor%}
 </div>
 {%endfor%}
 </div>
+{{starts}}
 {%elsif panel contains 'points-'%}
 {%assign category = panel | remove: 'points-'%}
 {%assign table = cup.tables | where: 'category', category | first%}
@@ -76,26 +75,24 @@
 {%for rider in table.leaders%}
 <div class="flex flex--row flex--between value value--base lg:value--large gap--small">
 <span class="fr-accent flex-none" style="width:5%">{{forloop.index}}</span>
-<span class="fr-title fr-clip grow">{{rider.name | upcase | escape}}</span>
+<span class="fr-title fr-clip grow">{%assign who = rider.name%}%%NAME%%{{who | upcase | escape}}</span>
 <span class="flex-none">{{rider.points}}</span>
 <span class="fr-gap fr-accent flex-none">{%if forloop.first%}—{%elsif rider.gap == 0%}0{%else%}−{{rider.gap}}{%endif%}</span>
 </div>
 {%endfor%}
 </div>
+{{starts}}
 {%else%}
 <div class="fr-season grow flex flex--col flex--stretch-x flex--evenly gap--none">
-<div class="flex flex--row gap--large">
-<div class="fr-title value value--base lg:value--large">ROUND {{current}} OF {{count}}</div>
-<div class="fr-track grow flex flex--row">{%for n in (1..count)%}<i{%if n == current%} class="fr-on"{%elsif n < current%} class="fr-past"{%endif%}></i>{%endfor%}</div>
-</div>
 {%if cup.dates.size > 0%}
 {%for meeting in cup.dates limit:3%}
-<div class="flex flex--row flex--between value value--small lg:value--base">
+<div class="flex flex--row flex--between value value--base lg:value--large">
 <span class="fr-title fr-clip">{{meeting.venue | upcase | escape}}</span>
 <span class="fr-accent flex-none">{{meeting.day | date: "%a %d %b" | upcase}}</span>
 </div>
 {%endfor%}
 {%endif%}
 </div>
+{{starts}}
 {%endif%}
 </div>
