@@ -102,3 +102,5 @@ if __name__ == '__main__':
         due_days = dates.intersection(request(ENDPOINT,identity(),previews=True)) if dates and not manual else set()
         print('preview=' + str(manual or bool(due_days)).lower())
         print('days=' + ','.join(sorted(due_days)))
+    else:
+        raise SystemExit(run())
