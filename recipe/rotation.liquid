@@ -29,9 +29,9 @@
 <div class="value value--small lg:value--base">{%if mm > 0%}{{mm}} mm of rain{%else%}No rain{%endif%} in the 48 hours before</div>
 </div>
 <div class="flex flex--row gap--small">
-<div class="fr-panel grow basis--0"><div class="label fr-sub">TEMPERATURE</div><div class="value value--small lg:value--base">{{w.temp_c | round}}°C</div></div>
-<div class="fr-panel grow basis--0"><div class="label fr-sub">RAIN AT START</div><div class="value value--small lg:value--base">{{w.rain_pct | round}}%</div></div>
-<div class="fr-panel grow basis--0"><div class="label fr-sub">WIND</div><div class="value value--small lg:value--base">{{w.wind_kmh | round}} km/h</div></div>
+<div class="fr-panel grow basis--0"><div class="label lg:label--xlarge fr-sub">TEMPERATURE</div><div class="value value--small lg:value--base">{{w.temp_c | round}}°C</div></div>
+<div class="fr-panel grow basis--0"><div class="label lg:label--xlarge fr-sub">RAIN AT START</div><div class="value value--small lg:value--base">{{w.rain_pct | round}}%</div></div>
+<div class="fr-panel grow basis--0"><div class="label lg:label--xlarge fr-sub">WIND</div><div class="value value--small lg:value--base">{{w.wind_kmh | round}} km/h</div></div>
 </div>
 <div class="fr-starts flex flex--row flex--between flex--bottom gap--medium">
 {%for r in field%}<div class="flex flex--row flex--bottom gap--small value value--base lg:value--large">

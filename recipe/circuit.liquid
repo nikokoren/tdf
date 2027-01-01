@@ -4,17 +4,17 @@
 <div class="fr-facts {%if map.line%}flex-none{%else%}grow{%endif%} flex flex--col flex--stretch-x flex--between gap--medium">
 <div class="fr-tabs flex flex--row flex-none"><span class="fr-ribbon value value--xsmall lg:value--base">COURSE GUIDE</span></div>
 {%if race.previous_lap%}
-<div><div class="label fr-sub">LAP IN {{race.previous_lap.year}}</div>
+<div><div class="label lg:label--xlarge fr-sub">LAP IN {{race.previous_lap.year}}</div>
 <div class="value value--xlarge lg:value--xxlarge">{{race.previous_lap.km}} km</div></div>
 {%endif%}
 {%if terrain.size > 0%}
-<div><div class="label fr-sub">KEY SECTIONS</div>
+<div><div class="label lg:label--xlarge fr-sub">KEY SECTIONS</div>
 {%for feature in terrain limit:3%}
 <div class="fr-title value {%if terrain.size > 2%}value--xsmall lg:value--small{%else%}value--small lg:value--base{%endif%}">{%if feature contains 'New · '%}NEW: {%endif%}{{feature | remove: 'New · ' | upcase | escape}}</div>
 {%endfor%}
 </div>
 {%endif%}
-{%if map.line%}<div class="label fr-sub">{{map.year}} COURSE · P = PIT</div>{%endif%}
+{%if map.line%}<div class="label lg:label--xlarge fr-sub">{{map.year}} COURSE · P = PIT</div>{%endif%}
 </div>
 {%if map.line%}
 {%assign points = map.line | split: ' '%}
