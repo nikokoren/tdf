@@ -84,7 +84,11 @@ async function report(db,r,day,podium,cup='skipped',storage='skipped'){
   try{
     await db.prepare(`CREATE TABLE IF NOT EXISTS cx_checks(
       race TEXT PRIMARY KEY,day TEXT,checked INTEGER,podium TEXT,cup TEXT,storage TEXT)`).run()
-    await db.prepare('INSERT OR REPLACE INTO cx_checks VALUES(?,?,unixepoch(),?,?,?)')
+    // Every display reports a missing mapping on every poll. Note it once a day.
+    await db.prepare(`INSERT INTO cx_checks VALUES(?,?,unixepoch(),?,?,?) ON CONFLICT(race) DO UPDATE SET
+      day=excluded.day,checked=excluded.checked,podium=excluded.podium,cup=excluded.cup,storage=excluded.storage
+      WHERE excluded.podium!='missing_source_mapping' OR cx_checks.podium!=excluded.podium
+        OR cx_checks.checked<=unixepoch()-86400`)
       .bind(r.id,day,podium,cup,storage).run()
   }catch{console.warn('cx_check: diagnostic write failed')}
 }

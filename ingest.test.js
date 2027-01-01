@@ -128,7 +128,7 @@ import {cupPreview} from './recipe/cup-preview.js'
 test('Cup countdown filters future rounds and requires all contributing results per category',async()=>{
   const sql=new DatabaseSync(':memory:')
   sql.exec(readFileSync('schema.sql','utf8'))
-  const db={prepare:q=>({bind:(...args)=>({all:()=>({results:sql.prepare(q).all(...args)})})})}
+  const db={prepare:q=>({bind:(...args)=>({first:()=>sql.prepare(q).get(...args),run:()=>sql.prepare(q).run(...args),all:()=>({results:sql.prepare(q).all(...args)})})})}
   const pair=n=>['women','men'].map(category=>({category,id:category+n,discipline:'cx',
     name:'UCI World Cup Venue '+n,classification:'CDM',cup_round:n,cancelled:n===5}))
   for(const n of [1,2,3,4,5,6,7,8,9]){

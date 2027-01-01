@@ -21,6 +21,7 @@ if(!existsSync(cfg)){
   if(existsSync(key)||existsSync(stamp))throw Error('Missing deployment config. Restore it from the original setup folder.')
   const name='flamme-rouge-'+randomBytes(5).toString('hex')
   save(cfg,JSON.stringify({name,main:'worker.js',compatibility_date:'2026-01-01',workers_dev:true,
+    cache:{enabled:true},ratelimits:[{name:'POLLS',namespace_id:'7401',simple:{limit:30,period:60}}],
     vars:{TIME_ZONE:zone,LIVE_CX:local?'off':'on'},
     d1_databases:local?[{binding:'DB',database_name:name,database_id:'00000000-0000-0000-0000-000000000000'}]:[]
   },null,2))

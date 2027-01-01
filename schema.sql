@@ -55,3 +55,30 @@ CREATE TABLE IF NOT EXISTS rotation_views(
   hold_until INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY(reader, view)
 );
+
+-- Shared answers, see recipe/memo.js.
+CREATE TABLE IF NOT EXISTS memo(key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS memo_state(id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL);
+INSERT OR IGNORE INTO memo_state VALUES(1,0);
+CREATE TRIGGER IF NOT EXISTS memo_agenda_insert AFTER INSERT ON agenda BEGIN
+  UPDATE memo_state SET revision=revision+1; DELETE FROM memo; END;
+CREATE TRIGGER IF NOT EXISTS memo_agenda_update AFTER UPDATE ON agenda BEGIN
+  UPDATE memo_state SET revision=revision+1; DELETE FROM memo; END;
+CREATE TRIGGER IF NOT EXISTS memo_agenda_delete AFTER DELETE ON agenda BEGIN
+  UPDATE memo_state SET revision=revision+1; DELETE FROM memo; END;
+CREATE TRIGGER IF NOT EXISTS memo_results_insert AFTER INSERT ON results BEGIN
+  UPDATE memo_state SET revision=revision+1; DELETE FROM memo; END;
+CREATE TRIGGER IF NOT EXISTS memo_results_update AFTER UPDATE ON results BEGIN
+  UPDATE memo_state SET revision=revision+1; DELETE FROM memo; END;
+CREATE TRIGGER IF NOT EXISTS memo_results_delete AFTER DELETE ON results BEGIN
+  UPDATE memo_state SET revision=revision+1; DELETE FROM memo; END;
+CREATE TRIGGER IF NOT EXISTS memo_published_update AFTER UPDATE ON published BEGIN
+  UPDATE memo_state SET revision=revision+1; DELETE FROM memo; END;
+
+-- Only installations recognised by their TRMNL account. Used to forget idle ones.
+CREATE TABLE IF NOT EXISTS accounts(
+  reader TEXT PRIMARY KEY REFERENCES installs(reader) ON DELETE CASCADE,
+  seen TEXT NOT NULL
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS upkeep(id INTEGER PRIMARY KEY CHECK(id=1), day TEXT NOT NULL);
+INSERT OR IGNORE INTO upkeep VALUES(1,'');

@@ -81,3 +81,23 @@ Added 2 January 2027. A published recipe cannot ask each person to run their own
 - Without `USER_SALT` a Worker accepts reader keys only, which is the default for a personal installation. A reader key always wins over the account ID, and a mistyped key is refused.
 
 Run the updated `schema.sql` before deploying, because rotation moved to `rotation_views`. Build the shared import file with `node recipe/build.js https://YOUR-HOST.workers.dev --shared`. It has no key field.
+
+### Capacity
+
+Measured 2 January 2027 with Cloudflare's local D1 on a calendar of the live size (146 days, 193 races). Limits are those of the free plan, which has refused every D1 query for the rest of the UTC day once a limit is reached since 1 September 2026. Re-check [D1](https://developers.cloudflare.com/d1/platform/pricing/) and [Workers](https://developers.cloudflare.com/workers/platform/limits/) limits before relying on these numbers.
+
+| Rows read per refresh | Before | After |
+| --- | --- | --- |
+| Cyclocross or all races | about 520 | 10 |
+| CX World Cup pick, spoiler free | 936 | 28 |
+| Race day | 359 | 21 |
+
+A refresh writes one row, for the rotation. The daily 100,000 requests and 100,000 written rows are now the limit, which is roughly 1,000 displays at a 15 minute refresh.
+
+- `recipe/memo.js` keeps answers that are the same for everybody in the `memo` table. Triggers empty it whenever the calendar or a result changes, so a new podium shows on the next refresh. Never put anything there that depends on a reader.
+- QR images carry a public cache header, and `cache.enabled` in the Worker settings lets Cloudflare answer repeats. Every other response stays `no-store`.
+- `POLLS` allows about 30 refreshes per account and minute. `NEW_ACCOUNTS` allows about 5 newly seen accounts per minute, because anyone can invent an ID. Above that the answer is 429 and the next refresh tries again. A Worker without these bindings has no limits.
+- The scheduled import runs `recipe/upkeep.js` once a day. It forgets accounts that have not been seen for 180 days and codes older than 35 days. Installations with a reader key are never removed.
+- None of this stops someone from using up the daily requests of a `workers.dev` address on purpose. That needs a custom domain with firewall rules, or the paid plan.
+
+Run `schema.sql` before deploying this version.
