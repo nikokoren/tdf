@@ -38,8 +38,10 @@ export async function cupPreview(db,today,day,events,accepts,reader,mode,cutoff)
   }
   for(const {category,cup_round,entry_preview:field,start_utc} of events){
     const past=rows.filter(x=>x.day<day&&x.r.category===category)
+    // Opening a round also opens every round before it.
+    const opened=past.findLastIndex(x=>x.seen>=x.stage||(mode==='timed'&&x.at>0&&x.at<=cutoff))
     if(!past.length||past.length!==cup_round-1||!past.every((x,i)=>x.day<today&&x.r.cup_round===i+1&&
-      x.stage>0&&(mode==='live'||x.seen>=x.stage||(mode==='timed'&&x.at>0&&x.at<=cutoff))))continue
+      x.stage>0&&(mode==='live'||i<=opened)))continue
     const recent=field?.individual?past:past.slice(-5)
     const now=Date.now(),until=Date.parse(start_utc)-now
     if(field&&until>0&&until<=5*86400000&&now>=field.checked&&

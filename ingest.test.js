@@ -156,8 +156,7 @@ test('Cup countdown filters future rounds and requires all contributing results 
   assert.deepEqual((await preview('timed')).tables.map(t=>t.category),['women'])
   assert.deepEqual((await preview('live')).tables[0].leaders.map(r=>r.gap),[0,0,18])
   sql.exec("INSERT INTO progress VALUES('one','men2',1)")
-  assert.equal((await preview('hidden')).tables,undefined)
-  sql.exec("INSERT INTO progress VALUES('one','men1',1)")
+  // Opening the latest round opens the earlier ones, per category.
   assert.deepEqual((await preview('hidden')).tables.map(t=>t.category),['men'])
   assert.equal((await preview('hidden','two')).tables,undefined)
   assert.equal((await preview('hidden','one',[pair(3)[0]])).tables,undefined)
