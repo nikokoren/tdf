@@ -1,4 +1,4 @@
-import {artwork} from './artwork.js'
+import {artwork,smallView,sizes} from './artwork.js'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {zipSync,strToU8} from 'fflate'
@@ -68,11 +68,12 @@ export function build(origin){
   const settings=['---','name: Flamme Rouge','strategy: polling','refresh_interval: 15',
     'polling_url: '+JSON.stringify(poll),'polling_verb: GET','polling_headers: '+JSON.stringify(pollingHeader),
     'no_screen_padding: "yes"','dark_mode: "no"','custom_fields:',customFields].join('\n')
-  const files={'settings.yml':strToU8(settings),'full.liquid':strToU8(markup)}
+  const files={'settings.yml':strToU8(settings),'full.liquid':strToU8(markup),
+    ...Object.fromEntries(sizes.map(size=>[size+'.liquid',strToU8(smallView(size))]))}
   if(Object.values(files).some(f=>f.length>100000))throw Error('TRMNL file too large')
   mkdirSync(dir,{recursive:true})
   // The editor takes only the list. Keep the extra file outside the import ZIP.
-  writeFileSync(dir+'/full.liquid',markup)
+  for(const name of ['full',...sizes])writeFileSync(dir+'/'+name+'.liquid',files[name+'.liquid'])
   writeFileSync(dir+'/custom-fields.yml',customFields)
   const destination=dir+'/Flamme-Rouge.zip'
   writeFileSync(destination,zipSync(files))

@@ -64,7 +64,7 @@ const origin=output.match(/https:\/\/[a-z\d.-]+\.workers\.dev/i)?.[0]
 if(!local&&!origin)throw Error('Check the Worker URL in Cloudflare, then run node recipe/build.js https://YOUR-HOST.workers.dev')
 build(origin)
 if(!local){
-  for(const file of ['Flamme-Rouge.zip','custom-fields.yml','full.liquid'])copyFileSync(dir+'/'+file,out+'/'+file)
+  for(const file of ['Flamme-Rouge.zip','custom-fields.yml','full.liquid','quadrant.liquid','half_horizontal.liquid','half_vertical.liquid'])copyFileSync(dir+'/'+file,out+'/'+file)
   console.log('Worker',origin,'Calendar zone',current.vars.TIME_ZONE)
   console.log('Import Flamme-Rouge-device/Flamme-Rouge.zip into TRMNL. Enter the key from '+key+' in the private reader field.')
 }else console.log('Local D1 import and Worker dry run passed. No changes were made to Cloudflare.')
