@@ -13,17 +13,17 @@
 <div class="fr-title value value--large lg:value--xxlarge">{{place | upcase | escape}}</div>
 </div></div>
 <div class="fr-dots flex flex--row flex--center flex-none">{%if cx_slide.total > 1%}{%for p in (1..cx_slide.total)%}<i{%if p == cx_slide.position%} class="fr-on"{%endif%}></i>{%endfor%}{%endif%}</div>
-<div class="fr-tabs flex flex--row flex--between flex-none">
-<span class="fr-ribbon value value--xsmall lg:value--base">{%if panel contains 'form-'%}CUP FORM{%unless cx_slide.single_category%} · {{panel | remove: 'form-' | upcase}}{%endunless%}{%elsif panel contains 'points-'%}WORLD CUP{%unless cx_slide.single_category%} · {{panel | remove: 'points-' | upcase}}{%endunless%}{%else%}{%case panel%}{%when 'weather'%}START FORECAST{%when 'course'%}COURSE GUIDE{%when 'season'%}NEXT ROUNDS{%else%}RACE SCHEDULE{%endcase%}{%endif%}</span>
+{%unless panel == 'course'%}<div class="fr-tabs flex flex--row flex--between flex-none">
+<span class="fr-ribbon value value--xsmall lg:value--base">{%if panel contains 'form-'%}CUP FORM{%unless cx_slide.single_category%} · {{panel | remove: 'form-' | upcase}}{%endunless%}{%elsif panel contains 'points-'%}WORLD CUP{%unless cx_slide.single_category%} · {{panel | remove: 'points-' | upcase}}{%endunless%}{%else%}{%case panel%}{%when 'weather'%}START FORECAST{%when 'season'%}NEXT ROUNDS{%else%}RACE SCHEDULE{%endcase%}{%endif%}</span>
 {%unless panel == 'times' or panel == 'weather'%}
 <div class="flex flex--row gap--large">
 {%for r in field%}<div class="flex flex--row gap--small value value--xsmall lg:title--large">{%unless cx_slide.single_category%}<span>{{r.category | upcase}}</span>{%endunless%}
 {%if r.status == 'awaiting'%}AWAITING RESULTS{%elsif r.start_local%}<small class="fr-sub label lg:label--xlarge">{%if r.status == 'start_passed'%}SCHEDULED{%else%}VENUE START{%endif%}</small><span class="fr-accent" data-fr-time="{{r.start_utc | escape}}" data-day="{{r.start_day | escape}}">{{r.start_local | escape}}</span>{%else%}TBC{%endif%}</div>{%endfor%}
-</div>{%endunless%}</div>
+</div>{%endunless%}</div>{%endunless%}
 {%if panel == 'weather'%}
 {%assign w = race.weather%}
 {%assign mm = w.prior_48h_mm%}
-<div class="grow flex flex--col flex--stretch-x flex--evenly gap--none">
+<div class="grow flex flex--col flex--stretch-x flex--between gap--medium">
 <div>
 <div class="fr-accent value value--xxlarge lg:value--xxxlarge">{%if mm > 10%}LIKELY MUDDY{%elsif mm >= 2%}LIKELY SOFT{%else%}LIKELY DRY{%endif%}</div>
 <div class="value value--small lg:value--base">{%if mm > 0%}{{mm}} mm of rain{%else%}No rain{%endif%} in the 48 hours before</div>
@@ -33,10 +33,10 @@
 <div class="fr-panel grow basis--0"><div class="label fr-sub">RAIN AT START</div><div class="value value--small lg:value--base">{{w.rain_pct | round}}%</div></div>
 <div class="fr-panel grow basis--0"><div class="label fr-sub">WIND</div><div class="value value--small lg:value--base">{{w.wind_kmh | round}} km/h</div></div>
 </div>
-<div class="flex flex--row gap--large">
-{%for r in field%}<div class="grow basis--0 flex flex--row flex--bottom gap--small">
-<span class="label fr-sub">{%if cx_slide.single_category%}START{%else%}{{r.category | upcase}}{%endif%}</span>
-<span class="value value--base lg:value--large">{%if r.status == 'awaiting'%}AWAITING RESULTS{%elsif r.start_local%}<span data-fr-time="{{r.start_utc | escape}}" data-day="{{r.start_day | escape}}">{{r.start_local | escape}}</span>{%else%}TBC{%endif%}</span>
+<div class="fr-starts flex flex--row flex--between flex--bottom gap--medium">
+{%for r in field%}<div class="flex flex--row flex--bottom gap--small value value--base lg:value--large">
+<span class="fr-sub">{%if cx_slide.single_category%}START{%else%}{{r.category | upcase}}{%endif%}</span>
+<span>{%if r.status == 'awaiting'%}AWAITING RESULTS{%elsif r.start_local%}<span data-fr-time="{{r.start_utc | escape}}" data-day="{{r.start_day | escape}}">{{r.start_local | escape}}</span>{%else%}TBC{%endif%}</span>
 </div>{%endfor%}
 </div>
 </div>

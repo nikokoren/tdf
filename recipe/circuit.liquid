@@ -1,17 +1,37 @@
 {%assign map = race.circuit%}
+<div class="grow flex flex--col flex--stretch-x gap--medium">
 <div class="grow flex flex--row flex--stretch-y gap--large">
+<div class="fr-facts {%if map.line%}flex-none{%else%}grow{%endif%} flex flex--col flex--stretch-x flex--between gap--medium">
+<div class="fr-tabs flex flex--row flex-none"><span class="fr-ribbon value value--xsmall lg:value--base">COURSE GUIDE</span></div>
+{%if race.previous_lap%}
+<div><div class="label fr-sub">LAP IN {{race.previous_lap.year}}</div>
+<div class="value value--xlarge lg:value--xxlarge">{{race.previous_lap.km}} km</div></div>
+{%endif%}
+{%if terrain.size > 0%}
+<div><div class="label fr-sub">KEY SECTIONS</div>
+{%for feature in terrain limit:3%}
+<div class="fr-title value {%if terrain.size > 2%}value--xsmall lg:value--small{%else%}value--small lg:value--base{%endif%}">{%if feature contains 'New · '%}NEW: {%endif%}{{feature | remove: 'New · ' | upcase | escape}}</div>
+{%endfor%}
+</div>
+{%endif%}
+{%if map.line%}<div class="label fr-sub">{{map.year}} COURSE · P = PIT</div>{%endif%}
+</div>
 {%if map.line%}
+{%assign points = map.line | split: ' '%}
+{%assign x1 = 999%}{%assign y1 = 999%}{%assign x2 = 0%}{%assign y2 = 0%}
+{%for point in points%}{%assign xy = point | split: ','%}{%assign x = xy[0] | plus: 0%}{%assign y = xy[1] | plus: 0%}
+{%assign x1 = x1 | at_most: x%}{%assign x2 = x2 | at_least: x%}{%assign y1 = y1 | at_most: y%}{%assign y2 = y2 | at_least: y%}{%endfor%}
 <div class="fr-loop relative grow basis--0">
-<svg viewBox="0 0 300 200" aria-label="Course sketch">
-<polyline points="{{map.line | escape}}" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
-<circle cx="{{map.pit_x}}" cy="{{map.pit_y}}" r="14" stroke="black" stroke-width="2" fill="white"/>
-<path transform="translate({{map.pit_x}} {{map.pit_y}})" d="M-4 9V-8H1a5 5 0 0 1 0 10H-4" fill="none" stroke="black" stroke-width="4"/>
+<svg viewBox="{{x1 | minus: 4}} {{y1 | minus: 4}} {{x2 | minus: x1 | plus: 8}} {{y2 | minus: y1 | plus: 8}}" aria-label="Course map">
+<polyline points="{{map.line | escape}}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate({{map.pit_x}} {{map.pit_y}}) scale(.5)"><circle r="12" fill="white" stroke="black" stroke-width="3"/><path d="M-3 7V-7H1a4 4 0 0 1 0 8H-3" fill="none" stroke="black" stroke-width="3"/></g>
 </svg></div>
 {%endif%}
-<div class="grow basis--0 flex flex--col flex--stretch-x flex--evenly gap--none">
-{%if map.line%}<div class="value value--xsmall lg:value--small fr-sub">{{map.year}} COURSE SKETCH</div>{%endif%}
-{%for feature in terrain limit:3%}
-<div class="fr-title value value--base lg:value--large">{%if feature contains 'New · '%}<span class="fr-ribbon value value--xsmall lg:title--large">NEW</span> {%endif%}{{feature | remove: 'New · ' | upcase | escape}}</div>
-{%endfor%}
-{%if map.line%}<div class="value value--xsmall lg:value--small fr-sub">P = PIT{%if race.previous_lap%} · {{race.previous_lap.year}} LAP {{race.previous_lap.km}} KM{%endif%}</div>{%endif%}
-</div></div>
+</div>
+<div class="fr-starts flex flex--row flex--between flex--bottom gap--medium">
+{%for r in field%}<div class="flex flex--row flex--bottom gap--small value value--base lg:value--large">
+<span class="fr-sub">{%if cx_slide.single_category%}START{%else%}{{r.category | upcase}}{%endif%}</span>
+<span>{%if r.status == 'awaiting'%}AWAITING RESULTS{%elsif r.start_local%}<span data-fr-time="{{r.start_utc | escape}}" data-day="{{r.start_day | escape}}">{{r.start_local | escape}}</span>{%else%}TBC{%endif%}</span>
+</div>{%endfor%}
+</div>
+</div>

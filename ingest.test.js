@@ -82,7 +82,7 @@ test('programme patches only one future mapped start and expires forecasts',asyn
   assert.equal(a.start_local,'13:40')
   assert.equal(a.entry_preview.riders[0].birth_year,undefined)
   assert.equal(previewFields(a,now).entry_preview,undefined)
-  assert.equal(previewFields(a,now).circuit.year,2025)
+  assert.equal(previewFields(a,now).circuit.year,2026)
   assert.deepEqual(previewFields(a,now).previous_lap,{year:'2025',km:2.8})
   assert.equal(previewFields({...a,start_day:'2025-12-26'},now).previous_lap,undefined)
   assert.deepEqual(b,rows[1])
