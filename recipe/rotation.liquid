@@ -57,7 +57,7 @@
 <div class="grow flex flex--col flex--stretch-x flex--evenly gap--none">
 <div class="flex flex--row flex--between value value--xsmall lg:value--base fr-sub">
 <span>{%if form.kind == 'start'%}START LIST{%else%}PROVISIONAL ENTRIES{%endif%} · {{form.count}}</span>
-<span>{%if form.individual%}FINISH PLACES{%else%}PLACES · R{{form.first}}–R{{form.last}}{%endif%}</span></div>
+<span>{%if form.individual%}FINISH PLACES · LATEST{%else%}PLACES · R{{form.first}}–R{{form.last}}{%endif%}</span></div>
 {%for rider in form.riders%}
 <div class="flex flex--row flex--between value value--small lg:value--base gap--small">
 <span class="fr-title fr-clip grow">{%assign who = rider.name%}%%NAME%%{{who | upcase | escape}}</span>
