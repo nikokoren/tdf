@@ -16,13 +16,12 @@ jobs:
       - run: python3 -m pip install -q lxml==6.0.2
       - run: |
           python3 - <<'PY'
-          import json
-          from world_cup import podium, ranking
-          for day,venue in [('2026-12-26','Gavere'),('2026-12-27','Namur'),('2026-12-29','Besançon')]:
-              for cat in ('women','men'):
-                  out={'day':day,'venue':venue,'cat':cat}
-                  for key,fn in [('podium',lambda:podium(day,venue,cat)),('cup',lambda:ranking(day,cat))]:
-                      try: out[key]=fn()
-                      except Exception as e: out[key+'_error']=type(e).__name__+' '+str(e)[:80]
-                  print('RESULT '+json.dumps(out,ensure_ascii=False))
+          import subprocess
+          from world_cup import standings, top, fetch, text
+          block,=standings().xpath('//div[@data-year="2026-2027"]')
+          rows,box=top(block,'men')
+          url,=box.xpath('./a/@href')
+          pdf=subprocess.run(['pdftotext','-layout','-f','1','-l','1','-','-'],input=fetch(url),capture_output=True,check=True).stdout.decode()
+          print('RESULT html',rows,url)
+          for line in pdf.splitlines()[:14]: print('RESULT',line)
           PY
