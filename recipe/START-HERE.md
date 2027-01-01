@@ -20,9 +20,23 @@ node recipe/setup.js --deploy
 ```
 
 3. In TRMNL open **Plugins → Private Plugin → Import new**. Select **Flamme-Rouge-device/Flamme-Rouge.zip** from the folder you just used. This ZIP already knows the Worker address. The outer setup kit is for the computer.
-4. Open **Flamme-Rouge-device/reader.txt** locally. Paste its contents into **Private reader key** in the TRMNL settings. Keep the key and any plugin export private. Save, enable the plugin in the playlist and use a full-screen landscape slot. **Today and upcoming races** and **Spoiler-free** are the defaults for new imports. Select **Spoiler-free** or **Timed reveal** before the first refresh to protect results. Leave the individual race picker empty to follow the whole catalog.
+4. Open **Flamme-Rouge-device/reader.txt** locally. Paste its contents into **Private reader key** in the TRMNL settings. Keep the key and any plugin export private. Save, enable the plugin in the playlist and use a full-screen landscape slot, or one of the smaller mashup slots. **Today and upcoming races** and **Spoiler-free** are the defaults for new imports. Select **Spoiler-free** or **Timed reveal** before the first refresh to protect results. Leave the individual race picker empty to follow the whole catalog.
 
 Keep this folder for updates. Rerunning the deploy command there reuses the same database, pairing and Worker. Starting in a second clean folder creates new resources. If you downloaded a separate generic plugin ZIP, that version also asks for the Worker hostname. Use just one plugin.
+
+## Smaller views
+
+Added 1 January 2027. The recipe also has a layout for each mashup slot. Paste each file into the tab of the same name in the markup editor:
+
+| TRMNL tab | File |
+| --- | --- |
+| Quadrant | [quadrant.liquid](quadrant.liquid) |
+| Half horizontal | [half_horizontal.liquid](half_horizontal.liquid) |
+| Half vertical | [half_vertical.liquid](half_vertical.liquid) |
+
+All three are generated from `small.template` and `small.css` by `node recipe/artwork.js`, which also takes the fonts, colours and time conversion from `layout.template`. They read the same feed as the full screen and follow its rotation. CX World Cup races have every screen. All other races show start time, podium or QR code only, without course profiles.
+
+QR codes are sized for a 49 module code, which fits a Worker address of 34 to 61 characters including `https://`. Any other length makes a code that no longer lands on whole pixels. In that case change the sizes in `small.css`.
 
 ## Update only the full-screen layout
 

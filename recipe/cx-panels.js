@@ -19,11 +19,13 @@ export function cxPanels(field,shared,cup,raceDay,now=Date.now()){
   }
   if(first.classification==='CM')return [schedule,...circuit]
   const close=field.some(r=>hours(r)>0&&hours(r)<=72)
-  const panels=close?[schedule,...circuit] : ['season',...circuit,'times']
+  // The last round has nothing left to list, so skip the empty Next rounds screen.
+  const later=cup?.dates?.length>0
+  const panels=close||!later?[schedule,...circuit] : ['season',...circuit,'times']
   if(close){
     for(const f of cup?.forms||[])panels.push('form-'+f.category)
-    if(panels.at(-1)!==schedule)panels.push(schedule)
-    panels.push('season')
+    if(panels.at(-1)!==schedule&&(later||cup?.tables?.length))panels.push(schedule)
+    if(later)panels.push('season')
   }
   for(const t of cup?.tables||[])panels.push('points-'+t.category)
   return panels

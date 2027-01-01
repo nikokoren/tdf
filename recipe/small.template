@@ -1,0 +1,117 @@
+{%comment%}One template for quadrant, half_horizontal and half_vertical. artwork.js fills in size.{%endcomment%}
+{%assign day = date | date: "%Y-%m-%d"%}
+{%assign field = races%}{%if races.size == 0 and upcoming%}{%assign field = upcoming.races%}{%endif%}
+{%assign race = field.first%}{%assign last_race = field.last%}{%assign h = race.header%}
+{%assign place = race.name | remove: 'UCI World Cup ' | remove: 'UCI World Championships '%}
+{%assign w = race.weather%}{%assign mm = w.prior_48h_mm%}
+{%assign mixed = false%}{%if last_race.name != race.name%}{%assign mixed = true%}{%endif%}
+{%comment%}Name the category unless only one category is followed.{%endcomment%}
+{%assign named = false%}{%if field.size > 1%}{%assign named = true%}{%elsif h.context contains 'Men' or h.context contains 'Women'%}{%assign named = true%}{%endif%}
+{%capture ground%}{%if mm > 10%}MUDDY{%elsif mm >= 2%}SOFT{%else%}DRY{%endif%}{%endcapture%}
+{%capture rain%}{%if mm > 0%}{{mm}} mm of rain{%else%}No rain{%endif%} in 48 h{%endcapture%}
+{%capture count%}{%if replay%}REPLAY{%elsif races.size > 0 or upcoming == nil%}TODAY{%elsif upcoming.days == 1%}TOMORROW{%else%}IN {{upcoming.days}} DAYS{%endif%}{%endcapture%}
+{%capture series%}{%if mixed%}{%if pages > 1%}PAGE {{page}}/{{pages}}{%else%}FOLLOWED{%endif%}{%elsif race.classification == 'CM'%}CX WORLD CHAMPIONSHIPS{%elsif race.classification == 'CDM' and race.cup_round%}CX WORLD CUP · R{{race.cup_round}}/{{race.cup_total}}{%elsif race.discipline == 'cx' or h.context contains 'CX' or h.context contains 'Class '%}CYCLOCROSS{%elsif h.badge contains 'Stage' or h.badge == 'Prologue' or h.badge == 'Rest day'%}{{h.badge | upcase}}{%elsif race.discipline == 'road'%}ROAD{%endif%}{%endcapture%}
+{%capture title%}{%if mixed%}{{total | default: field.size}} RACES{%elsif race.classification == 'CDM' or race.classification == 'CM'%}{{place | upcase}}{%else%}{{h.title | default: race.name | upcase}}{%endif%}{%endcapture%}
+<div class="layout layout--col fr p--0 bg--black text--white" data-fr-zone="{{trmnl.user.time_zone_iana | escape}}"><div class="fr-board w--full h--full text--left">
+<div class="fr-page fr-s fr-{{size}} flex flex--col flex--stretch-x gap--none h--full">
+<div class="flex flex--row flex--between flex--bottom gap--small flex-none">
+<div><div class="fr-count value {%if size == 'half_horizontal'%}value--base lg:value--xlarge{%else%}value--small lg:value--base{%endif%}">{{count | strip}}</div>
+<div class="fr-sub fr-nar {%if size == 'half_horizontal'%}label label--large lg:title--large{%else%}label lg:label--xlarge{%endif%}">{{upcoming.day | default: date | date: "%a %d %b" | upcase}}</div></div>
+<div class="fr-where text--right"><div class="fr-clip fr-sub fr-nar {%if size == 'half_horizontal'%}label label--large lg:title--large{%else%}label lg:label--xlarge{%endif%}">{{series | strip | escape}}</div>
+<div class="fr-title fr-clip value {%if size == 'half_horizontal'%}{%if title.size > 26%}value--xsmall lg:value--base{%elsif title.size > 18%}value--small lg:value--large{%else%}value--base lg:value--xlarge{%endif%}{%elsif title.size > 16%}value--xsmall lg:value--small{%else%}value--small lg:value--base{%endif%}">{{title | strip | escape}}</div></div>
+</div>
+<div class="fr-dots flex flex--row flex--center flex-none">{%if cx_slide.total > 1%}{%for p in (1..cx_slide.total)%}<i{%if p == cx_slide.position%} class="fr-on"{%endif%}></i>{%endfor%}{%endif%}</div>
+<div class="fr-mid grow flex flex--col flex--stretch-x flex--evenly gap--none">
+{%if field.size == 0 or field == nil%}<div class="text--center"><div class="fr-nar value value--small lg:value--base">NO UPCOMING RACES</div></div>
+{%elsif cx_slide.panel == 'course'%}
+{%- assign map = race.circuit -%}
+{%- assign points = map.line | split: ' ' -%}{%- assign x1 = 999 -%}{%- assign y1 = 999 -%}{%- assign x2 = 0 -%}{%- assign y2 = 0 -%}
+{%- for point in points -%}{%- assign xy = point | split: ',' -%}{%- assign x = xy[0] | plus: 0 -%}{%- assign y = xy[1] | plus: 0 -%}
+{%- assign x1 = x1 | at_most: x -%}{%- assign x2 = x2 | at_least: x -%}{%- assign y1 = y1 | at_most: y -%}{%- assign y2 = y2 | at_least: y -%}{%- endfor -%}
+{%- assign bw = x2 | minus: x1 | plus: 6 -%}{%- assign bh = y2 | minus: y1 | plus: 6 -%}
+{%- assign bx = x1 | minus: 3 -%}{%- assign by = y1 | minus: 3 -%}{%- assign px = map.pit_x -%}{%- assign py = map.pit_y -%}{%- assign turn = '' -%}
+{%- assign limit = bw | times: 1.3 -%}{%- if bh > limit -%}{%- assign turn = 'rotate(-90)' -%}{%- assign t = bw -%}{%- assign bw = bh -%}{%- assign bh = t -%}
+{%- assign bx = y1 | minus: 3 -%}{%- assign by = 0 | minus: x2 | minus: 3 -%}{%- assign px = map.pit_y -%}{%- assign py = 0 | minus: map.pit_x -%}{%- endif -%}
+{%- capture drawing -%}<div class="fr-loop relative grow basis--0"><svg {%if size != 'half_vertical'%}preserveAspectRatio="xMaxYMid meet" {%endif%}viewBox="{{bx}} {{by}} {{bw}} {{bh}}" aria-label="Course map"><polyline points="{{map.line | escape}}" transform="{{turn}}" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>{%if size == 'half_vertical'%}<g transform="translate({{px}} {{py}}) scale(.55)"><circle r="12" fill="white" stroke="black" stroke-width="3"/><path d="M-3 7V-7H1a4 4 0 0 1 0 8H-3" fill="none" stroke="black" stroke-width="3"/></g>{%endif%}</svg></div>{%- endcapture -%}
+{%- capture lap -%}{%if race.previous_lap%}<div><div class="fr-sub label lg:label--xlarge">LAP IN {{race.previous_lap.year}}</div><div class="value {%if size == 'half_horizontal'%}value--base lg:value--xlarge{%else%}value--small lg:value--large{%endif%}">{{race.previous_lap.km}} km</div></div>{%endif%}{%- endcapture -%}
+{%- capture sections -%}{%if race.features.size > 0%}<div><div class="fr-sub label lg:label--xlarge">KEY SECTIONS</div>{%for f in race.features limit:3%}<div class="fr-nar value {%if size == 'half_horizontal'%}value--xsmall lg:value--base{%else%}value--xsmall lg:value--small{%endif%}">{{f | remove: 'New · ' | upcase | escape}}</div>{%endfor%}</div>{%endif%}{%- endcapture -%}
+{%if size == 'half_vertical'%}
+<div class="fr-mapbox grow flex flex--col flex--stretch-x">{{drawing}}</div>
+<div class="fr-under flex flex--row flex--between flex--top gap--medium">{{lap}}{{sections}}</div>
+{%else%}
+<div class="fr-mapbox grow flex flex--row flex--stretch-y"><div class="fr-facts flex flex--col flex--center-y flex--left gap--small">{{lap}}{%if size == 'half_horizontal'%}</div><div class="fr-facts flex flex--col flex--center-y flex--left">{{sections}}{%endif%}</div>{{drawing}}</div>
+{%endif%}
+{%elsif cx_slide.panel contains 'form-'%}
+{%- assign cat = cx_slide.panel | remove: 'form-' -%}{%- assign form = cup.forms | where: 'category', cat | first -%}
+<div class="fr-list3 grow flex flex--col flex--stretch-x flex--evenly gap--none">
+<div class="fr-cap flex flex--row flex--between"><span class="fr-sub fr-nar label lg:label--xlarge">{%if form.kind == 'start'%}RIDER FORM{%else%}PROVISIONAL{%endif%}{%unless cx_slide.single_category%} · {{cat | upcase}}{%endunless%}</span><span class="fr-sub fr-nar label lg:label--xlarge">{%if form.individual%}FINISH PLACES · LATEST{%else%}PLACES · R{{form.first}}–R{{form.last}}{%endif%}</span></div>
+{%if size == 'half_horizontal'%}<div class="fr-cols flex flex--row flex--stretch-y">{%endif%}
+{%for rider in form.riders%}{%assign who = rider.name%}%%NAME%%{%if size == 'quadrant'%}{%assign words = who | split: ' '%}{%if words.size > 1%}{%assign who = words | slice: 1, 9 | join: ' '%}{%endif%}{%endif%}
+<div class="fr-rider flex {%if size == 'quadrant'%}flex--row flex--between gap--small{%else%}flex--col flex--stretch-x gap--xsmall{%endif%}">
+<span class="fr-nar fr-clip grow value {%if size == 'quadrant'%}value--xsmall lg:value--small{%elsif size == 'half_horizontal'%}value--xsmall lg:value--small{%else%}value--small lg:value--base{%endif%}">{{who | upcase | escape}}</span>
+<span class="fr-places flex flex--row flex--between flex-none value {%if size == 'quadrant'%}value--xsmall lg:value--small{%elsif size == 'half_horizontal'%}value--small lg:value--base{%else%}value--base lg:value--large{%endif%}">{%for pos in rider.places%}<span class="fr-nar{%if pos == 'DNF' or pos == 'DSQ'%} fr-out{%endif%}">{%if pos == 0%}–{%else%}{{pos}}{%endif%}</span>{%endfor%}</span>
+</div>{%endfor%}
+{%if size == 'half_horizontal'%}</div>{%endif%}
+</div>
+{%elsif cx_slide.panel contains 'points-'%}
+{%- assign cat = cx_slide.panel | remove: 'points-' -%}{%- assign table = cup.tables | where: 'category', cat | first -%}
+<div class="grow flex flex--col flex--stretch-x flex--evenly gap--none">
+<div class="fr-cap flex flex--row flex--between"><span class="fr-sub fr-nar label lg:label--xlarge">STANDINGS{%unless cx_slide.single_category%} · {{cat | upcase}}{%endunless%}</span><span class="fr-sub fr-nar label lg:label--xlarge">{%if table.scenario contains 'PTS AVAILABLE'%}MAX {{table.scenario | split: ' ' | first}} PTS LEFT{%else%}{{table.scenario | default: 'POINTS / GAP'}}{%endif%}</span></div>
+{%if size == 'half_horizontal'%}<div class="fr-cols flex flex--row flex--stretch-y">{%endif%}
+{%for rider in table.leaders%}{%assign who = rider.name%}%%NAME%%{%if size == 'quadrant'%}{%assign words = who | split: ' '%}{%if words.size > 1%}{%assign who = words | slice: 1, 9 | join: ' '%}{%endif%}{%endif%}
+{%- capture gap -%}{%if forloop.first%}—{%elsif rider.gap == 0%}0{%else%}−{{rider.gap}}{%endif%}{%- endcapture -%}
+<div class="fr-rider flex {%if size == 'quadrant'%}flex--row flex--between gap--small{%else%}flex--col flex--stretch-x gap--xsmall{%endif%}">
+<div class="fr-who grow flex flex--row gap--none value {%if size == 'half_horizontal'%}value--xsmall lg:value--small{%else%}value--small lg:value--base{%endif%}"><span class="fr-nar fr-no flex-none">{{forloop.index}}</span><span class="fr-nar fr-clip grow">{{who | upcase | escape}}</span></div>
+<div class="fr-score flex flex--row flex--between flex-none value {%if size == 'quadrant'%}value--small lg:value--base{%else%}value--base lg:value--large{%endif%}"><span class="fr-nar">{{rider.points}}</span><span class="fr-nar fr-sub">{{gap}}</span></div>
+</div>{%endfor%}
+{%if size == 'half_horizontal'%}</div>{%endif%}
+</div>
+{%elsif cx_slide.panel == 'season'%}
+<div class="grow flex flex--col flex--stretch-x flex--evenly gap--none">
+<div class="fr-cap"><span class="fr-sub fr-nar label lg:label--xlarge">NEXT ROUNDS</span></div>
+{%if size == 'half_horizontal'%}<div class="fr-cols flex flex--row flex--stretch-y">{%endif%}
+{%for m in cup.dates limit:3%}
+<div class="fr-rider flex {%if size == 'quadrant'%}flex--row flex--between gap--small{%else%}flex--col flex--stretch-x gap--xsmall{%endif%}"><div class="fr-nar fr-clip value {%if size == 'quadrant'%}value--small lg:value--base{%else%}value--base lg:value--large{%endif%}">{{m.venue | upcase | escape}}</div><div class="fr-nar flex-none value {%if size == 'quadrant'%}value--small lg:value--base{%elsif size == 'half_horizontal'%}value--xsmall lg:value--small fr-sub{%else%}value--small lg:value--base fr-sub{%endif%}">{{m.day | date: "%a %d %b" | upcase}}</div></div>
+{%endfor%}
+{%if size == 'half_horizontal'%}</div>{%endif%}
+</div>
+{%elsif cx_slide.panel == 'times' or cx_slide == nil%}
+{%assign standings = race.tables['World Cup'] | default: race.tables.GC%}
+{%assign tight = false%}{%if size == 'quadrant' and field.size > 1%}{%assign tight = true%}{%elsif size == 'half_horizontal' and field.size == 1%}{%if standings.size > 0 or race.next_race%}{%assign tight = true%}{%endif%}{%endif%}
+<div class="fr-cells grow flex {%if size == 'half_vertical'%}flex--col flex--stretch-x{%else%}flex--row flex--stretch-y{%endif%}">
+{%for r in field%}
+{%assign scan = false%}{%if r.qr_url and r.status == 'finished'%}{%assign scan = true%}{%endif%}
+{%capture state%}{%if r.tables.Podium.size > 0%}PODIUM{%elsif r.status == 'finished'%}FINISHED{%elsif r.status == 'start_passed'%}SCHEDULED{%elsif r.start_local and r.status != 'cancelled' and r.status != 'awaiting' and r.status != 'rest'%}START{%endif%}{%endcapture%}
+{%capture who%}{%if mixed%}{{r.header.title | default: r.name | upcase}}{%elsif named and cx_slide.single_category != true%}{{r.category | upcase}}{%endif%}{%endcapture%}
+<div class="fr-cell grow basis--0 flex flex--col flex--stretch-x gap--none">
+{%if scan and field.size == 1 and size != 'half_vertical'%}
+<div class="fr-main2 grow flex flex--row flex--between gap--medium"><div>{%if who.size > 0%}<div class="fr-nar fr-sub label lg:label--xlarge">{{who | escape}}</div>{%endif%}<div class="fr-nar value value--small lg:value--large">FINISHED</div><div class="fr-nar fr-sub value value--xsmall lg:value--small">SCAN FOR RESULT</div></div><img class="fr-code fr-one" src="{{r.qr_url | escape}}" alt="Show results"></div>
+{%else%}
+<div class="fr-cap flex flex--row flex--between gap--small"><span class="fr-nar fr-clip label lg:label--xlarge">{%if who.size > 0%}{{who | escape}}{%else%}{{state}}{%endif%}</span>{%if scan and field.size == 1%}<span class="fr-sub fr-nar flex-none label lg:label--xlarge">SCAN FOR RESULT</span>{%elsif who.size > 0 and mixed != true%}<span class="fr-sub fr-nar flex-none label lg:label--xlarge">{{state}}</span>{%endif%}</div>
+{%if r.tables.Podium.size > 0%}
+<div class="grow flex flex--col flex--stretch-x flex--evenly gap--none">{%for line in r.tables.Podium limit:3%}%%RANK%%%%NAME%%{%if size == 'quadrant' and field.size > 1%}{%assign gap = ''%}{%assign words = who | split: ' '%}{%if words.size > 1%}{%assign who = words | slice: 1, 9 | join: ' '%}{%endif%}{%endif%}<div class="fr-who flex flex--row gap--none value {%if tight%}value--xsmall lg:value--small{%else%}value--small lg:value--base{%endif%}"><span class="fr-nar fr-no flex-none">{{forloop.index}}</span><span class="fr-nar fr-clip grow">{{who | upcase | escape}}</span>{%if gap.size > 0%}<span class="fr-nar fr-sub flex-none">{{gap | upcase | escape}}</span>{%endif%}</div>{%endfor%}</div>
+{%else%}
+{%capture note%}{%if r.status == 'cancelled'%}CANCELLED{%elsif r.status == 'rest'%}REST DAY{%elsif r.status == 'awaiting'%}AWAITING RESULT{%elsif r.status == 'finished'%}{%if r.view == 'results'%}FINISHED{%else%}RESULT HIDDEN{%endif%}{%endif%}{%endcapture%}
+<div class="fr-main2 grow flex flex--col flex--center-y flex--center-x gap--small">{%if scan%}<img class="fr-code{%if field.size == 1%} fr-one{%endif%}" src="{{r.qr_url | escape}}" alt="Show results">{%elsif note.size > 0%}<div class="fr-nar value value--xsmall lg:value--small">{{note}}</div>{%else%}<div class="fr-nar value {%if field.size == 1 or size != 'quadrant'%}value--xxlarge lg:value--xxxlarge{%else%}value--xlarge lg:value--xxlarge{%endif%}">{%if r.start_local%}<span data-fr-time="{{r.start_utc | escape}}" data-day="{{r.start_day | default: r.day | escape}}">{{r.start_local | escape}}</span>{%else%}TBC{%endif%}</div>{%endif%}</div>
+{%endif%}
+{%endif%}</div>{%endfor%}
+{%if field.size == 1 and size != 'quadrant' and standings.size > 0%}<div class="fr-cell grow basis--0 flex flex--col flex--stretch-x gap--none"><div class="fr-cap"><span class="fr-nar label lg:label--xlarge">STANDINGS</span></div>
+<div class="grow flex flex--col flex--stretch-x flex--evenly gap--none">{%for line in standings limit:3%}%%RANK%%%%NAME%%<div class="fr-who flex flex--row gap--none value {%if size == 'half_horizontal'%}value--xsmall lg:value--small{%else%}value--small lg:value--base{%endif%}"><span class="fr-nar fr-no flex-none">{{forloop.index}}</span><span class="fr-nar fr-clip grow">{{who | upcase | escape}}</span>{%if gap.size > 0%}<span class="fr-nar fr-sub flex-none">{{gap | upcase | escape}}</span>{%endif%}</div>{%endfor%}</div></div>{%endif%}
+</div>
+{%elsif size == 'quadrant'%}
+<div><div class="fr-accent fr-nar value value--large lg:value--xlarge">LIKELY {{ground}}</div><div class="value value--xsmall lg:value--small">{{rain}}</div></div>
+{%elsif size == 'half_horizontal'%}
+<div class="flex flex--row flex--between flex--center-y gap--large">
+<div><div class="fr-accent value value--large lg:value--xxlarge">LIKELY {{ground}}</div><div class="value value--xsmall lg:value--base">{{rain}}</div></div>
+<div class="fr-stats3 flex flex--col flex--stretch-x gap--xsmall">%%STATS%%</div>
+</div>
+{%else%}
+<div><div class="fr-accent value value--xxlarge lg:value--xxxlarge">LIKELY</div><div class="fr-accent value value--xxlarge lg:value--xxxlarge">{{ground}}</div><div class="value value--xsmall lg:value--base">{{rain}}</div></div>
+<div class="flex flex--col flex--stretch-x gap--small">%%STATS%%</div>
+{%endif%}
+</div>
+{%assign next = race.next_race%}
+{%if cx_slide and cx_slide.panel != 'times'%}<div class="fr-starts flex flex--row flex--between flex--bottom gap--small">
+{%for r in field%}<div class="flex flex--row flex--bottom gap--xsmall value value--xsmall lg:value--base"><span class="fr-sub">{%if cx_slide.single_category%}START{%else%}{{r.category | upcase}}{%endif%}</span><span>{%if r.start_local%}<span data-fr-time="{{r.start_utc | escape}}" data-day="{{r.start_day | default: r.day | escape}}">{{r.start_local | escape}}</span>{%else%}TBC{%endif%}</span></div>{%endfor%}
+</div>{%elsif cx_slide == nil and next and field.size == 1%}<div class="fr-starts flex flex--row flex--between flex--bottom gap--small"><div class="fr-nar fr-clip value value--xsmall lg:value--base"><span class="fr-sub">NEXT</span> {{next.name | remove: 'UCI World Cup ' | remove: 'UCI World Championships ' | upcase | escape}}</div><div class="fr-nar flex-none value value--xsmall lg:value--base">{{next.day | date: '%a %d %b' | upcase}}</div></div>{%endif%}
+</div></div></div>
