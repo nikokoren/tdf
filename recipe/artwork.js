@@ -112,14 +112,19 @@ export function artwork(db){
 {% assign n = who.size | minus: gap.size | minus: 1 %}{% assign who = who | slice: 0,n %}
 {% else %}{% assign gap = '' %}{% endif %}
 `
+  // Sources mix 'SURNAME First' and 'First Last'. Always show the first name first.
+  const name=`{% assign family = '' %}{% assign given = '' %}{% assign words = who | split: ' ' %}
+{% for w in words %}{% assign caps = w | upcase %}{% if given == '' and w == caps %}{% assign family = family | append: ' ' | append: w %}{% else %}{% assign given = given | append: ' ' | append: w %}{% endif %}{% endfor %}
+{% if given != '' and family.size > 3 %}{% assign who = given | append: family | strip %}{% if who.size > 24 %}{% assign who = given | strip | split: ' ' | first | append: family %}{% endif %}{% endif %}`
   const resources={
+    NAME:name,
     CIRCUIT:read('recipe/circuit.liquid'),CARDMAP:read('recipe/circuit-card.liquid'),
-    RIDER:rank+'<span class="fr-clip grow basis--0">{{ who | escape }}</span><span class="fr-gap flex-none description description--large lg:value--small">{{ gap | escape }}</span>',
-    PERSON:rank+'<span class="fr-clip grow basis--0">{{ who | escape }}</span><b class="flex-none description description--large lg:value--small">{% if gap.size == 0 and forloop.first %}Leader{% else %}{{ gap | escape }}{% endif %}</b>',
+    RIDER:rank+name+'<span class="fr-clip grow basis--0">{{ who | upcase | escape }}</span><span class="fr-gap flex-none description description--large lg:value--small">{{ gap | escape }}</span>',
+    PERSON:rank+name+'<span class="fr-clip grow basis--0">{{ who | upcase | escape }}</span><b class="flex-none description description--large lg:value--small">{% if gap.size == 0 and forloop.first %}Leader{% else %}{{ gap | escape }}{% endif %}</b>',
     SVGSTYLE:Object.entries(svgStyles).map(([rule,c])=>'.fr-profile .'+c+'{'+rule+'}').join(''),
     TEXTURE:lockTexture(),LOCK:lockIcon(),
     PROFILES:profiles.join(''),NOTES:notes.join(''),FACTS:facts.join(''),
-    LICENSE:read('studio/Barlow-OFL.txt').replace(/[ \t]+$/gm,''),BARLOW:font('barlow'),DISPLAY:font('display')
+    LICENSE:read('studio/Barlow-OFL.txt').replace(/[ \t]+$/gm,''),BARLOW:font('barlow'),DISPLAY:font('display'),DISPLAYEXT:font('display-ext')
   }
   const render=()=>read('recipe/layout.template').replace('%%CX%%',read('recipe/rotation.liquid')).replace(/%%([A-Z]+)%%/g,(_,name)=>{
     if(!Object.hasOwn(resources,name))throw Error('Missing layout resource '+name)

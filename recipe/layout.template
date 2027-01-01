@@ -3,6 +3,7 @@
 /* %%LICENSE%% */
 @font-face{font-family:Barlow;font-weight:800;src:url(data:font/woff2;base64,%%BARLOW%%) format('woff2')}
 @font-face{font-family:Race;font-weight:800;src:url(data:font/woff2;base64,%%DISPLAY%%) format('woff2')}
+@font-face{font-family:Race;font-weight:800;unicode-range:U+100-17F;src:url(data:font/woff2;base64,%%DISPLAYEXT%%) format('woff2')}
 @font-face{font-family:"FR Narrow";font-weight:800;size-adjust:74%;src:local("Arial Bold"),local("Liberation Sans Bold"),local("DejaVu Sans Bold")}
 @font-face{font-family:"FR Bold";font-weight:800;size-adjust:90%;src:local("Arial Bold"),local("Liberation Sans Bold"),local("DejaVu Sans Bold")}
 .layout.fr{--accent:white;--muted:white;--card:black;--paper:white;--flag:black;--sprint:black;--start:black;--hatch:black;--ground:white;--pave:black}
@@ -63,11 +64,7 @@
 .fr .fr-solo .fr-rank{padding-left:2.8cqw}
 .fr .fr-panel{background:var(--card);padding:1.8cqw 2.1cqw;gap:1.4cqw}
 .fr .fr-accent{color:var(--accent)}
-.fr .fr-rounds{gap:.7cqw;width:79%;height:1.6cqw}
-.fr .fr-rounds>i{background:var(--muted);flex:1;height:.4cqw}
-.fr .fr-rounds>i.fr-active{height:1.6cqw;background:var(--accent)}
 .fr .fr-meet{height:10cqh}
-.fr .fr-meet .fr-rounds{width:24cqw}
 .fr .fr-strip{height:8.3cqh}
 .fr .fr-small{background:var(--card)}
 .fr .fr-small .fr-head{height:13.4cqh}
@@ -227,9 +224,6 @@
 .fr .fr-focus .fr-starts{border-top:2px solid var(--muted);padding-block:1cqw 2.2cqh}
 .fr .fr-focus .fr-pos{width:7%;text-align:right}
 .fr .fr-focus .fr-gap{width:13%;text-align:right}
-.fr .fr-focus .fr-track i{flex:1;height:3cqh;border:2px solid var(--muted)}
-.fr .fr-focus .fr-track .fr-past{background:var(--muted)}
-.fr .fr-focus .fr-track .fr-on{background:var(--accent);border:0;height:7cqh}
 </style>
 <div class="layout layout--col fr p--0 bg--black text--white" data-fr-zone="{{ trmnl.user.time_zone_iana | escape }}">
 <div class="fr-board w--full h--full text--left"><div class="fr-page flex flex--col flex--stretch-x gap--none h--full">
@@ -266,7 +260,7 @@
 {% if meet %}
   <div class="fr-meet flex flex--row flex--between flex-none">
     <div class="fr-title fr-clip title title--large lg:title--xxlarge">{{ meet.title | upcase | escape }}</div>
-    <div class="fr-accent value value--xsmall lg:value--small">{{ meet.context | remove: ' · Men' | remove: ' · Women' | upcase | escape }}{% if meet.badge contains 'Round' %} · {{ meet.badge | replace: ' of ', '/' | upcase | escape }}{% endif %}</div>
+    <div class="fr-accent value value--xsmall lg:value--small">{% assign series = meet.context | remove: ' · Men' | remove: ' · Women' %}{% if a.discipline == 'cx' %}{% assign series = series | replace: 'World Cup', 'CX World Cup' | replace: 'World Championships', 'CX World Championships' | replace: 'UCI CX', 'CX' %}{% endif %}{{ series | replace: 'Round ', 'R' | replace: ' of ', '/' | upcase | escape }}{% if meet.badge contains 'Round' %} · {{ meet.badge | replace: 'Round ', 'R' | replace: ' of ', '/' | upcase | escape }}{% endif %}</div>
   </div>
 {% endif %}
 {% for r in lineup %}
@@ -285,13 +279,14 @@
     {% assign detail = detail | remove: ' · Women' | remove: ' · Men' %}
     {% if detail == division %}{% assign detail = '' %}{% endif %}
     {% if badge != division and badge.size > 0 %}
-      {% capture detail %}{{ badge | replace: ' of ', '/' }}{% if detail.size > 0 %} · {{ detail }}{% endif %}{% endcapture %}
+      {% capture detail %}{{ badge | replace: 'Round ', 'R' | replace: ' of ', '/' }}{% if detail.size > 0 %} · {{ detail }}{% endif %}{% endcapture %}
     {% endif %}
     {% assign badge = division %}
   {% elsif lineup.size > 1 and badge == division and badge.size > 0 %}
     {% capture detail %}{% if detail.size > 0 %}{{ detail }} · {% endif %}{{ division }}{% endcapture %}
     {% assign badge = '' %}
   {% endif %}
+  {% if r.discipline == 'cx' %}{% assign detail = detail | replace: 'Cyclocross · World C', 'World C' | replace: 'World Cup', 'CX World Cup' | replace: 'World Championships', 'CX World Championships' | replace: 'UCI CX', 'CX' %}{% endif %}
   {% assign start_only = false %}
   {% if meet %}
     {% assign detail = '' %}
@@ -305,12 +300,12 @@
     <div class="fr-head flex flex--row flex--between flex-none">
       {% assign slim = false %}
       {% if badge contains 'Round' and multi == false and quiet == false %}
-        {% capture detail %}{{ detail | replace: 'World Cup', badge | replace: ' of ', '/' }}{% endcapture %}
-        {% assign badge = 'World Cup' %}
+        {% capture detail %}{{ detail | replace: 'CX World Cup', badge | replace: 'World Cup', badge | replace: 'Round ', 'R' | replace: ' of ', '/' }}{% endcapture %}
+        {% assign badge = 'CX World Cup' %}
       {% endif %}
       {% if multi == false and quiet == false %}{% if rest or badge contains 'Stage ' %}{% assign slim = true %}{% endif %}{% endif %}
       {% if slim == false and badge.size > 0 %}
-        <div class="fr-tag value value--small lg:value--base flex flex--row gap--none flex-none text--center">{{ badge | replace: ' of ', '/' | upcase | escape }}</div>
+        <div class="fr-tag value value--small {% if badge == 'CX World Cup' %}lg:value--small{% else %}lg:value--base{% endif %} flex flex--row gap--none flex-none text--center">{{ badge | replace: ' of ', '/' | upcase | escape }}</div>
       {% endif %}
       <div class="fr-grow grow basis--0{% if r.stage and multi == false and quiet == false %} fr-stage{% endif %}">
         {% assign headline = h.title %}
@@ -364,7 +359,7 @@
             {% endif %}
             {% if standings.size > 0 %}
               <div class="fr-col flex gap--none flex--evenly grow basis--0 {% if r.secondary and section == 'Podium' %}flex--row{% else %}flex--col flex--stretch-x{% endif %}{% if section == 'Podium' %} fr-podium{% elsif section == 'World Cup' %} fr-cup{% endif %}">
-                <div class="fr-banner value value--xsmall lg:value--base">{% if rest %}{{ through }}{% elsif section == 'Podium' %}{% if r.stage %}STAGE PODIUM{% else %}FINAL PODIUM{% endif %}{% elsif section == 'GC' %}GENERAL CLASSIFICATION{% else %}WORLD CUP STANDINGS{% endif %}</div>
+                <div class="fr-banner value value--xsmall lg:value--base">{% if rest %}{{ through }}{% elsif section == 'Podium' %}{% if r.stage %}STAGE PODIUM{% else %}FINAL PODIUM{% endif %}{% elsif section == 'GC' %}GENERAL CLASSIFICATION{% else %}CX WORLD CUP STANDINGS{% endif %}</div>
                 {% for line in standings limit: count %}
                   <div class="fr-rank {% if multi %}value value--xsmall lg:title--xlarge{% elsif section == 'Podium' and tables.GC == nil and tables['World Cup'] == nil %}title title--large lg:title--xxlarge{% else %}value value--small lg:value--base{% endif %} flex flex--row flex--left gap--none {% if r.secondary and section == 'Podium' %}grow basis--0{% else %}stretch{% endif %}">
                     {% if r.secondary %}{% if section == 'GC' %}GC LEADER{% else %}WINNER{% endif %}&nbsp; · &nbsp;{% else %}<span class="fr-place flex-none w--[4cqw]">{{ forloop.index }}</span>{% endif %}
@@ -399,7 +394,6 @@
         <div class="fr-panel flex flex--col flex--stretch-x flex--center-y grow basis--0">
           {% if r.cup_round %}<div class="fr-accent value value--xsmall lg:value--small">{% assign year = day | date: "%Y" %}{% assign month = day | date: "%m" | plus: 0 %}{% if month < 7 %}{% assign year = year | minus: 1 %}{% endif %}{{ year }} / {{ year | plus: 1 }} SEASON</div>{% endif %}
           <div class="title title--xxlarge lg:title--xxlarge fr-venue fr-clip">{{ r.venue | split: ',' | last | strip | default: 'Elite race' | upcase | escape }}</div>
-          {% if r.cup_total %}<div class="fr-rounds flex flex--row flex--bottom">{% for n in (1..r.cup_total) %}<i{% if n == r.cup_round %} class="fr-active"{% endif %}></i>{% endfor %}</div>{% endif %}
         </div>
       {% elsif r.course %}
         {% assign profile_key = route_key %}
@@ -476,7 +470,7 @@
     </div>
     {% endunless %}{% assign next = r.next_stage %}
     {% if next %}<div class="fr-row flex flex--row flex--between gap--none fr-nextstage value value--xsmall lg:title--large"><span>{{ next.day | date: "%a %d %b" | upcase }} / {{ next.header.badge | upcase | escape }}</span><span class="fr-clip value value--xsmall lg:value--small">{{ next.header.route | escape | replace: '→', '<i>→</i>' }}</span><span>{{ next.header.facts | escape }}{% if next.ascent_m %} / ↑{{ next.ascent_m }} m{% endif %}{% if next.start_local %} / <span data-fr-time="{{ next.start_utc | escape }}">{{ next.start_local | escape }}</span>{% endif %}</span></div>{% endif %}
-    {% if r.next_race %}<div class="fr-row flex flex--row flex--between gap--none fr-next value value--small lg:value--base"><span class="fr-clip">NEXT · {{ r.next_race.name | upcase | escape }}{% if r.next_category %} · {{ r.next_category | upcase | escape }}{% endif %}</span><span>{{ r.next_race.day | date: "%a %d %b" | upcase }}{% if r.next_race.start_local %} / <span data-fr-time="{{ r.next_race.start_utc | escape }}">{{ r.next_race.start_local | escape }}</span>{% endif %}</span></div>{% endif %}
+    {% if r.next_race %}<div class="fr-row flex flex--row flex--between gap--none fr-next value value--small lg:value--base"><span class="fr-clip">NEXT · {{ r.next_race.name | replace: 'UCI World C', 'CX World C' | upcase | escape }}{% if r.next_category %} · {{ r.next_category | upcase | escape }}{% endif %}</span><span>{{ r.next_race.day | date: "%a %d %b" | upcase }}{% if r.next_race.start_local %} / <span data-fr-time="{{ r.next_race.start_utc | escape }}">{{ r.next_race.start_local | escape }}</span>{% endif %}</span></div>{% endif %}
   </section>
   {% unless forloop.last %}<div class="fr-divider flex flex--row flex-none h--[4cqh]">{% for active in r.rotation.markers %}<i{% if active %} class="fr-active"{% endif %}></i>{% endfor %}</div>{% endunless %}
   {% endunless %}

@@ -28,10 +28,5 @@
 </svg></div>
 {%endif%}
 </div>
-<div class="fr-starts flex flex--row flex--between flex--bottom gap--medium">
-{%for r in field%}<div class="flex flex--row flex--bottom gap--small value value--base lg:value--large">
-<span class="fr-sub">{%if cx_slide.single_category%}START{%else%}{{r.category | upcase}}{%endif%}</span>
-<span>{%if r.status == 'awaiting'%}AWAITING RESULTS{%elsif r.start_local%}<span data-fr-time="{{r.start_utc | escape}}" data-day="{{r.start_day | escape}}">{{r.start_local | escape}}</span>{%else%}TBC{%endif%}</span>
-</div>{%endfor%}
-</div>
+{{starts}}
 </div>

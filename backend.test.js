@@ -446,8 +446,8 @@ test('the Full file copied directly from Git contains the fonts and maps both Ro
   assert.ok(raw===artwork(),'Run node recipe/artwork.js to refresh the public Full markup')
   assert.doesNotMatch(raw,/%%[A-Z]+%%/)
   const fonts=[...raw.matchAll(/data:font\/woff2;base64,([A-Za-z0-9+/=]+)/g)]
-  assert.equal(fonts.length,2)
-  for(const [i,name] of ['barlow','display'].entries()){
+  assert.equal(fonts.length,3)
+  for(const [i,name] of ['barlow','display','display-ext'].entries()){
     assert.ok(Buffer.from(fonts[i][1],'base64').equals(readFileSync('recipe/'+name+'.woff2')))
   }
   const engine=new Liquid({strictFilters:true})
@@ -542,10 +542,13 @@ test('Full and studio choose the leading information from the visible lineup',as
       const title=read(/class="fr-title [^"]*">(.*?)<\/div>/)
       const meta=read(/class="fr-clip fr-sub [^"]*">(.*?)<\/div>/)
       const studio=displayHeading(lineup[i],selection,lineup)
-      assert.equal(badge,studio.badge.toUpperCase())
+      // The device always names the cyclocross series the same way.
+      const label=text=>lineup[i].discipline==='cx'?text.toUpperCase().replace('CYCLOCROSS · WORLD CUP','WORLD CUP')
+        .replace('WORLD CUP','CX WORLD CUP'):text.toUpperCase()
+      assert.equal(badge,label(studio.badge))
       if(part.includes('fr-shared')||html.includes('class="fr-meet ')){assert.equal(title,'');assert.equal(meta,'')}
       else if(quiet||lineup.length>1){
-        assert.equal(meta,studio.context.toUpperCase())
+        assert.equal(meta,label(studio.context).replace('ROUND ','R'))
         assert.equal(title,studio.title.toUpperCase())
       }
       return {badge,title,meta}
@@ -561,12 +564,12 @@ test('Full and studio choose the leading information from the visible lineup',as
   assert.equal(render([cup,men])[0].meta,'')
   assert.deepEqual(badges([cup,women]),['ROUND 3/12',''])
   for(const [race,lead] of [[stage,'STAGE 4'],[prologue,'PROLOGUE'],[rest,'REST DAY'],[men,'ROUND 3/12']]){
-    assert.deepEqual(badges([race]),[race===men?"WORLD CUP":lead])
+    assert.deepEqual(badges([race]),[race===men?'CX WORLD CUP':lead])
     for(const partner of [cup,women,{...stage,category:'women'}]){
       for(const quiet of [true,false]){
         const rows=render([{...partner,priority:true,status:'finished'},{...race,secondary:true}],{quiet})
         assert.deepEqual(rows.map(h=>h.badge),['WOMEN','MEN'])
-        if(race!==men||partner!==cup)assert.ok(rows[1].meta.startsWith(lead))
+        if(race!==men||partner!==cup)assert.ok(rows[1].meta.startsWith(lead.replace('ROUND ','R')))
         assert.doesNotMatch(rows[1].meta,/\bMEN\b/)
         assert.deepEqual(badges([race,partner],{quiet}),['MEN','WOMEN'])
       }
