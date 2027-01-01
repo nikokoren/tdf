@@ -39,7 +39,7 @@ const save=(name,data)=>{
  checks++
 }
 for(const mode of ['live','timed','hidden'])for(const category of ['all','women','men','pinWomen','pinMen']){
- sql.exec('DELETE FROM results;DELETE FROM published;DELETE FROM progress;DELETE FROM links;DELETE FROM rotation')
+ sql.exec('DELETE FROM results;DELETE FROM published;DELETE FROM progress;DELETE FROM links;DELETE FROM rotation_views')
  const prefix=mode+'-'+category+'-'
  const pin=category.startsWith('pin')?category.slice(3).toLowerCase():null
  const feed=async(date=day)=>{

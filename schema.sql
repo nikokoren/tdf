@@ -45,3 +45,13 @@ CREATE TABLE IF NOT EXISTS cx_sources(
   race TEXT PRIMARY KEY, day TEXT NOT NULL, source_id TEXT NOT NULL,
   checked INTEGER NOT NULL DEFAULT 0
 );
+
+-- Replaces rotation, which held one position per reader. One reader can now run
+-- several displays, so the position also depends on the display and its filters.
+CREATE TABLE IF NOT EXISTS rotation_views(
+  reader TEXT NOT NULL REFERENCES installs(reader) ON DELETE CASCADE,
+  view TEXT NOT NULL,
+  lineup TEXT NOT NULL, slot INTEGER NOT NULL, position INTEGER NOT NULL,
+  hold_until INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(reader, view)
+);
