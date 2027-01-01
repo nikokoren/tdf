@@ -21,6 +21,24 @@ async function hash(key) {
   const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('')
 }
+// Who is polling? A reader key is checked against its pairing. Without one, a
+// shared Worker derives a private token from the TRMNL account ID. The ID can be
+// guessed but the token cannot, and only hashes of the token reach the database.
+export async function identify(request,url,db,env){
+  const key=(request.headers.get('Authorization')||'').replace(/^Bearer\b/,'').trim()
+  // A mistyped key must fail visibly instead of starting a second, empty history.
+  if(key)return /^[a-f0-9]{64}$/.test(key)?{token:key,reader:await hash(key)}:null
+  const user=url.searchParams.get('user')
+  if(!env.USER_SALT||!/^[1-9]\d{0,11}$/.test(user||''))return null
+  const encode=text=>new TextEncoder().encode(text)
+  const salt=await crypto.subtle.importKey('raw',encode(env.USER_SALT),{name:'HMAC',hash:'SHA-256'},false,['sign'])
+  const derived=Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',salt,encode('trmnl-user/'+user))),
+    b=>b.toString(16).padStart(2,'0')).join('')
+  const reader=await hash(derived)
+  await db.prepare('INSERT OR IGNORE INTO installs VALUES(?,?)').bind(reader,await hash('phone/'+derived)).run()
+  return {token:derived,reader}
+}
+
 const fail = status => new Response('Unavailable',{status,headers})
 
 // A preview GET carries no token. Only a visible browser submits the fragment.
@@ -83,29 +101,29 @@ async function nextCyclocross(db, today, race, selection, classifications) {
 
 // Advance by at most one observed refresh, even if a device sleeps through
 // several slots. A scan-triggered refresh must redraw the current page.
-async function rotationPage(db,reader,today,matches,pin,pages,requested){
+async function rotationPage(db,reader,view,today,matches,pin,pages,requested){
   if(!pages)return 0
   if(pages===1)return 1
   if(Number.isSafeInteger(requested)&&requested>0)return 1+(requested-1)%pages
   const lineup=await hash(JSON.stringify([today,pin?.id,matches.map(r=>r.id)]))
   const now=Math.floor(Date.now()/1000)
-  const row=await db.prepare(`INSERT INTO rotation(reader,lineup,slot,position) VALUES(?1,?2,?3,0)
-    ON CONFLICT(reader) DO UPDATE SET
+  const row=await db.prepare(`INSERT INTO rotation_views(reader,view,lineup,slot,position) VALUES(?1,?6,?2,?3,0)
+    ON CONFLICT(reader,view) DO UPDATE SET
       position=CASE WHEN lineup!=excluded.lineup THEN 0
                     WHEN slot<excluded.slot AND hold_until<=?4 THEN (position+1)%?5
                     ELSE position END,
       slot=excluded.slot,lineup=excluded.lineup,
       hold_until=CASE WHEN lineup!=excluded.lineup THEN 0 ELSE hold_until END
-    RETURNING position`).bind(reader,lineup,Math.floor(now/900),now,pages).first()
+    RETURNING position`).bind(reader,lineup,Math.floor(now/900),now,pages,view).first()
   return row.position+1
 }
 
-async function cxSlide(db,reader,today,field,shared,cup,raceDay,scope){
+async function cxSlide(db,reader,view,today,field,shared,cup,raceDay,scope){
   const panels=cxPanels(field,shared,cup,raceDay)
   if(!panels)return
   // Use the existing per-reader rotation so slow refreshes do not skip panels.
   const key=JSON.stringify(['cx',field.map(r=>[r.name,r.category]),panels])
-  const position=await rotationPage(db,reader,today,[{id:key}],null,panels.length)
+  const position=await rotationPage(db,reader,view,today,[{id:key}],null,panels.length)
   return {panel:panels[position-1],position,total:panels.length,single_category:!scope.categories&&field.length===1}
 }
 
@@ -137,7 +155,7 @@ export async function handle(request, db, today, env={}, ctx) {
       DO UPDATE SET stage=excluded.stage WHERE excluded.stage>progress.stage RETURNING stage`)
       .bind(row.progress_reader||row.reader,row.race,row.stage).first()
     if(changed) {
-      if(!row.progress_reader)await db.prepare('UPDATE rotation SET hold_until=? WHERE reader=?')
+      if(!row.progress_reader)await db.prepare('UPDATE rotation_views SET hold_until=? WHERE reader=?')
         .bind(Math.floor(Date.now()/1000)+90,row.reader).run()
       const job=notify(env,row.reader).catch(()=>console.warn('TRMNL refresh unavailable, awaiting poll'))
       if(ctx) ctx.waitUntil(job)
@@ -153,9 +171,9 @@ export async function handle(request, db, today, env={}, ctx) {
     return Response.json(result,{headers})
   }
   if(url.pathname!=='/feed'||request.method!=='GET') return fail(404)
-  const token=request.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1]
-  if(!token) return fail(401)
-  const reader=await hash(token)
+  const identity=await identify(request,url,db,env)
+  if(!identity)return fail(401)
+  const {token,reader}=identity
   const defaults=await db.prepare(`SELECT mode,hours FROM installs LEFT JOIN defaults_by_reader USING(reader)
     WHERE reader=?`).bind(reader).first()
   if(!defaults)return fail(401)
@@ -170,6 +188,10 @@ export async function handle(request, db, today, env={}, ctx) {
     for(const race of JSON.parse(schedule?.races??'[]'))if(race.name===replay.name)selection.add(race.id)
     if(!selection.size)return fail(404)
   }
+  // One account can own several displays with different settings. Each keeps its
+  // own place in the rotation, while a scan unlocks the result on all of them.
+  const view=(await hash(JSON.stringify(['display','race','category','discipline','classification']
+    .map(key=>url.searchParams.getAll(key))))).slice(0,16)
   // Expand series once, before the same selection drives headers, today and previews.
   // Keep the synthetic tokens in the set so an empty series cannot match every race.
   if(device&&!replay&&[...selection].some(id=>id.startsWith('series:'))){
@@ -227,7 +249,7 @@ export async function handle(request, db, today, env={}, ctx) {
           header:device?deviceHeading(r,scope,empty.shared):raceHeading(r,scope)}))}
     }
     if(device && next){
-      empty.cx_slide=await cxSlide(db,reader,today,empty.upcoming.races,empty.shared,empty.cup,false,scope)
+      empty.cx_slide=await cxSlide(db,reader,view,today,empty.upcoming.races,empty.shared,empty.cup,false,scope)
       const following=await nextDay(next.day)
       if(following){
         const later=upcomingEvents(following)
@@ -246,7 +268,7 @@ export async function handle(request, db, today, env={}, ctx) {
   const pin=auto && featuredRace(matches,preferred.length===1?preferred[0].id:preference)
   const pages=pin?total-1:auto?Math.ceil(total/2):Number(total>0)
   const requested=Number(url.searchParams.get('page'))
-  const page=await rotationPage(db,reader,today,matches,pin,pages,requested)
+  const page=await rotationPage(db,reader,view,today,matches,pin,pages,requested)
   const races=pin?[pin,matches.filter(r=>r!==pin)[page-1]]:
     auto?matches.slice(2*(page-1),2*page):matches
   if(pin){
@@ -356,7 +378,7 @@ export async function handle(request, db, today, env={}, ctx) {
       if(next)race.next_stage={...scheduleSummary(tomorrow,next),header:raceHeading(next,scope),ascent_m:next.ascent_m}
     }
   }
-  const cx_slide=device&&!replay&&pages===1?await cxSlide(db,reader,today,races,shared,cup,true,scope):undefined
+  const cx_slide=device&&!replay&&pages===1?await cxSlide(db,reader,view,today,races,shared,cup,true,scope):undefined
   return Response.json({date:today,total,page,pages,...(device?{shared,cx_slide,cup}:{}),races:device?races.map(forDevice):races,
     ...(replay?{replay:replay.phase}:{})},{headers})
 }

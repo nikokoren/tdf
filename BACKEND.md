@@ -69,3 +69,15 @@ An unlocked full or featured CX result can include `next_race`. Equal splits and
 With `layout=auto`, add `priority=B` to keep selected event B first and rotate one other selection per page. The preferred event must already pass the race and category filters. When it is absent or racing alone, the standard layout applies. The response sets `priority: true` on a pinned race. Example request for a fixture with three selections is `/feed?layout=auto&race=A&race=B&race=C&priority=B`.
 
 When the source time zone is known, the schedule adds an ISO timestamp in `start_utc` and the original `start_day`. The Liquid partial uses the [TRMNL time zone variable](https://docs.trmnl.com/go/private-plugins/templates#built-in-variables) `trmnl.user.time_zone_iana` and the race timestamp to compute the displayed clock, including daylight saving and a day offset when applicable. It keeps the venue time if conversion is unavailable. The feed’s `tz` parameter or `TIME_ZONE` determines the agenda date. Check the pairing against the device before relying on local rollover.
+
+## One Worker for every installation
+
+Added 2 January 2027. A published recipe cannot ask each person to run their own Worker, so a shared Worker can recognise people by their TRMNL account ID instead of a reader key.
+
+- The polling URL sends `user={{ trmnl.user.id }}` and `display={{ trmnl.device.friendly_id }}`. TRMNL lists both as [built-in variables](https://docs.trmnl.com/go/private-plugins/templates#built-in-variables) (checked 1 January 2027). Re-check there if displays suddenly get a 401.
+- The Worker turns the account ID into a token with the secret `USER_SALT`. Only hashes of that token are stored, never the account or display ID. Changing the salt resets everyone’s scan history.
+- A scan unlocks the result on all displays of that account. Each display, and each set of filters on it, keeps its own place in the rotation.
+- Account IDs can be guessed. Someone who knows yours could reveal a result on your display, because the Worker answers that ID with your QR codes. The stored data holds nothing else about you.
+- Without `USER_SALT` a Worker accepts reader keys only, which is the default for a personal installation. A reader key always wins over the account ID, and a mistyped key is refused.
+
+Run the updated `schema.sql` before deploying, because rotation moved to `rotation_views`. Build the shared import file with `node recipe/build.js https://YOUR-HOST.workers.dev --shared`. It has no key field.

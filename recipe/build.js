@@ -12,6 +12,9 @@ export const about={
   github_url:'https://github.com/nikokoren/tdf',
   learn_more_url:'https://github.com/nikokoren/tdf/blob/main/recipe/START-HERE.md'
 }
+// For one Worker serving every installation. Nobody needs a key or a setup step.
+export const sharedAbout={...about,description:about.description
+  .replace(/This private recipe uses.*?Keep it private\. /,'Scanning a Show results code reveals that result on all of your displays. ')}
 export const dir='.race-cache/device'
 // TRMNL accepts name=value. The deployed feed expects a capital B in Bearer.
 export const pollingHeader='authorization=Bearer {{ reader_key | strip }}'
@@ -22,7 +25,8 @@ export function fieldsYaml(fields){
   })),{version:'1.1',indentSeq:false,lineWidth:0})
 }
 
-export function build(origin){
+export function build(origin,{shared=false}={}){
+  if(shared&&!origin)throw Error('A shared recipe needs the address of its Worker')
   if(origin&&!/^https:\/\/[a-z\d.-]+\.workers\.dev$/.test(origin))throw Error('Use an HTTPS workers.dev origin')
   const db=new DatabaseSync(':memory:')
   db.exec(readFileSync('schema.sql','utf8'))
@@ -38,14 +42,15 @@ export function build(origin){
   const poll=(origin||'https://{{ worker_host }}')+'/feed?device=1&mode={{ result_mode }}&hours={{ delay_hours }}'+
     '&category={{ division }}&discipline={{ sport }}&priority={{ priority }}'+
     "&picks={{ picks | join: ',' | url_encode }}&replay={{ replay }}&phase={{ phase }}&run={{ run }}"+
-    '&tz={{ trmnl.user.time_zone_iana | url_encode }}'
-  const fields=[about]
+    '&tz={{ trmnl.user.time_zone_iana | url_encode }}'+
+    '&user={{ trmnl.user.id }}&display={{ trmnl.device.friendly_id | url_encode }}'
+  const fields=[shared?sharedAbout:about]
   const select=(keyname,name,values,extra={})=>fields.push({
     keyname,name,field_type:'select',
     options:Object.entries(values).map(([v,k])=>({[k]:v})),default:Object.keys(values)[0],...extra})
   if(!origin)fields.push({keyname:'worker_host',name:'Worker hostname',field_type:'string',
     description:'Only the hostname, for example flamme-rouge.example.workers.dev. Omit https:// and the trailing slash.'})
-  fields.push({keyname:'reader_key',name:'Private reader key',field_type:'password',
+  if(!shared)fields.push({keyname:'reader_key',name:'Private reader key',field_type:'password',
     description:'Run node recipe/setup.js --deploy once from the setup folder. Paste the 64 characters in Flamme-Rouge-device/reader.txt without the Bearer prefix. For an existing installation, use the original file.'})
   select('result_mode','Results',{hidden:'Spoiler-free',timed:'Timed reveal',live:'Show all'})
   select('delay_hours','Timed reveal delay',{'3':'3 hours','6':'6 hours','12':'12 hours','24':'24 hours'})
@@ -66,7 +71,7 @@ export function build(origin){
     description:'Change this number for fresh replay QR codes. It has no effect on live results.'})
   const customFields=fieldsYaml(fields)
   const settings=['---','name: Flamme Rouge','strategy: polling','refresh_interval: 15',
-    'polling_url: '+JSON.stringify(poll),'polling_verb: GET','polling_headers: '+JSON.stringify(pollingHeader),
+    'polling_url: '+JSON.stringify(poll),'polling_verb: GET',...(shared?[]:['polling_headers: '+JSON.stringify(pollingHeader)]),
     'no_screen_padding: "yes"','dark_mode: "no"','custom_fields:',customFields].join('\n')
   const files={'settings.yml':strToU8(settings),'full.liquid':strToU8(markup),
     ...Object.fromEntries(sizes.map(size=>[size+'.liquid',strToU8(smallView(size))]))}
@@ -79,4 +84,4 @@ export function build(origin){
   writeFileSync(destination,zipSync(files))
   console.log('TRMNL import file',destination)
 }
-if(import.meta.url===pathToFileURL(process.argv[1]).href)build(process.argv[2])
+if(import.meta.url===pathToFileURL(process.argv[1]).href)build(process.argv[2],{shared:process.argv.includes('--shared')})
