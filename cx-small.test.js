@@ -62,6 +62,18 @@ for(const size of sizes){
   })
 }
 
+for(const size of sizes)test(size+' uses the accent like the full screen',async()=>{
+  const upcoming={days:2,day:'2027-01-03',races:[race('women','13:40'),race('men','15:10')]}
+  const slide=panel=>render(size,{cup,upcoming,cx_slide:{panel,position:1,total:5}})
+  const accented=html=>[...html.matchAll(/<(span|div) class="[^"]*fr-(?:accent|series)[^"]*">([^<]*)</g)].map(m=>m[2].trim())
+  const points=accented(await slide('points-men'))
+  assert.deepEqual(points,['CX WORLD CUP · R9/12','STANDINGS · MEN','1'])
+  assert.deepEqual(accented(await slide('season')),['CX WORLD CUP · R9/12','NEXT ROUNDS','SUN 17 JAN'])
+  assert.deepEqual(accented(await slide('form-men')),['CX WORLD CUP · R9/12','RIDER FORM · MEN','1','1'])
+  const done=accented(await render(size,{total:2,races:[race('women','13:40',podium),race('men','15:10',code)]}))
+  assert.deepEqual(done,['CX WORLD CUP · R9/12','PODIUM','1','2','3','FINISHED'])
+})
+
 test('the last round has no empty Next rounds screen',()=>{
   const now=Date.parse('2027-01-23T12:00:00Z')
   const last=race('men','15:10',{start_utc:'2027-01-24T14:10:00Z',status:undefined})

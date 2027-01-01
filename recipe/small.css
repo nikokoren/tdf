@@ -58,3 +58,5 @@
 .screen--lg .fr .fr-half_horizontal .fr-code:not(.fr-one){width:calc(294px/1.8);height:calc(294px/1.8)}
 .fr .fr-board .fr-s [data-shift]{font-family:inherit;font-size:1em}
 .fr .fr-board .fr-s .fr-main2 [data-shift]{font-size:.56em;text-transform:uppercase}
+/* The framework turns smoothing off for its smallest label, which looks grainy next to the race typeface. */
+.screen:not(.screen--1bit) .fr .fr-s .label{-webkit-font-smoothing:antialiased}
