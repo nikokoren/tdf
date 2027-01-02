@@ -48,7 +48,12 @@ Added 2 January 2027. `recipe/classics.js` turns a race into everything the scre
 - `road-replays.json` holds the two 2026 races used as replays, with their climbs, sectors and the podium of 2025.
 - `road-calendar.js` reads both and merges them into a day of the `agenda` table by id.
 - A page only appears once its facts are known. Until the routes are published a 2027 race shows its date and last year's podium.
-- A forecast page needs `finale_forecast` on the race, not older than 36 hours and at most three days ahead. Nothing fills that field yet.
+- A forecast page needs `finale_forecast` on the race, not older than 36 hours and at most three days ahead. `road_forecast.py` fills it from the scheduled import. It needs the start and expected finish, and `finale` with `bearing` and a few `places` along the last 40 km.
+- Results of 2027 come from Wikidata. `road-days.json` names the 2026 edition of each race, and `road_results.py` follows the link to the next one. A race without that link, or with another date there, stays without a result.
+
+## Who may poll
+
+Added 2 January 2027. `recipe/trmnl-servers.js` checks polls that carry a TRMNL account number against the addresses TRMNL publishes at https://trmnl.com/api/ips. Set the Worker variable `TRMNL_ONLY` to `on` to refuse everybody else, or to `log` to only count both kinds per day in `trmnl_polls`. Without the variable nothing is checked. Installations with their own key, the result page and the codes work from anywhere. The list is read again every six hours and whenever an unknown address asks, at most every five minutes. If it cannot be read the last copy stays in use.
 
 ## Update only the full-screen layout
 
