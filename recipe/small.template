@@ -17,7 +17,7 @@
 <div class="flex flex--row flex--between flex--bottom gap--small flex-none">
 <div><div class="fr-count value {%if size == 'half_horizontal'%}value--base lg:value--xlarge{%else%}value--small lg:value--base{%endif%}">{{count | strip}}</div>
 <div class="fr-sub fr-nar {%if size == 'half_horizontal'%}label label--large lg:title--large{%else%}label lg:label--xlarge{%endif%}">{{upcoming.day | default: date | date: "%a %d %b" | upcase}}</div></div>
-<div class="fr-where text--right"><div class="fr-clip fr-series fr-nar {%if size == 'half_horizontal'%}label label--large lg:title--large{%else%}label lg:label--xlarge{%endif%}">{{series | strip | escape}}</div>
+<div class="fr-where text--right"><div class="fr-clip fr-series fr-nar {%if size == 'half_horizontal'%}label label--large lg:title--large{%else%}label lg:label--xlarge lg:portrait:label--large portrait:label--small{%endif%}">{{series | strip | escape}}</div>
 <div class="fr-title fr-clip value {%if size == 'half_horizontal'%}{%if title.size > 26%}value--xsmall lg:value--base{%elsif title.size > 18%}value--small lg:value--large{%else%}value--base lg:value--xlarge{%endif%}{%elsif title.size > 16%}value--xsmall lg:value--small{%else%}value--small lg:value--base{%endif%}">{{title | strip | escape}}</div></div>
 </div>
 <div class="fr-dots flex flex--row flex--center flex-none">{%if cx_slide.total > 1%}{%for p in (1..cx_slide.total)%}<i{%if p == cx_slide.position%} class="fr-on"{%endif%}></i>{%endfor%}{%endif%}</div>
@@ -45,10 +45,10 @@
 {%- assign cat = cx_slide.panel | remove: 'form-' -%}{%- assign form = cup.forms | where: 'category', cat | first -%}
 <div class="fr-list3 grow flex flex--col flex--stretch-x flex--evenly gap--none">
 <div class="fr-cap flex flex--row flex--between"><span class="fr-accent fr-nar label lg:label--xlarge">{%if form.kind == 'start'%}RIDER FORM{%else%}PROVISIONAL{%endif%}{%unless cx_slide.single_category%} · {{cat | upcase}}{%endunless%}</span><span class="fr-sub fr-nar label lg:label--xlarge">{%if form.individual%}FINISH PLACES · LATEST{%else%}PLACES · R{{form.first}}–R{{form.last}}{%endif%}</span></div>
-{%if size == 'half_horizontal'%}<div class="fr-cols flex flex--row flex--stretch-y">{%endif%}
+{%if size == 'half_horizontal'%}<div class="fr-cols grow flex flex--row flex--stretch-y portrait:flex--col portrait:flex--stretch-x">{%endif%}
 {%for rider in form.riders%}{%assign who = rider.name%}%%NAME%%{%if size == 'quadrant'%}{%assign words = who | split: ' '%}{%if words.size > 1%}{%assign who = words | slice: 1, 9 | join: ' '%}{%endif%}{%endif%}
-<div class="fr-rider flex {%if size == 'quadrant'%}flex--row flex--between gap--small{%else%}flex--col flex--stretch-x gap--xsmall{%endif%}">
-<span class="fr-nar fr-clip grow value {%if size == 'quadrant'%}value--xsmall lg:value--small{%elsif size == 'half_horizontal'%}value--xsmall lg:value--small{%else%}value--small lg:value--base{%endif%}">{{who | upcase | escape}}</span>
+<div class="fr-rider flex {%if size == 'quadrant'%}flex--row flex--between gap--small portrait:flex--col portrait:flex--stretch-x{%else%}flex--col flex--stretch-x gap--xsmall{%if size == 'half_horizontal'%} portrait:flex--row portrait:flex--between{%endif%}{%endif%}">
+<span class="fr-nar fr-clip grow value {%if size == 'quadrant'%}value--xsmall lg:value--small{%elsif size == 'half_horizontal'%}value--xsmall lg:value--small lg:portrait:value--small portrait:value--xsmall{%else%}value--small lg:value--base{%endif%}">{{who | upcase | escape}}</span>
 <span class="fr-places flex flex--row flex--between flex-none value {%if size == 'quadrant'%}value--xsmall lg:value--small{%elsif size == 'half_horizontal'%}value--small lg:value--base{%else%}value--base lg:value--large{%endif%}">{%for pos in rider.places%}<span class="fr-nar{%if pos == 'DNF' or pos == 'DSQ'%} fr-out{%elsif pos == 1%} fr-accent{%endif%}">{%if pos == 0%}–{%else%}{{pos}}{%endif%}</span>{%endfor%}</span>
 </div>{%endfor%}
 {%if size == 'half_horizontal'%}</div>{%endif%}
@@ -57,11 +57,11 @@
 {%- assign cat = cx_slide.panel | remove: 'points-' -%}{%- assign table = cup.tables | where: 'category', cat | first -%}
 <div class="grow flex flex--col flex--stretch-x flex--evenly gap--none">
 <div class="fr-cap flex flex--row flex--between"><span class="fr-accent fr-nar label lg:label--xlarge">STANDINGS{%unless cx_slide.single_category%} · {{cat | upcase}}{%endunless%}</span><span class="fr-sub fr-nar label lg:label--xlarge">{%if table.scenario contains 'PTS AVAILABLE'%}MAX {{table.scenario | split: ' ' | first}} PTS LEFT{%else%}{{table.scenario | default: 'POINTS / GAP'}}{%endif%}</span></div>
-{%if size == 'half_horizontal'%}<div class="fr-cols flex flex--row flex--stretch-y">{%endif%}
+{%if size == 'half_horizontal'%}<div class="fr-cols grow flex flex--row flex--stretch-y portrait:flex--col portrait:flex--stretch-x">{%endif%}
 {%for rider in table.leaders%}{%assign who = rider.name%}%%NAME%%{%if size == 'quadrant'%}{%assign words = who | split: ' '%}{%if words.size > 1%}{%assign who = words | slice: 1, 9 | join: ' '%}{%endif%}{%endif%}
 {%- capture gap -%}{%if forloop.first%}—{%elsif rider.gap == 0%}0{%else%}−{{rider.gap}}{%endif%}{%- endcapture -%}
-<div class="fr-rider flex {%if size == 'quadrant'%}flex--row flex--between gap--small{%else%}flex--col flex--stretch-x gap--xsmall{%endif%}">
-<div class="fr-who grow flex flex--row gap--none value {%if size == 'half_horizontal'%}value--xsmall lg:value--small{%else%}value--small lg:value--base{%endif%}"><span class="fr-nar fr-no fr-accent flex-none">{{forloop.index}}</span><span class="fr-nar fr-clip grow">{{who | upcase | escape}}</span></div>
+<div class="fr-rider flex {%if size == 'quadrant'%}flex--row flex--between gap--small portrait:flex--col portrait:flex--stretch-x lg:portrait:flex--row lg:portrait:flex--between{%else%}flex--col flex--stretch-x gap--xsmall{%if size == 'half_horizontal'%} portrait:flex--row portrait:flex--between{%endif%}{%endif%}">
+<div class="fr-who grow flex flex--row gap--none value {%if size == 'half_horizontal'%}value--xsmall lg:value--small lg:portrait:value--small portrait:value--xsmall{%else%}value--small lg:value--base{%endif%}"><span class="fr-nar fr-no fr-accent flex-none">{{forloop.index}}</span><span class="fr-nar fr-clip grow">{{who | upcase | escape}}</span></div>
 <div class="fr-score flex flex--row flex--between flex-none value {%if size == 'quadrant'%}value--small lg:value--base{%else%}value--base lg:value--large{%endif%}"><span class="fr-nar">{{rider.points}}</span><span class="fr-nar fr-sub">{{gap}}</span></div>
 </div>{%endfor%}
 {%if size == 'half_horizontal'%}</div>{%endif%}
@@ -69,40 +69,40 @@
 {%elsif cx_slide.panel == 'season'%}
 <div class="grow flex flex--col flex--stretch-x flex--evenly gap--none">
 <div class="fr-cap"><span class="fr-accent fr-nar label lg:label--xlarge">NEXT ROUNDS</span></div>
-{%if size == 'half_horizontal'%}<div class="fr-cols flex flex--row flex--stretch-y">{%endif%}
+{%if size == 'half_horizontal'%}<div class="fr-cols grow flex flex--row flex--stretch-y portrait:flex--col portrait:flex--stretch-x">{%endif%}
 {%for m in cup.dates limit:3%}
-<div class="fr-rider flex {%if size == 'quadrant'%}flex--row flex--between gap--small{%else%}flex--col flex--stretch-x gap--xsmall{%endif%}"><div class="fr-nar fr-clip value {%if size == 'quadrant'%}value--small lg:value--base{%else%}value--base lg:value--large{%endif%}">{{m.venue | upcase | escape}}</div><div class="fr-nar fr-accent flex-none value {%if size == 'quadrant'%}value--small lg:value--base{%elsif size == 'half_horizontal'%}value--xsmall lg:value--small{%else%}value--small lg:value--base{%endif%}">{{m.day | date: "%a %d %b" | upcase}}</div></div>
+<div class="fr-rider flex {%if size == 'quadrant'%}flex--row flex--between gap--small{%else%}flex--col flex--stretch-x gap--xsmall{%if size == 'half_horizontal'%} portrait:flex--row portrait:flex--between{%endif%}{%endif%}"><div class="fr-nar fr-clip value {%if size == 'quadrant'%}value--small lg:value--base{%else%}value--base lg:value--large{%endif%}">{{m.venue | upcase | escape}}</div><div class="fr-nar fr-accent flex-none value {%if size == 'quadrant'%}value--small lg:value--base{%elsif size == 'half_horizontal'%}value--xsmall lg:value--small{%else%}value--small lg:value--base{%endif%}">{{m.day | date: "%a %d %b" | upcase}}</div></div>
 {%endfor%}
 {%if size == 'half_horizontal'%}</div>{%endif%}
 </div>
 {%elsif cx_slide.panel == 'times' or cx_slide == nil%}
 {%assign standings = race.tables['World Cup'] | default: race.tables.GC%}
 {%assign tight = false%}{%if size == 'quadrant' and field.size > 1%}{%assign tight = true%}{%elsif size == 'half_horizontal' and field.size == 1%}{%if standings.size > 0 or race.next_race%}{%assign tight = true%}{%endif%}{%endif%}
-<div class="fr-cells grow flex {%if size == 'half_vertical'%}flex--col flex--stretch-x{%else%}flex--row flex--stretch-y{%endif%}">
+<div class="fr-cells grow flex {%if size == 'half_vertical'%}flex--col flex--stretch-x{%elsif size == 'quadrant'%}flex--row flex--stretch-y portrait:flex--col portrait:flex--stretch-x{%else%}flex--row flex--stretch-y{%endif%}">
 {%for r in field%}
 {%assign done = false%}{%if r.status == 'finished' or r.view == 'results'%}{%assign done = true%}{%endif%}{%assign scan = false%}{%if r.qr_url and r.status == 'finished'%}{%assign scan = true%}{%endif%}
 {%capture state%}{%if r.tables.Podium.size > 0%}PODIUM{%elsif r.status == 'finished'%}FINISHED{%elsif r.status == 'start_passed'%}SCHEDULED{%elsif r.start_local and r.status != 'cancelled' and r.status != 'awaiting' and r.status != 'rest'%}START{%endif%}{%endcapture%}
 {%capture who%}{%if mixed%}{{r.header.title | default: r.name | upcase}}{%elsif named and cx_slide.single_category != true%}{{r.category | upcase}}{%endif%}{%endcapture%}
 <div class="fr-cell grow basis--0 flex flex--col flex--stretch-x gap--none">
 {%if scan and field.size == 1 and size != 'half_vertical'%}
-<div class="fr-main2 grow flex flex--row flex--between gap--medium"><div>{%if who.size > 0%}<div class="fr-nar fr-sub label lg:label--xlarge">{{who | escape}}</div>{%endif%}<div class="fr-nar fr-accent value value--small lg:value--large">FINISHED</div><div class="fr-nar fr-accent value value--xsmall lg:value--small">SCAN FOR RESULT</div></div><img class="fr-code fr-one" src="{{r.qr_url | escape}}" alt="Show results"></div>
+<div class="fr-main2 grow flex flex--row flex--between gap--medium{%if size == 'quadrant'%} portrait:flex--col{%endif%}"><div>{%if who.size > 0%}<div class="fr-nar fr-sub label lg:label--xlarge">{{who | escape}}</div>{%endif%}<div class="fr-nar fr-accent value value--small lg:value--large">FINISHED</div><div class="fr-nar fr-accent value value--xsmall lg:value--small">SCAN FOR RESULT</div></div><img class="fr-code fr-one" src="{{r.qr_url | escape}}" alt="Show results"></div>
 {%else%}
 <div class="fr-cap flex flex--row flex--between gap--small"><span class="fr-nar fr-clip{%if done and who.size == 0%} fr-accent{%endif%} label lg:label--xlarge">{%if who.size > 0%}{{who | escape}}{%else%}{{state}}{%endif%}</span>{%if scan and field.size == 1%}<span class="fr-accent fr-nar flex-none label lg:label--xlarge">SCAN FOR RESULT</span>{%elsif who.size > 0 and mixed != true%}<span class="{%if done%}fr-accent{%else%}fr-sub{%endif%} fr-nar flex-none label lg:label--xlarge">{{state}}</span>{%endif%}</div>
 {%if r.tables.Podium.size > 0%}
-<div class="grow flex flex--col flex--stretch-x flex--evenly gap--none">{%for line in r.tables.Podium limit:3%}%%RANK%%%%NAME%%{%if size == 'quadrant' and field.size > 1%}{%assign gap = ''%}{%assign words = who | split: ' '%}{%if words.size > 1%}{%assign who = words | slice: 1, 9 | join: ' '%}{%endif%}{%endif%}<div class="fr-who flex flex--row gap--none value {%if tight%}value--xsmall lg:value--small{%else%}value--small lg:value--base{%endif%}"><span class="fr-nar fr-no fr-accent flex-none">{{forloop.index}}</span><span class="fr-nar fr-clip grow">{{who | upcase | escape}}</span>{%if gap.size > 0%}<span class="fr-nar fr-sub flex-none">{{gap | upcase | escape}}</span>{%endif%}</div>{%endfor%}</div>
+<div class="grow flex flex--col flex--stretch-x flex--evenly gap--none">{%for line in r.tables.Podium limit:3%}%%RANK%%%%NAME%%{%if size == 'quadrant' and field.size > 1%}{%assign gap = ''%}{%assign words = who | split: ' '%}{%if words.size > 1%}{%assign who = words | slice: 1, 9 | join: ' '%}{%endif%}{%endif%}<div class="fr-who flex flex--row gap--none value {%if tight%}value--xsmall lg:value--small lg:portrait:value--small portrait:value--{%if size == 'quadrant'%}xsmall{%else%}xxsmall{%endif%}{%else%}value--small lg:value--base{%endif%}"><span class="fr-nar fr-no fr-accent flex-none">{{forloop.index}}</span><span class="fr-nar fr-clip grow">{{who | upcase | escape}}</span>{%if gap.size > 0%}<span class="fr-nar fr-sub flex-none">{{gap | upcase | escape}}</span>{%endif%}</div>{%endfor%}</div>
 {%else%}
 {%capture note%}{%if r.status == 'cancelled'%}CANCELLED{%elsif r.status == 'rest'%}REST DAY{%elsif r.status == 'awaiting'%}AWAITING RESULT{%elsif r.status == 'finished'%}{%if r.view == 'results'%}FINISHED{%else%}RESULT HIDDEN{%endif%}{%endif%}{%endcapture%}
-<div class="fr-main2 grow flex flex--col flex--center-y flex--center-x gap--small">{%if scan%}<img class="fr-code{%if field.size == 1%} fr-one{%endif%}" src="{{r.qr_url | escape}}" alt="Show results">{%elsif note.size > 0%}<div class="fr-nar value value--xsmall lg:value--small">{{note}}</div>{%else%}<div class="fr-nar{%unless cx_slide%} fr-accent{%endunless%} value {%if field.size == 1 or size != 'quadrant'%}value--xxlarge lg:value--xxxlarge{%else%}value--xlarge lg:value--xxlarge{%endif%}">{%if r.start_local%}<span data-fr-time="{{r.start_utc | escape}}" data-day="{{r.start_day | default: r.day | escape}}">{{r.start_local | escape}}</span>{%else%}TBC{%endif%}</div>{%endif%}</div>
+<div class="fr-main2 grow flex flex--col flex--center-y flex--center-x gap--small">{%if scan%}<img class="fr-code{%if field.size == 1%} fr-one{%endif%}" src="{{r.qr_url | escape}}" alt="Show results">{%elsif note.size > 0%}<div class="fr-nar value value--xsmall lg:value--small">{{note}}</div>{%else%}<div class="fr-nar{%unless cx_slide%} fr-accent{%endunless%} value {%if field.size == 1 or size != 'quadrant'%}value--xxlarge lg:value--xxxlarge lg:portrait:value--xxlarge portrait:value--xlarge{%else%}value--xlarge lg:value--xxlarge lg:portrait:value--xxlarge portrait:value--xlarge{%endif%}">{%if r.start_local%}<span data-fr-time="{{r.start_utc | escape}}" data-day="{{r.start_day | default: r.day | escape}}">{{r.start_local | escape}}</span>{%else%}TBC{%endif%}</div>{%endif%}</div>
 {%endif%}
 {%endif%}</div>{%endfor%}
 {%if field.size == 1 and size != 'quadrant' and standings.size > 0%}<div class="fr-cell grow basis--0 flex flex--col flex--stretch-x gap--none"><div class="fr-cap"><span class="fr-nar label lg:label--xlarge">STANDINGS</span></div>
-<div class="grow flex flex--col flex--stretch-x flex--evenly gap--none">{%for line in standings limit:3%}%%RANK%%%%NAME%%<div class="fr-who flex flex--row gap--none value {%if size == 'half_horizontal'%}value--xsmall lg:value--small{%else%}value--small lg:value--base{%endif%}"><span class="fr-nar fr-no flex-none">{{forloop.index}}</span><span class="fr-nar fr-clip grow">{{who | upcase | escape}}</span>{%if gap.size > 0%}<span class="fr-nar fr-sub flex-none">{{gap | upcase | escape}}</span>{%endif%}</div>{%endfor%}</div></div>{%endif%}
+<div class="grow flex flex--col flex--stretch-x flex--evenly gap--none">{%for line in standings limit:3%}%%RANK%%%%NAME%%<div class="fr-who flex flex--row gap--none value {%if size == 'half_horizontal'%}value--xsmall lg:value--small lg:portrait:value--small portrait:value--xxsmall{%else%}value--small lg:value--base{%endif%}"><span class="fr-nar fr-no flex-none">{{forloop.index}}</span><span class="fr-nar fr-clip grow">{{who | upcase | escape}}</span>{%if gap.size > 0%}<span class="fr-nar fr-sub flex-none">{{gap | upcase | escape}}</span>{%endif%}</div>{%endfor%}</div></div>{%endif%}
 </div>
 {%elsif size == 'quadrant'%}
 <div><div class="fr-accent fr-nar value value--large lg:value--xlarge">LIKELY {{ground}}</div><div class="value value--xsmall lg:value--small">{{rain}}</div></div>
 {%elsif size == 'half_horizontal'%}
-<div class="flex flex--row flex--between flex--center-y gap--large">
-<div><div class="fr-accent value value--large lg:value--xxlarge">LIKELY {{ground}}</div><div class="value value--xsmall lg:value--base">{{rain}}</div></div>
+<div class="fr-sky flex flex--row flex--between flex--center-y gap--large portrait:flex--col portrait:flex--stretch-x">
+<div><div class="fr-accent value value--large lg:value--xxlarge lg:portrait:value--xxlarge portrait:value--large">LIKELY {{ground}}</div><div class="value value--xsmall lg:value--base">{{rain}}</div></div>
 <div class="fr-stats3 flex flex--col flex--stretch-x gap--xsmall">%%STATS%%</div>
 </div>
 {%else%}

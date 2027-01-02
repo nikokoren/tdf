@@ -62,6 +62,20 @@ for(const size of sizes){
   })
 }
 
+for(const size of sizes)test(size+' gives every text pair a step for upright screens',()=>{
+  const markup=smallView(size).split('</style>')[1]
+  const pairs=markup.match(/(?:value|label)(?:--[a-z]+)? lg:(?:value|label|title)--[a-z]+(?: \S+)?/g)
+  assert.ok(pairs.length>30)
+  for(const pair of pairs)assert.match(pair,/ lg:portrait:/,pair)
+  assert.doesNotMatch(markup,/undefined/)
+})
+
+test('the full layout draws the elevation chart and fits TRMNL',()=>{
+  const full=readFileSync('recipe/full.liquid','utf8')
+  assert.match(full,/\.fr \.fr-plot \.fr-mini\{[^}]*height:auto;align-self:stretch\}/)
+  assert.ok(Buffer.byteLength(full)<=100000)
+})
+
 for(const size of sizes)test(size+' uses the accent like the full screen',async()=>{
   const upcoming={days:2,day:'2027-01-03',races:[race('women','13:40'),race('men','15:10')]}
   const slide=panel=>render(size,{cup,upcoming,cx_slide:{panel,position:1,total:5}})

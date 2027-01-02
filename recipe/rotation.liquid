@@ -13,11 +13,11 @@
 </div>{%endcapture%}
 <div class="fr-focus flex flex--col flex--stretch-x h--full gap--none">
 <div class="fr-fixed flex flex--row flex--between flex-none">
-<div><div class="fr-count value value--xlarge lg:value--xxlarge">{%if races.size > 0%}TODAY{%elsif upcoming.days == 1%}TOMORROW{%else%}IN {{upcoming.days}} DAYS{%endif%}</div>
+<div><div class="fr-count value value--xlarge lg:value--xxlarge portrait:value--large lg:portrait:value--xlarge">{%if races.size > 0%}TODAY{%elsif upcoming.days == 1%}TOMORROW{%else%}IN {{upcoming.days}} DAYS{%endif%}</div>
 <div class="fr-sub value value--xsmall lg:title--large">{{upcoming.day | default: date | date: "%A %d %B" | upcase}}</div></div>
 <div class="text--right">
 <div class="fr-series value value--xsmall lg:title--large">{%if race.classification == 'CM'%}CX WORLD CHAMPIONSHIPS{%else%}CX WORLD CUP · R{{current}}/{{count}}{%endif%}</div>
-<div class="fr-title value value--large lg:value--xxlarge">{{place | upcase | escape}}</div>
+<div class="fr-title value value--large lg:value--xxlarge portrait:value--base lg:portrait:value--xlarge">{{place | upcase | escape}}</div>
 </div></div>
 <div class="fr-dots flex flex--row flex--center flex-none">{%if cx_slide.total > 1%}{%for p in (1..cx_slide.total)%}<i{%if p == cx_slide.position%} class="fr-on"{%endif%}></i>{%endfor%}{%endif%}</div>
 {%unless panel == 'course'%}<div class="fr-tabs flex flex--row flex--between flex-none">
@@ -55,11 +55,11 @@
 {%assign category = panel | remove: 'form-'%}
 {%assign form = cup.forms | where: 'category', category | first%}
 <div class="grow flex flex--col flex--stretch-x flex--evenly gap--none">
-<div class="flex flex--row flex--between value value--xsmall lg:value--base fr-sub">
+<div class="flex flex--row flex--between value value--xsmall lg:value--base portrait:value--xxsmall lg:portrait:value--small fr-sub">
 <span>{%if form.kind == 'start'%}START LIST{%else%}PROVISIONAL ENTRIES{%endif%} · {{form.count}}</span>
 <span>{%if form.individual%}FINISH PLACES · LATEST{%else%}PLACES · R{{form.first}}–R{{form.last}}{%endif%}</span></div>
 {%for rider in form.riders%}
-<div class="flex flex--row flex--between value value--small lg:value--base gap--small">
+<div class="flex flex--row flex--between value value--small lg:value--base portrait:value--xsmall lg:portrait:value--small gap--small">
 <span class="fr-title fr-clip grow">{%assign who = rider.name%}%%NAME%%{{who | upcase | escape}}</span>
 {%for pos in rider.places%}<span class="fr-pos flex-none{%if pos == 1%} fr-accent{%endif%}">{%if pos == 0%}–{%else%}{{pos}}{%endif%}</span>{%endfor%}
 </div>
@@ -70,7 +70,7 @@
 {%assign category = panel | remove: 'points-'%}
 {%assign table = cup.tables | where: 'category', category | first%}
 <div class="grow flex flex--col flex--stretch-x flex--evenly gap--none">
-<div class="flex flex--row flex--between value value--xsmall lg:value--base fr-sub">
+<div class="flex flex--row flex--between value value--xsmall lg:value--base portrait:value--xxsmall lg:portrait:value--small fr-sub">
 <span>AFTER ROUND {{table.round}} · {{table.as_of | date: "%d %b" | upcase}}</span><span>{%if table.scenario contains 'PTS AVAILABLE'%}MAX {{table.scenario | split: ' ' | first}} PTS LEFT PER RIDER{%else%}{{table.scenario | default: "POINTS / GAP"}}{%endif%}</span></div>
 {%for rider in table.leaders%}
 <div class="flex flex--row flex--between value value--base lg:value--large gap--small">

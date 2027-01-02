@@ -36,6 +36,8 @@ Added 1 January 2027. The recipe also has a layout for each mashup slot. Paste e
 
 All three are generated from `small.template` and `small.css` by `node recipe/artwork.js`, which also takes the fonts, colours and time conversion from `layout.template`. They read the same feed as the full screen and follow its rotation. CX World Cup races have every screen. All other races show start time, podium or QR code only, without course profiles.
 
+All four layouts work upright and on their side, on the OG and the X. Checked 2 January 2027 with every page in both orientations. An upright X takes the text step of an OG on its side (`lg:portrait:`), an upright OG goes one step further down (`portrait:`), and blocks stack instead of shrinking. In the small views `recipe/artwork.js` adds those steps to every text pair by itself. In `layout.template` they are written by hand, because that file is close to the 100 KB limit. Check both orientations after any layout change.
+
 QR codes are sized for a 49 module code, which fits a Worker address of 34 to 61 characters including `https://`. Any other length makes a code that no longer lands on whole pixels. In that case change the sizes in `small.css`.
 
 ## Update only the full-screen layout
