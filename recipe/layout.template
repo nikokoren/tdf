@@ -116,7 +116,7 @@
 .fr .fr-plot:has(.fr-alt){gap:0}
 .fr .fr-plot:has(.fr-alt)+.fr-scale,.fr .fr-waypoints:has(~.fr-plot .fr-alt){margin-left:7.5cqw;width:auto}
 .fr .fr-alt{width:7.5cqw;padding-right:.8cqw;height:100%;font-family:Race,Arial,sans-serif;line-height:1;text-align:right}
-.fr .fr-plot .fr-mini{width:auto;min-width:0}
+.fr .fr-plot .fr-mini{width:auto;min-width:0;height:auto;align-self:stretch}
 .fr .fr-small .fr-route{font-family:Race,Arial,sans-serif;white-space:nowrap;line-height:1}
 .fr .fr-board .fr-nextstage,.fr .fr-board .fr-next{font-family:Race,Arial,sans-serif}
 .fr .fr-head .fr-clock:has(.fr-done){width:16.5cqw}
@@ -224,6 +224,32 @@
 .fr .fr-focus .fr-starts{border-top:2px solid var(--muted);padding-block:1cqw 2.2cqh}
 .fr .fr-focus .fr-pos{width:7%;text-align:right}
 .fr .fr-focus .fr-gap{width:13%;text-align:right}
+.fr .fr-qr,.fr .fr-clock,.fr .fr-head .fr-stats,.fr .fr-gap,.fr .fr-alt{text-transform:uppercase}
+.fr .fr-alt{white-space:nowrap}
+.screen--portrait .fr .fr-tall b{width:20cqw}
+.screen--portrait .fr .fr-overview{flex-direction:column;gap:0}
+.screen--portrait .fr .fr-overview>*{width:100%;flex:1}
+.screen--portrait .fr .fr-waypoints{margin-top:6cqw}
+.screen--portrait .fr .fr-waypoints span{width:30%}
+.screen--portrait .fr .fr-alt{width:11cqw}
+.screen--portrait .fr .fr-plot:has(.fr-alt)+.fr-scale,.screen--portrait .fr .fr-waypoints:has(~.fr-plot .fr-alt){margin-left:11cqw}
+.screen--portrait .fr .fr-card:not(.fr-small) .fr-head{height:auto;flex-wrap:wrap;padding-block:2cqh;row-gap:1.5cqh}
+.screen--portrait .fr .fr-card:not(.fr-small) .fr-stage{flex-basis:100%}
+.screen--portrait .fr .fr-head .fr-clock:not(:has([data-shift])){width:auto}
+.screen--portrait .fr .fr-tag{width:21cqw}
+.screen--portrait .fr .fr-columns:not(.fr-small .fr-columns){flex-direction:column}
+.screen--portrait .fr .fr-columns:not(.fr-small .fr-columns)>*{width:100%}
+.screen--portrait .fr .fr-focus .fr-gap{width:17%}
+.screen--portrait .fr .fr-focus .fr-pos{width:9.5%}
+.screen--portrait .fr .fr-focus .fr-fixed{height:16%}
+.screen--portrait .fr .fr-focus .fr-tabs{height:9%}
+.screen--portrait .fr .fr-qr{width:25cqw}
+.screen--portrait .fr :is(.fr-focus .fr-title,.fr-head .fr-clip:not(.fr-route),.fr-prizes .fr-clip){white-space:normal;text-overflow:clip}
+.screen--portrait .fr .fr-nextstage{flex-wrap:wrap}
+.screen--portrait .fr .fr-nextstage .fr-clip{order:1;flex-basis:100%}
+.screen--portrait .fr .fr-notes>div{padding-right:2cqw}
+.fr .fr-scale>span:last-child{width:auto;white-space:nowrap}
+.screen--portrait:not(.screen--lg) .fr .fr-qr img{width:98px}
 </style>
 <div class="layout layout--col fr p--0 bg--black text--white" data-fr-zone="{{ trmnl.user.time_zone_iana | escape }}">
 <div class="fr-board w--full h--full text--left"><div class="fr-page flex flex--col flex--stretch-x gap--none h--full">
@@ -239,7 +265,7 @@
 {% assign multi = false %}
 {% if total > 1 %}
   {% if races.size > 1 %}{% assign multi = true %}{% endif %}
-  <div class="fr-row flex flex--row flex--between gap--none flex-none fr-strip value value--xsmall lg:title--large"><span>{{ date | date: "%A %d %B" | upcase }}{% if shared.category %} · {{ shared.category | upcase }}{% endif %}</span>
+  <div class="fr-row flex flex--row flex--between gap--none flex-none fr-strip value value--xsmall lg:title--large portrait:value--xxsmall lg:portrait:value--xsmall"><span>{{ date | date: "%A %d %B" | upcase }}{% if shared.category %} · {{ shared.category | upcase }}{% endif %}</span>
     <span class="fr-accent">{% if replay %}REPLAY / {% endif %}{{ total }} FOLLOWED RACES TODAY{% if pages > 1 %} · {{ page }}/{{ pages }}{% endif %}</span></div>
 {% elsif races.size == 0 %}
   {% assign quiet = true %}
@@ -309,6 +335,7 @@
       {% endif %}
       <div class="fr-grow grow basis--0{% if r.stage and multi == false and quiet == false %} fr-stage{% endif %}">
         {% assign headline = h.title %}
+        {% if r.discipline == 'cx' and headline contains 'UCI World Championships ' %}{% assign headline = headline | remove: 'UCI World Championships ' %}{% capture detail %}CX World Championships{% if detail.size > 0 %} · {{ detail }}{% endif %}{% endcapture %}{% endif %}
         {% if meet %}{% assign headline = '' %}{% endif %}
         {% if start_only and r.features.size > 0 %}{% assign headline = r.features.first %}{% endif %}
         {% if start_only and r.weather %}{% capture headline %}{{ r.weather.temp_c | round }}°C · {{ r.weather.rain_pct | round }}% PRECIP.{% endcapture %}{% endif %}
@@ -323,11 +350,11 @@
         {% if slim %}
           <div class="fr-clip fr-sub value value--xsmall lg:value--small"><span class="fr-number value value--xsmall lg:value--base">{{ badge | upcase | escape }}</span>{% if h.route.size > 0 %}{{ h.title | upcase | escape }}{% endif %}{% if detail.size > 0 %}{% if h.route.size > 0 %} · {% endif %}{{ detail | upcase | escape }}{% endif %}{% if replay %} / REPLAY{% endif %}</div>
         {% elsif meta.size > 0 %}<div class="fr-clip fr-sub value value--xsmall lg:title--large">{{ meta | upcase | escape }}</div>{% endif %}
-        <div class="fr-title fr-clip {% if quiet %}value lg:value--large{% elsif multi and r.stage %}value value--small lg:title--xxlarge{% elsif multi %}title title--large lg:title--xxlarge{% elsif r.stage %}value lg:value--large{% else %}title title--xlarge lg:value--large{% endif %}">{{ headline | upcase | escape | replace: '→', '<i>→</i>' }}</div>
+        <div class="fr-title fr-clip {% if quiet %}value lg:value--large{% elsif multi and r.stage %}value value--small lg:title--xxlarge{% elsif multi %}title title--large lg:title--xxlarge{% elsif headline.size > 24 %}value value--small lg:value--base{% elsif r.stage %}value lg:value--large{% else %}title title--xlarge lg:value--large{% endif %}">{{ headline | upcase | escape | replace: '→', '<i>→</i>' }}</div>
         {% if multi and r.stage and h.route.size > 0 and detail.size == 0 %}<div class="fr-clip fr-route description description--large lg:value--small">{{ h.route | escape | replace: '→', '<i>→</i>' }}</div>{% endif %}
       </div>
       {% if multi %}
-        {% if h.facts.size > 0 and detail.size == 0 %}<div class="fr-grow grow basis--0"><div class="fr-clip fr-facts value value--small lg:value--base">{{ h.facts | escape }}</div></div>{% endif %}
+        {% if h.facts.size > 0 and detail.size == 0 %}<div class="fr-grow grow basis--0"><div class="fr-clip fr-facts value value--small lg:value--small lg:portrait:value--xsmall portrait:value--xxsmall">{{ h.facts | escape }}</div></div>{% endif %}
       {% elsif quiet == false %}
         <div class="fr-stats value value--xsmall lg:value--base flex flex--row flex--between flex-none">
           {% if r.terrain and sectors == nil %}<div><small class="label lg:label--xlarge">TYPE</small>{{ r.terrain | replace: 'mountains','mountain' | replace: 'hills','hilly' | capitalize | replace: 'Ttt','TTT' | replace: 'Itt','ITT' | escape }}</div>{% endif %}
@@ -337,7 +364,7 @@
         </div>
       {% endif %}
       {% unless rest %}<div class="fr-clock {% if start_only %}value value--xlarge lg:value--xxxlarge{% elsif multi %}title title--large lg:title--xxlarge{% else %}value lg:value--large{% endif %} text--right flex-none">
-      {% if r.status == 'finished' %}<span class="fr-status fr-done title title--large lg:title--xxlarge">FINISHED</span>
+      {% if r.status == 'finished' %}<span class="fr-status fr-done title title--large lg:title--xxlarge portrait:title--base lg:portrait:title--xlarge">FINISHED</span>
       {% elsif r.status == 'cancelled' %}<span class="fr-status value value--small lg:value--base">CANCELLED</span>
       {% elsif r.status == 'awaiting' %}<span class="fr-status fr-wait label label--large lg:title--xlarge">Awaiting results</span>
       {% elsif r.start_local %}<small class="label lg:label--xlarge">{% if r.status == 'start_passed' %}SCHEDULED{% else %}VENUE START{% endif %}</small><span data-fr-time="{{ r.start_utc | escape }}" data-day="{{ r.start_day | default: r.day | escape }}">{{ r.start_local | escape }}</span>
@@ -359,9 +386,9 @@
             {% endif %}
             {% if standings.size > 0 %}
               <div class="fr-col flex gap--none flex--evenly grow basis--0 {% if r.secondary and section == 'Podium' %}flex--row{% else %}flex--col flex--stretch-x{% endif %}{% if section == 'Podium' %} fr-podium{% elsif section == 'World Cup' %} fr-cup{% endif %}">
-                <div class="fr-banner value value--xsmall lg:value--base">{% if rest %}{{ through }}{% elsif section == 'Podium' %}{% if r.stage %}STAGE PODIUM{% else %}FINAL PODIUM{% endif %}{% elsif section == 'GC' %}GENERAL CLASSIFICATION{% else %}CX WORLD CUP STANDINGS{% endif %}</div>
+                <div class="fr-banner value value--xsmall lg:value--base lg:portrait:value--xsmall">{% if rest %}{{ through }}{% elsif section == 'Podium' %}{% if r.stage %}STAGE PODIUM{% else %}FINAL PODIUM{% endif %}{% elsif section == 'GC' %}GENERAL CLASSIFICATION{% else %}CX WORLD CUP STANDINGS{% endif %}</div>
                 {% for line in standings limit: count %}
-                  <div class="fr-rank {% if multi %}value value--xsmall lg:title--xlarge{% elsif section == 'Podium' and tables.GC == nil and tables['World Cup'] == nil %}title title--large lg:title--xxlarge{% else %}value value--small lg:value--base{% endif %} flex flex--row flex--left gap--none {% if r.secondary and section == 'Podium' %}grow basis--0{% else %}stretch{% endif %}">
+                  <div class="fr-rank {% if multi %}value value--xsmall lg:title--xlarge portrait:value--xxsmall lg:portrait:value--xsmall{% elsif section == 'Podium' and tables.GC == nil and tables['World Cup'] == nil %}title title--large lg:title--xxlarge{% else %}value value--small lg:value--base{% endif %} flex flex--row flex--left gap--none {% if r.secondary and section == 'Podium' %}grow basis--0{% else %}stretch{% endif %}">
                     {% if r.secondary %}{% if section == 'GC' %}GC LEADER{% else %}WINNER{% endif %}&nbsp; · &nbsp;{% else %}<span class="fr-place flex-none w--[4cqw]">{{ forloop.index }}</span>{% endif %}
                     %%RIDER%%
                   </div>
@@ -377,7 +404,7 @@
               {% assign list = tables[key] %}{% assign count = 3 %}
               {% if rest %}{% assign list = key.rows %}{% assign count = 3 %}{% endif %}
               {% if list.size > 0 or key.row %}<div><b class="description description--large lg:description--xlarge">{{ key.label | default: key | upcase | escape }}</b>
-                {% for line in list limit: count %}<div class="fr-rank value value--xsmall lg:title--xlarge flex gap--none flex--row flex--left">{% if rest %}<span class="fr-place flex-none w--[4cqw]">{{ forloop.index }}</span>{% endif %}%%RIDER%%</div>{% else %}{{ key.row | escape }}{% endfor %}
+                {% for line in list limit: count %}<div class="fr-rank value value--xsmall lg:title--xlarge portrait:value--xxsmall lg:portrait:value--xsmall flex gap--none flex--row flex--left">{% if rest %}<span class="fr-place flex-none w--[4cqw]">{{ forloop.index }}</span>{% endif %}%%RIDER%%</div>{% else %}{{ key.row | escape }}{% endfor %}
               </div>{% endif %}
             {% endfor %}{% endcapture %}
             {% assign prizes = prizes | strip %}
@@ -439,16 +466,16 @@
           <div class="fr-riders flex flex--col flex--stretch-x flex--evenly gap--none grow basis--0">
           {% if multi and r.status == 'finished' %}{{ mask }}
           {% elsif prior %}
-            <div class="fr-banner value value--xsmall lg:value--base">{{ through }}</div>
+            <div class="fr-banner value value--xsmall lg:value--base portrait:value--xxsmall lg:portrait:value--small">{{ through }}</div>
             {% if prior.hidden %}{{ mask }}{% else %}
             <div class="fr-overview flex flex--row flex--stretch-y grow basis--0">
               <div class="fr-list flex flex--col flex--stretch-x gap--none grow basis--0">
               {% for line in prior.rows limit: 3 %}
-                <div class="fr-person value value--xsmall lg:value--base flex flex--row flex--left gap--none grow basis--0"><span class="fr-place flex-none w--[4cqw]">{{ forloop.index }}</span>%%PERSON%%</div>
+                <div class="fr-person value value--xsmall lg:value--base lg:portrait:value--small flex flex--row flex--left gap--none grow basis--0"><span class="fr-place flex-none w--[4cqw]">{{ forloop.index }}</span>%%PERSON%%</div>
               {% else %}<span class="value value--xsmall lg:value--small">Standings unavailable</span>{% endfor %}
               </div>
               {% if prior.leaders.size > 0 and multi == false and prior.rows.size > 0 %}
-                <div class="fr-tall flex flex--col flex--stretch-x gap--none">{% for leader in prior.leaders limit: 3 %}<div class="fr-person value value--xsmall lg:value--base flex flex--row flex--left gap--none grow basis--0"><b class="flex-none description description--large lg:description--xlarge">{{ leader.label | upcase | escape }}</b>{% assign line = leader.row %}%%RIDER%%</div>{% endfor %}</div>
+                <div class="fr-tall flex flex--col flex--stretch-x gap--none">{% for leader in prior.leaders limit: 3 %}<div class="fr-person value value--xsmall lg:value--base lg:portrait:value--small flex flex--row flex--left gap--none grow basis--0"><b class="flex-none description description--large lg:description--xlarge">{{ leader.label | upcase | escape }}</b>{% assign line = leader.row %}%%RIDER%%</div>{% endfor %}</div>
               {% endif %}
             </div>{% endif %}
           {% elsif sectors and multi == false %}
@@ -470,7 +497,7 @@
     </div>
     {% endunless %}{% assign next = r.next_stage %}
     {% if next %}<div class="fr-row flex flex--row flex--between gap--none fr-nextstage value value--xsmall lg:title--large"><span>{{ next.day | date: "%a %d %b" | upcase }} / {{ next.header.badge | upcase | escape }}</span><span class="fr-clip value value--xsmall lg:value--small">{{ next.header.route | escape | replace: '→', '<i>→</i>' }}</span><span>{{ next.header.facts | escape }}{% if next.ascent_m %} / ↑{{ next.ascent_m }} m{% endif %}{% if next.start_local %} / <span data-fr-time="{{ next.start_utc | escape }}">{{ next.start_local | escape }}</span>{% endif %}</span></div>{% endif %}
-    {% if r.next_race %}<div class="fr-row flex flex--row flex--between gap--none fr-next value value--small lg:value--base"><span class="fr-clip">NEXT · {{ r.next_race.name | replace: 'UCI World C', 'CX World C' | upcase | escape }}{% if r.next_category %} · {{ r.next_category | upcase | escape }}{% endif %}</span><span>{{ r.next_race.day | date: "%a %d %b" | upcase }}{% if r.next_race.start_local %} / <span data-fr-time="{{ r.next_race.start_utc | escape }}">{{ r.next_race.start_local | escape }}</span>{% endif %}</span></div>{% endif %}
+    {% if r.next_race %}<div class="fr-row flex flex--row flex--between gap--none fr-next value value--small lg:value--base portrait:value--xsmall lg:portrait:value--small"><span class="fr-clip">NEXT · {{ r.next_race.name | replace: 'UCI World C', 'CX World C' | upcase | escape }}{% if r.next_category %} · {{ r.next_category | upcase | escape }}{% endif %}</span><span>{{ r.next_race.day | date: "%a %d %b" | upcase }}{% if r.next_race.start_local %} / <span data-fr-time="{{ r.next_race.start_utc | escape }}">{{ r.next_race.start_local | escape }}</span>{% endif %}</span></div>{% endif %}
   </section>
   {% unless forloop.last %}<div class="fr-divider flex flex--row flex-none h--[4cqh]">{% for active in r.rotation.markers %}<i{% if active %} class="fr-active"{% endif %}></i>{% endfor %}</div>{% endunless %}
   {% endunless %}

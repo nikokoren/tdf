@@ -60,3 +60,35 @@
 .fr .fr-board .fr-s .fr-main2 [data-shift]{font-size:.56em;text-transform:uppercase}
 /* The framework turns smoothing off for its smallest label, which looks grainy next to the race typeface. */
 .screen:not(.screen--1bit) .fr .fr-s .label{-webkit-font-smoothing:antialiased}
+/* Upright screens: narrow and tall, so blocks stack and captions may use a second line. */
+.fr .fr-s .fr-cols{flex-grow:0}
+.screen--portrait .fr .fr-s .fr-cols{flex-grow:1;justify-content:space-evenly;gap:0}
+.screen--portrait .fr .fr-s .fr-cols>.fr-rider{flex:none;align-items:baseline;justify-content:space-between}
+.screen--portrait .fr .fr-s .fr-cap{flex-wrap:wrap;column-gap:3cqw}
+.screen--portrait .fr .fr-half_horizontal .fr-places{width:45%}
+.screen--portrait .fr .fr-half_horizontal .fr-score{width:36%}
+.screen--portrait .fr .fr-half_horizontal .fr-score span{width:50%;text-align:right}
+.screen--portrait .fr .fr-quadrant .fr-places{width:100%}
+.screen--portrait .fr .fr-s .fr-stats3{width:100%}
+.screen--portrait .fr .fr-quadrant .fr-cells{gap:0}
+.screen--portrait .fr .fr-quadrant .fr-cell+.fr-cell{border-left:0;padding-left:0;border-top:2px solid var(--muted);padding-top:1.5cqh}
+.screen--portrait .fr .fr-quadrant .fr-main2.flex--row{justify-content:space-evenly;text-align:center}
+.screen--portrait .fr .fr-s .fr-sky>*{flex:none}
+.screen--portrait .fr .fr-s .fr-sky .fr-stats3{margin-top:4cqh}
+.screen--portrait .fr .fr-s .fr-mapbox.flex--row{display:grid;grid-template:"m m" minmax(0,1fr) "a b" auto/1fr auto}
+.screen--portrait .fr .fr-mapbox.flex--row .fr-loop{grid-area:m}
+.screen--portrait .fr .fr-half_horizontal .fr-code{width:147px;height:147px}
+.screen--lg.screen--portrait .fr .fr-half_horizontal .fr-code:not(.fr-one){width:calc(343px/1.8);height:calc(343px/1.8)}
+.screen--lg.screen--portrait .fr .fr-quadrant .fr-code:not(.fr-one){width:calc(294px/1.8);height:calc(294px/1.8)}
+.screen--portrait .fr .fr-s :is(.fr-title,.fr-who .fr-clip,.fr-cap .fr-clip){white-space:normal;overflow:visible}
+.screen--portrait .fr .fr-s .fr-who{align-items:baseline}
+.screen--portrait .fr .fr-s .fr-who .fr-sub{padding-left:.4em}
+.screen--portrait .fr .fr-quadrant .fr-rider{gap:0}
+.screen--portrait .fr .fr-quadrant .fr-score{width:100%;justify-content:flex-end}
+.screen--portrait .fr .fr-quadrant .fr-score span{width:30%}
+.screen--lg.screen--portrait .fr .fr-quadrant .fr-score{width:25%}
+.screen--lg.screen--portrait .fr .fr-quadrant .fr-score span{width:50%}
+.screen--portrait .fr .fr-quadrant .fr-no{width:.9em}
+.screen--lg.screen--portrait .fr .fr-half_horizontal .fr-one{width:245px;height:245px}
+.screen--portrait .fr .fr-half_horizontal .fr-rider>:last-child{text-align:right}
+.screen--portrait .fr .fr-quadrant .fr-rider{column-gap:0}
