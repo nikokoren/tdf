@@ -489,7 +489,7 @@
           <div class="fr-qr description description--large lg:value--small flex flex--col flex--center flex-none text--center">
             {% if r.stage or rest %}{% unless r.qr_day == day %}<b>{% assign diff = day | date: '%s' | minus: 86400 | date: '%Y-%m-%d' %}{% if diff == r.qr_day %}Yesterday{% else %}{{ r.qr_day | date: "%d %b" }}{% endif %}{% if r.qr_stage %} · Stage {{ r.qr_stage | escape }}{% endif %}</b>{% endunless %}{% endif %}
             {% if r.reveal_at %}<b data-fr-reveal="{{ r.reveal_at }}">Auto-reveal ~{{ r.reveal_at | plus: 1800 | date: "%H:00 UTC" }}</b>{% elsif r.delay_hours %}<b>Replay · {{ r.delay_hours }}h delay</b>{% endif %}
-            <img class="aspect--1/1 flex-none bg--white" src="{{ r.qr_url | escape }}" alt="Show results"><span>Show results</span>
+            <img class="aspect--1/1 flex-none bg--white" src="{{ r.qr_url | escape }}" alt="Unlock results"><span>Unlock results</span>
           </div>
           {% endif %}
         </div>

@@ -34,7 +34,7 @@ const original=Date.now
 let checks=0
 const save=(name,data)=>{
  const html=liquid.renderSync(template,{...data,trmnl:{user:{time_zone_iana:'Europe/Vienna'}}})
- assert.equal((html.match(/alt="Show results"/g)||[]).length,data.races.filter(r=>r.qr_url).length)
+ assert.equal((html.match(/alt="Unlock results"/g)||[]).length,data.races.filter(r=>r.qr_url).length)
  write(root+name+'.html',html)
  checks++
 }

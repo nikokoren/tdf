@@ -1,7 +1,7 @@
 # Product decisions
 
 - [x] Support a split screen for two followed races, independent reveals and paired pages for larger selections in the studio and feed.
-- [ ] Run a UI consistency check across countdown, race-day, protected finish and results screens. Compare single and paired races on OG, X and colour displays. Check typography, spacing, alignment, category labels, start times and Show results QR placement.
+- [ ] Run a UI consistency check across countdown, race-day, protected finish and results screens. Compare single and paired races on OG, X and colour displays. Check typography, spacing, alignment, category labels, start times and Unlock results QR placement.
 - [ ] Verify on-device split layouts and paging intervals on a TRMNL. Test overlapping stage races and shared CX venues. Add time zones before ordering starts across venues.
 - [ ] Check whether the TRMNL mobile app can open race preferences or deep-link to the results page. Keep scanning independent of app installation.
 - [ ] Expand stage matching and rest-day detection, verify category coverage outside the WorldTour, check source permissions and add refresh monitoring before deployment.
@@ -25,7 +25,7 @@
 - [x] Verify actual starters, last five individual starts and previous editions. Replace any information that could reveal a protected result (including absences, form, points and title maths) with course features, older history or upcoming dates. No extra check-in.
 - [ ] Test one selected category, both elite races at one venue, separate venues, CX alongside road and a pinned race. Share common venue details while keeping times, results and reveals independent. Check the layouts in monochrome and colour.
 
-## Show results
+## Unlock results
 
 - [ ] Verify QR readability and plugin refresh timing on actual hardware. Scanning is consent to reveal this result on the phone and display. No extra tap or check-in.
 - [ ] Test simultaneous races, stale codes, timed reveals and dated standings with replay viewers. Check for accidental scans from previews.

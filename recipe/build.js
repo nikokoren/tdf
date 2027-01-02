@@ -14,7 +14,7 @@ export const about={
 }
 // For one Worker serving every installation. Nobody needs a key or a setup step.
 export const sharedAbout={...about,description:about.description
-  .replace(/This private recipe uses.*?Keep it private\. /,'Scanning a Show results code reveals that result on all of your displays. ')}
+  .replace(/This private recipe uses.*?Keep it private\. /,'Scanning an Unlock results code reveals that result on all of your displays. ')}
 export const dir='.race-cache/device'
 // TRMNL accepts name=value. The deployed feed expects a capital B in Bearer.
 export const pollingHeader='authorization=Bearer {{ reader_key | strip }}'
