@@ -628,3 +628,10 @@ test('only matching CX meetings share identity, and common categories appear onc
   assert.equal(deviceHeading(a,scope,shared).context,'CX')
   assert.equal(deviceHeading({...b,name:'Tour de France Femmes',discipline:'road',cup_round:null},scope,{}).context,'')
 })
+
+test('finale data for the forecast stays out of the device feed',async()=>{
+  const {forDevice}=await import('./recipe/device.js')
+  const race={distance_km:10,elevation_m:[40,250,1010],finale:{km:40,bearing:[90]}}
+  assert.equal('finale' in forDevice(race),false)
+  assert.equal('finale' in forDevice({...race,view:'results'}),false)
+})

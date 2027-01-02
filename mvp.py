@@ -10,7 +10,7 @@ import time
 from lxml import html, etree
 
 from import_feed import build, quote
-from sources import cx_detail, get, profile, text
+from sources import cx_detail, finale, get, profile, text
 from cycling import refresh
 import wikidata as wd
 
@@ -135,12 +135,18 @@ def enrich_course(detail,e,names,cache):
     if track.exists() and detail.get('distance_km'):
         # Never retain an older profile when a replacement fails validation.
         detail.pop('elevation_m',None)
+        detail.pop('finale',None)
+        last=None
         try:
             samples=profile(track.read_bytes(),expected_km=detail['distance_km'])
+            if not detail.get('stage'):
+                last=finale(track.read_bytes(),expected_km=detail['distance_km'])
         except (etree.XMLSyntaxError, ValueError, TypeError, OverflowError):
             samples=[]
         if samples:
             detail['elevation_m']=samples
+            if last:
+                detail['finale']=last
         else:
             print('Rejected course', e['id'])
 

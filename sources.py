@@ -1,4 +1,5 @@
 """Public calendar and edition-specific detail adapters."""
+import bisect
 from datetime import date
 from hashlib import sha256
 from pathlib import Path
@@ -126,25 +127,65 @@ def stages(doc, event):
             yield day, info, links(row,r'/(stage-|prologue)')
 
 
-def profile(raw, expected_km=None):
-    """Sample by distance along the GPX track, independent of recording frequency."""
-    import bisect
+def route(raw, expected_km=None):
+    """Distances, heights and positions along a GPX track. Empty when the length disagrees."""
     root = etree.fromstring(raw, etree.XMLParser(resolve_entities=False,no_network=True))
-    distances, heights = [], []
+    distances, heights, places = [], [], []
     total = 0
     for point in root.iter('{*}trkpt'):
         ele = point.findtext('{*}ele')
         if ele is None:
             continue
-        lat,lon = (math.radians(float(point.get(k))) for k in ('lat','lon'))
+        place = float(point.get('lat')),float(point.get('lon'))
+        lat,lon = map(math.radians,place)
         if distances:
             total += 6371*math.hypot(lat-y,(lon-x)*math.cos(lat))
         x,y = lon,lat
         distances.append(total)
         heights.append(round(float(ele)))
+        places.append(place)
     if total<=0 or (expected_km is not None and abs(total-expected_km)>max(0.5,expected_km*0.02)):
+        return [],[],[]
+    return distances,heights,places
+
+
+def profile(raw, expected_km=None):
+    """Sample by distance along the GPX track, independent of recording frequency."""
+    distances,heights,_ = route(raw,expected_km)
+    if not distances:
         return []
-    return [heights[bisect.bisect_left(distances,total*(i/100))] for i in range(101)]
+    return [heights[bisect.bisect_left(distances,distances[-1]*(i/100))] for i in range(101)]
+
+
+def finale(raw, expected_km=None, km=40):
+    """The last kilometres in 100 equal steps: heights, road direction and forecast positions.
+
+    Direction is the compass bearing from one step to the next, null where the road
+    doubles back within a step and no single bearing describes it. Counted back from the
+    finish, because published kilometre points and the GPX start rarely agree exactly.
+    """
+    distances,heights,places = route(raw,expected_km)
+    if not distances or distances[-1]<km:
+        return None
+    total = distances[-1]
+
+    def at(distance):
+        i = min(max(bisect.bisect_left(distances,distance),1),len(distances)-1)
+        gap = distances[i]-distances[i-1]
+        share = min(max((distance-distances[i-1])/gap,0),1) if gap else 0
+        return tuple(a+(b-a)*share for a,b in zip(places[i-1],places[i]))
+
+    steps = [at(total-km+km*i/100) for i in range(101)]
+    bearings = []
+    for (lat,lon),(north,east) in zip(steps,steps[1:]):
+        up,right = north-lat,(east-lon)*math.cos(math.radians(lat))
+        straight = 6371*math.radians(math.hypot(up,right))
+        bearings.append(round(math.degrees(math.atan2(right,up)))%360 if straight>=km/400 else None)
+    return dict(km=km,
+                elevation_m=[heights[min(bisect.bisect_left(distances,total-km+km*i/100),len(heights)-1)]
+                             for i in range(101)],
+                bearing=bearings,
+                places=[[round(v,2) for v in steps[i]] for i in (0,25,50,75,100)])
 
 
 def ranked(doc):
@@ -177,6 +218,8 @@ def road_detail(event,day,info,urls):
                     samples = profile(raw)
                     if samples:
                         info['elevation_m'] = samples
+                    if 'stage' not in info and (last:=finale(raw)):
+                        info['finale'] = last
                 except (ValueError,etree.XMLSyntaxError,TypeError):
                     print('Invalid track',track,file=sys.stderr)
         if 'distance_km' not in info:

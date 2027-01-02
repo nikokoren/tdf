@@ -131,7 +131,7 @@ def daily(events, day, discipline=None, category=None):
                 row["distance_km"] = km
             detail = event.get("days", {}).get(day, {})
             for field in ("stage", "rest_day", "cancelled", "route", "terrain", "distance_km",
-                          "elevation_m", "climbs", "start_local", "finish_local",
+                          "elevation_m", "finale", "climbs", "start_local", "finish_local",
                           "departure", "arrival", "cobbles", "venue", "ascent_m"):
                 if field in detail:
                     row[field] = detail[field]

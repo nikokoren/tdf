@@ -34,7 +34,7 @@ export function preferences(params) {
 
 // Send only geometry needed by the small display, keeping the poll response compact.
 export function forDevice(r) {
-  const {cobbles,climbs,elevation_m:points,unlocked,...card}=r
+  const {cobbles,climbs,elevation_m:points,finale,unlocked,...card}=r
   const km=card.distance_km
   if(r.view==='results'||!points?.length||!km)return card
   const min=Math.min(...points),max=Math.max(...points)
