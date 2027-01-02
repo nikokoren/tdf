@@ -8,7 +8,7 @@ import {stringify} from 'yaml'
 export const seed='.race-cache/mvp/feed.sql'
 export const about={
   keyname:'author_bio',field_type:'author_bio',name:'About Flamme Rouge',
-  description:'Follow men’s and women’s road races and cyclocross with course profiles, standings and optional spoiler protection. This private recipe uses your own Cloudflare Worker. Follow the setup guide to create your Private reader key, then copy it from Flamme-Rouge-device/reader.txt. Keep it private. For help, open an issue on GitHub. Forecasts by Open-Meteo (https://open-meteo.com), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Values rounded and precipitation aggregated.',
+  description:'Follow the men’s and women’s one-day classics and cyclocross, with course profiles, standings and optional spoiler protection. This private recipe uses your own Cloudflare Worker. Follow the setup guide to create your Private reader key, then copy it from Flamme-Rouge-device/reader.txt. Keep it private. More races will follow in early 2027. On our radar: Paris-Nice, Tirreno-Adriatico, Tour of the Alps, Giro d’Italia, Tour Auvergne-Rhône-Alpes, Tour de Suisse, Tour de France, Tour of Austria, Deutschland Tour and Vuelta a España, including the women’s editions of the Giro, Tour de Suisse, Tour de France and Vuelta. Would you like to follow another race? Open an issue on GitHub and we’ll see if we can add it. That’s the place for help, too. Forecasts by Open-Meteo (https://open-meteo.com), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Values rounded and precipitation aggregated.',
   github_url:'https://github.com/nikokoren/tdf',
   learn_more_url:'https://github.com/nikokoren/tdf/blob/main/recipe/START-HERE.md'
 }
