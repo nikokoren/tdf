@@ -92,3 +92,14 @@
 .screen--lg.screen--portrait .fr .fr-half_horizontal .fr-one{width:245px;height:245px}
 .screen--portrait .fr .fr-half_horizontal .fr-rider>:last-child{text-align:right}
 .screen--portrait .fr .fr-quadrant .fr-rider{column-gap:0}
+/* The words that go with a QR code: under it, or beside it where the view is too shallow. */
+.fr .fr-s .fr-lock{gap:1cqh}
+.fr .fr-half_horizontal .fr-lock,.fr .fr-half_vertical .fr-lock:has(.fr-brk){flex-direction:row;justify-content:center;align-items:center;gap:2.5cqw}
+.fr .fr-half_horizontal .fr-lock .fr-brk,.fr .fr-half_vertical .fr-brk,.fr .fr-quadrant .fr-main2:not(.fr-lock) .fr-brk{display:block}
+.screen--portrait .fr .fr-s:not(.fr-quadrant) .fr-lock{flex-direction:column;gap:2cqh}
+.screen--portrait .fr .fr-s .fr-main2 .fr-brk{display:inline}
+.screen--portrait:not(.screen--lg) .fr .fr-quadrant .fr-lock{gap:1px}
+.screen--portrait:not(.screen--lg) .fr .fr-quadrant .fr-lock img{margin-top:-5px}
+.screen--lg.screen--portrait .fr .fr-quadrant .fr-lock{flex-direction:row;justify-content:center;align-items:center;gap:5cqw}
+.screen--lg.screen--portrait .fr .fr-quadrant .fr-lock .fr-brk{display:block}
+.screen--lg.screen--portrait .fr .fr-quadrant .fr-lock .fr-code{width:calc(245px/1.8);height:calc(245px/1.8)}

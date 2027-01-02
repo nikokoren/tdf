@@ -20,7 +20,7 @@ Poll GET /feed with Authorization set to Bearer followed by a space and reader.l
 
 New pairings created by `pair.js` default to Show all and a three-hour timed delay. Existing installations with no recorded defaults retain hidden mode and a 24-hour timed delay. Explicit parameters override defaults at the next successful poll.
 
-- ?mode=hidden (also smart) hides results until someone opens Show results.
+- ?mode=hidden (also smart) hides results until someone opens Unlock results.
 - ?mode=timed&hours=12 reveals each result 12 hours after first import, or sooner on scan.
 - ?mode=live shows available results without QR codes.
 
@@ -35,8 +35,8 @@ The time slot uses `start_local` while `status` is `scheduled`, displays FINISHE
 | Mode | When the result arrives | When the results view replaces the course |
 | --- | --- | --- |
 | Show all | Show standings immediately | First poll with the result |
-| Timed | Keep the course and add Show results | First poll after `reveal_at` (Unix seconds), or an earlier scan |
-| Spoiler-free | Keep the course and add Show results | Only a scan of this result |
+| Timed | Keep the course and add Unlock results | First poll after `reveal_at` (Unix seconds), or an earlier scan |
+| Spoiler-free | Keep the course and add Unlock results | Only a scan of this result |
 
 At midnight the next agenda replaces the old one even if a delay is pending. A past deadline can make a dated prior GC eligible. A calendar change alone never unlocks a hidden result. Each race on a shared screen follows its own publication time and scan progress.
 

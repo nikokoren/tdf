@@ -429,7 +429,7 @@ test('device markup includes the review artwork and only public route annotation
   assert.match(firstFrame,/<svg class="fr-profile"/)
   assert.match(firstFrame,/Arenberg/)
   assert.match(firstFrame,/PARIS-ROUBAIX/)
-  assert.doesNotMatch(firstFrame,/Show results|FORBIDDEN/)
+  assert.doesNotMatch(firstFrame,/Unlock results|FORBIDDEN/)
   assert.match(template,/Arenberg/)
   assert.doesNotMatch(template,/FORBIDDEN-|%%[A-Z]+%%/)
   assert.equal(forDevice(race).distance_km,258.3)
@@ -461,7 +461,7 @@ test('the Full file copied directly from Git contains the fonts and maps both Ro
     assert.ok(html.includes(first)&&!html.includes(other))
     assert.match(html,/class="fr-profile"/)
     assert.match(html,/FIRST COBBLES/)
-    assert.doesNotMatch(html,/HIGH POINT|Show results|\/\s+\//)
+    assert.doesNotMatch(html,/HIGH POINT|Unlock results|\/\s+\//)
     race.start_day='2027-04-11'
     const fallback=render()
     assert.doesNotMatch(fallback,/FIRST COBBLES/)
@@ -511,10 +511,10 @@ test('the first Liquid frame supplies a fixed mask and a single stage-specific c
   const card={stage:'9',status:'scheduled',header:{title:'Tour'},qr_day:'2026-07-06',qr_stage:'8',
     qr_url:'https://example.test/qr',start_gc:{stage:'8',day:'2026-07-06',hidden:true,rows:['1. Forbidden']}}
   const render=()=>engine.renderSync(template,{date:day,total:1,races:[card]}).split('</style>')[1].split('<script>')[0]
-  assert.match(render(),/fr-mask[\s\S]*Standings hidden[\s\S]*Yesterday · Stage 8[\s\S]*<img[\s\S]*Show results/)
+  assert.match(render(),/fr-mask[\s\S]*Standings hidden[\s\S]*Yesterday · Stage 8[\s\S]*<img[\s\S]*Unlock results/)
   assert.doesNotMatch(render(),/Forbidden/)
   card.reveal_at=1783424290
-  assert.match(render(),/Auto-reveal[\s\S]*<img[\s\S]*Show results/)
+  assert.match(render(),/Auto-reveal[\s\S]*<img[\s\S]*Unlock results/)
 })
 
 test('Full and studio choose the leading information from the visible lineup',async()=>{

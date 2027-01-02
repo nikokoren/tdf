@@ -160,7 +160,7 @@ const fill=(markup,resources)=>markup.replace(/%%([A-Z]+)%%/g,(_,key)=>{
 // names its own portrait step right after the pair keeps it.
 const narrower={xsmall:'xxsmall',small:'xsmall',base:'small',large:'base',xlarge:'base',xxlarge:'large',xxxlarge:'xlarge'}
 const portrait=markup=>markup
-  .replace(/\bvalue--([a-z]+) lg:value--[a-z]+(?! lg:portrait:)/g,(pair,step)=>pair+' lg:portrait:value--'+step+' portrait:value--'+narrower[step])
+  .replace(/\bvalue--([a-z]+) lg:value--[a-z]+\b(?! lg:portrait:)/g,(pair,step)=>pair+' lg:portrait:value--'+step+' portrait:value--'+narrower[step])
   .replace(/\blabel label--large lg:title--large(?! lg:portrait:)/g,'$& lg:portrait:label--large portrait:label--base')
   .replace(/\blabel lg:label--xlarge(?! lg:portrait:)/g,'$& lg:portrait:label--large')
 export function smallView(size){

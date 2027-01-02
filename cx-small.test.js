@@ -68,6 +68,8 @@ for(const size of sizes)test(size+' gives every text pair a step for upright scr
   assert.ok(pairs.length>30)
   for(const pair of pairs)assert.match(pair,/ lg:portrait:/,pair)
   assert.doesNotMatch(markup,/undefined/)
+  // The builder once cut value--base to value--bas; only real framework sizes may appear.
+  for(const [,step] of markup.matchAll(/(?:value|label|title)--([a-z]+)/g))assert.match(step,/^(x{0,3}large|base|x{0,2}small)$/)
 })
 
 test('the full layout draws the elevation chart and fits TRMNL',()=>{
@@ -85,7 +87,7 @@ for(const size of sizes)test(size+' uses the accent like the full screen',async(
   assert.deepEqual(accented(await slide('season')),['CX WORLD CUP · R9/12','NEXT ROUNDS','SUN 17 JAN'])
   assert.deepEqual(accented(await slide('form-men')),['CX WORLD CUP · R9/12','RIDER FORM · MEN','1','1'])
   const done=accented(await render(size,{total:2,races:[race('women','13:40',podium),race('men','15:10',code)]}))
-  assert.deepEqual(done,['CX WORLD CUP · R9/12','PODIUM','1','2','3','FINISHED'])
+  assert.deepEqual(done,['CX WORLD CUP · R9/12','PODIUM','1','2','3','FINISHED','UNLOCK'])
 })
 
 test('the last round has no empty Next rounds screen',()=>{
@@ -94,4 +96,12 @@ test('the last round has no empty Next rounds screen',()=>{
   assert.ok(cxPanels([last],null,cup,false,now).includes('season'))
   assert.ok(!cxPanels([last],null,{...cup,dates:[]},false,now).includes('season'))
   assert.ok(!cxPanels([last],null,{...cup,dates:[]},false,now-5*86400000).includes('season'))
+})
+
+for(const size of sizes)test(size+' says what a result code is for',async()=>{
+  const locked=(category,time)=>race(category,time,code)
+  assert.equal(text(await render(size,{total:2,races:[locked('women','13:40'),locked('men','15:10')]})).match(/UNLOCK RESULTS/g)?.length,2)
+  const single=text(await render(size,{total:1,races:[locked('men','15:10')]}))
+  assert.match(single,/SCAN TO UNLOCK RESULT/)
+  assert.doesNotMatch(single,/SCAN FOR RESULT/)
 })

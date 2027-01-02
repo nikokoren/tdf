@@ -54,7 +54,7 @@ Existing installations only need the matching Full markup and Worker. Keep your 
 
 - The next World Cup meeting opens with the season calendar, then rotates through the course, schedule and permitted standings. Inside 72 hours the start times lead, with forecasts when every selected race has one. Verified rider form can enter this rotation.
 - Race morning starts with large local clocks. Once a scheduled start passes the course takes the lead. Scheduled times do not establish that racing is underway. Results require a published podium.
-- A verified finish stops rotation for the meeting. Each elite race has independent standings, timer and Show results code. At midnight in the selected timezone the feed picks the new day.
+- A verified finish stops rotation for the meeting. Each elite race has independent standings, timer and Unlock results code. At midnight in the selected timezone the feed picks the new day.
 - With a 15-minute refresh, an observed poll in a new quarter-hour advances one slot. Missed polls never jump over panels. Mixed venues and road races retain ordinary paging.
 
 The private replay test expects `.race-cache/koksijde.json` containing two Wrangler D1 JSON result sets. Select day and races from agenda for 20–29 December 2026 and all results for 20 December 2026. Run `node recipe/check-cx.mjs`, then `python3 recipe/check_cx_display.py` with local TRMNL framework assets. The test simulates publication times and scans against in-memory SQLite. Keep the results and replay images private.
