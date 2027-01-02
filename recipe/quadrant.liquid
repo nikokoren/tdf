@@ -136,6 +136,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .fr .fr-col .fr-banner{padding:1.15cqw 1.4cqw}
 .fr .fr-rank{background:var(--card);border-bottom:1px solid var(--muted);padding:0 1.4cqw}
 .fr .fr-solo .fr-rank{padding-left:2.8cqw}
+.fr .fr-solo .fr-rank .fr-gap{font-size:inherit}
 .fr .fr-panel{background:var(--card);padding:1.8cqw 2.1cqw;gap:1.4cqw}
 .fr .fr-accent{color:var(--accent)}
 .fr .fr-meet{height:10cqh}
@@ -304,7 +305,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .screen--portrait .fr .fr-alt{width:11cqw}
 .screen--portrait .fr .fr-plot:has(.fr-alt)+.fr-scale,.screen--portrait .fr .fr-waypoints:has(~.fr-plot .fr-alt){margin-left:11cqw}
 .screen--portrait .fr .fr-card:not(.fr-small) .fr-head{height:auto;flex-wrap:wrap;padding-block:2cqh;row-gap:1.5cqh}
-.screen--portrait .fr .fr-card:not(.fr-small) .fr-stage{flex-basis:100%}
+.screen--portrait .fr .fr-card:not(.fr-small) :is(.fr-stage,.fr-grow:has(+.fr-stats>div+div)){flex-basis:100%}
+.screen--portrait .fr .fr-small .fr-grow+.fr-grow{flex-grow:.5}
 .screen--portrait .fr .fr-head .fr-clock:not(:has([data-shift])){width:auto}
 .screen--portrait .fr .fr-tag{width:21cqw}
 .screen--portrait .fr .fr-columns:not(.fr-small .fr-columns){flex-direction:column}
