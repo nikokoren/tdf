@@ -82,5 +82,14 @@ test('two displays of one account rotate independently',async t=>{
 test('the shared recipe describes itself without a key',()=>{
   assert.match(about.description,/Private reader key/)
   assert.doesNotMatch(sharedAbout.description,/key|Worker|reader|private/i)
+  for(const bio of [about,sharedAbout])assert.match(bio.description,/Tirreno-Adriatico.*Reach out[\s\S]*CC BY 4\.0<\/a>, values rounded/)
   assert.match(sharedAbout.description,/CC BY 4\.0/)
+})
+
+test('leaving out the replay and priority fields shows the same as their defaults',async()=>{
+  const {feed}=fixture()
+  const strip=async q=>{const {races,...rest}=await feed(q);return JSON.stringify({...rest,races:races.map(({qr_url,...r})=>r)})}
+  const full=await strip('&user=5&display=A&priority=auto&replay=today&phase=week&run=1')
+  assert.equal(await strip('&user=6&display=A&priority=&replay=&phase=&run='),full)
+  assert.equal(await strip('&user=7&display=A'),full)
 })

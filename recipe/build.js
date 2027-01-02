@@ -7,18 +7,21 @@ import {pathToFileURL} from 'node:url'
 import {stringify} from 'yaml'
 
 export const seed='.race-cache/mvp/feed.sql'
-// TRMNL shows this text as HTML on the recipe page. The address becomes a mail icon.
+export const title='Flamme Rouge: Cycling Race Tracker'
+// Niko's text for the recipe page, 2 January 2027. TRMNL shows it as HTML and turns
+// the address into a mail icon.
 const pitch=[
-  'Your front row seat to the classics and the cyclocross season. Flamme Rouge gives every type of race its own handcrafted screens, for men and women, in every TRMNL size, upright or on its side.',
-  '<b>A countdown that builds.</b> In the days before a race, the screens change with every refresh. Classics show the full course, the climbs and cobbles of the last 40 km, when to tune in and last year’s podium, with a forecast for the finale as race day gets close. Cyclocross brings the circuit map, rider form, World Cup standings and how muddy it is likely to get.',
-  '<b>Race day at a glance.</b> Start times in your time zone, and for the classics the expected time of every climb and sector in the finale, so you never miss the decisive move.',
-  '<b>Spoiler-free, if you like.</b> Watching later? Results stay hidden until you scan the code on the screen. Or let them appear after a delay, or show everything right away. It’s your call.',
-  'More races will follow in early 2027. On our radar: Paris-Nice, Tirreno-Adriatico, Tour of the Alps, Giro d’Italia, Tour Auvergne-Rhône-Alpes, Tour de Suisse, Tour de France, Tour of Austria, Deutschland Tour and Vuelta a España, including the women’s editions of the Giro, Tour de Suisse, Tour de France and Vuelta. Is your favorite missing? Reach out via the options linked below and we’ll see if we can add it. That’s the place for help, too.'
+  'Your front-row seat to the classics and cyclocross. Flamme Rouge turns your TRMNL into a race companion, with handcrafted screens for every race*.',
+  '<b>The build-up is part of the race.</b><br>Screens evolve with every refresh as race day approaches. For the classics, follow the full course, the climbs and cobbled sectors in the decisive final 40 km, last year’s podium and a weather forecast for the finale. For cyclocross, get the circuit map, rider form, World Cup standings and expected mud conditions.',
+  '<b>Never miss the decisive moment.</b><br>See start times in your local time zone and, for the classics, estimated arrival times at every climb and sector in the finale.',
+  '<b>No spoilers unless you want them.</b><br>Scan the QR code to reveal results when you’re ready, set an automatic delay, or show everything immediately.',
+  '*More races will follow in early 2027. On our radar: Paris-Nice, Tirreno-Adriatico, Tour of the Alps, Giro d’Italia, Tour Auvergne-Rhône-Alpes, Tour de Suisse, Tour de France, Tour of Austria, Deutschland Tour and Vuelta a España, including the women’s editions of the Giro, Tour de Suisse, Tour de France and Vuelta. Is your favorite missing? Reach out via the options linked below and we’ll see if we can add it.'
 ]
-const credit='Times marked with ~ are estimates. Forecasts by <a href="https://open-meteo.com">Open-Meteo</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, values rounded.'
+// The license asks to mention changes, and the screens round the numbers.
+const credit='Weather forecasts by <a href="https://open-meteo.com">Open-Meteo</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, values rounded.'
 const setup='This private recipe uses your own Cloudflare Worker. Follow the <a href="https://github.com/nikokoren/tdf/blob/main/recipe/START-HERE.md">setup guide</a> to create your Private reader key, then copy it from Flamme-Rouge-device/reader.txt. Keep it private.'
-const bio=parts=>({keyname:'author_bio',field_type:'author_bio',name:'About Flamme Rouge',
-  description:parts.join('<br/><br/>'),category:'sports,calendar',email_address:'isarworks@gmail.com'})
+const bio=parts=>({keyname:'author_bio',field_type:'author_bio',name:'About This Plugin',
+  description:parts.join('<br><br>\n'),category:'sports,calendar',email_address:'isarworks@gmail.com'})
 export const about=bio([...pitch,setup,credit])
 // For one Worker serving every installation. Nobody needs a key or a setup step.
 export const sharedAbout=bio([...pitch,credit])
@@ -74,6 +77,9 @@ export function build(origin,{shared=false,today=new Date().toISOString().slice(
     options:[{'Classics':'series:worldtour'},{'CX World Cup':'series:cup'},
       {'All road':'series:road'},{'All cyclocross':'series:cx'},
       ...[...editions].map(([id,label])=>({[label]:id}))]})
+  // The public recipe stops here. Without the fields below the feed shows today's
+  // races and splits a shared screen by itself.
+  if(!shared){
   select('priority','Shared screen',{auto:'Automatic',equal:'Equal split',women:'Prioritize women',men:'Prioritize men'},
     {description:'Category priority only applies when both categories are followed. A single race always fills the screen.'})
   select('replay','Calendar',{today:'Today and upcoming races',omloop:'Replay · Omloop Nieuwsblad 2026',
@@ -84,8 +90,9 @@ export function build(origin,{shared=false,today=new Date().toISOString().slice(
     finish:'After the finish',elapsed:'Reveal delay over'})
   fields.push({keyname:'run',name:'Replay number',field_type:'number',min:1,max:999999,default:1,
     description:'Change this number for fresh replay QR codes. It has no effect on live results.'})
+  }
   const customFields=fieldsYaml(fields)
-  const settings=['---','name: Flamme Rouge','strategy: polling','refresh_interval: 15',
+  const settings=['---','name: '+JSON.stringify(title),'strategy: polling','refresh_interval: 15',
     'polling_url: '+JSON.stringify(poll),'polling_verb: GET',...(shared?[]:['polling_headers: '+JSON.stringify(pollingHeader)]),
     'no_screen_padding: "yes"','dark_mode: "no"','custom_fields:',customFields].join('\n')
   const files={'settings.yml':strToU8(settings),'full.liquid':strToU8(markup),
