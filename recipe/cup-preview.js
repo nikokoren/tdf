@@ -1,4 +1,5 @@
 import {groups} from '../studio/standings.js'
+import {memo} from './memo.js'
 
 function leaders(snapshot){
   const lines=groups(snapshot)['World Cup']
@@ -20,16 +21,22 @@ export async function cupPreview(db,today,day,events,accepts,reader,mode,cutoff)
   if(!first?.cup_round||!events.every(r=>r.discipline==='cx'&&r.classification==='CDM'&&
     r.name===first.name&&r.cup_round===first.cup_round))return
   const year=Number(day.slice(0,4))-(day.slice(5,7)<'07'?1:0)
-  const {results}=await db.prepare(`SELECT a.day,e.value event,r.stage,r.standings,p.stage seen,t.at
+  // The whole season once for everybody, then only this reader's own scans.
+  const season=await memo(db,'cup/'+year,async()=>(await db.prepare(`SELECT a.day,e.value event,r.stage,r.standings,t.at
     FROM agenda a,json_each(a.races) e
     LEFT JOIN results r ON r.race=json_extract(e.value,'$.id') AND r.day=a.day
-    LEFT JOIN progress p ON p.reader=?1 AND p.race=r.race
     LEFT JOIN published t ON t.race=r.race AND t.stage=r.stage
-    WHERE a.day>=?2 AND a.day<?3 AND a.day<>?4 AND json_extract(e.value,'$.classification')='CDM'
+    WHERE a.day>=?1 AND a.day<?2 AND json_extract(e.value,'$.classification')='CDM'
     AND json_extract(e.value,'$.discipline')='cx' ORDER BY a.day`)
-    .bind(reader,year+'-07-01',(year+1)+'-07-01',day).all()
+    .bind(year+'-07-01',(year+1)+'-07-01').all()).results.map(({event,...row})=>{
+      const {id,name,category,discipline,classification,cup_round,cancelled,rest_day}=JSON.parse(event)
+      return {...row,r:{id,name,category,discipline,classification,cup_round,cancelled,rest_day}}
+    }))
+  const seen=mode==='live'?{}:Object.fromEntries((await db.prepare(`SELECT race,stage FROM progress WHERE reader=?1
+    AND race IN (SELECT value FROM json_each(?2))`)
+    .bind(reader,JSON.stringify(season.filter(x=>x.stage).map(x=>x.r.id))).all()).results.map(p=>[p.race,p.stage]))
   const dates=[],tables=[],forms=[]
-  const rows=results.map(row=>({...row,r:JSON.parse(row.event)}))
+  const rows=season.filter(x=>x.day!==day).map(x=>({...x,seen:x.stage?seen[x.r.id]:undefined}))
   for(const {day:d,r} of rows){
     if(d<=day||r.cancelled||r.rest_day||!accepts(r))continue
     const venue=r.name.replace(/^UCI World Cup /,'')

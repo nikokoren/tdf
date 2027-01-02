@@ -1,5 +1,6 @@
 import {roadQueue,saveRoad} from './road-ingest.js'
 import {publishProgramme,duePreviews} from './previews.js'
+import {upkeep} from './upkeep.js'
 // The only authorized writer is the scheduled runner on the original main branch.
 import {createRemoteJWKSet,jwtVerify} from 'jose'
 const issuer='https://token.actions.githubusercontent.com'
@@ -74,7 +75,10 @@ export async function ingest(request,db,today,env){
     return new Response(null,{status:403})
   if(request.method==='GET'&&request.headers.get('X-FR-Previews')==='due')
     return Response.json(await duePreviews(db,today,Date.now()),{headers:{'Cache-Control':'no-store'}})
-  if(request.method==='GET')return Response.json(await pending(db,today,Date.now()),{headers:{'Cache-Control':'no-store'}})
+  if(request.method==='GET'){
+    await upkeep(db,today).catch(()=>console.warn('upkeep failed'))
+    return Response.json(await pending(db,today,Date.now()),{headers:{'Cache-Control':'no-store'}})
+  }
   if(request.method!=='POST')return new Response(null,{status:405})
   const length=Number(request.headers.get('Content-Length'))
   if(!length||length>4096)return new Response(null,{status:413})

@@ -1,4 +1,5 @@
 import {cxPanels} from './recipe/cx-panels.js'
+import {memo} from './recipe/memo.js'
 import {cupPreview} from './recipe/cup-preview.js'
 import {passages} from './recipe/road-ingest.js'
 import {previewFields} from './recipe/previews.js'
@@ -24,7 +25,7 @@ async function hash(key) {
 // Who is polling? A reader key is checked against its pairing. Without one, a
 // shared Worker derives a private token from the TRMNL account ID. The ID can be
 // guessed but the token cannot, and only hashes of the token reach the database.
-export async function identify(request,url,db,env){
+export async function identify(request,url,env){
   const key=(request.headers.get('Authorization')||'').replace(/^Bearer\b/,'').trim()
   // A mistyped key must fail visibly instead of starting a second, empty history.
   if(key)return /^[a-f0-9]{64}$/.test(key)?{token:key,reader:await hash(key)}:null
@@ -34,9 +35,26 @@ export async function identify(request,url,db,env){
   const salt=await crypto.subtle.importKey('raw',encode(env.USER_SALT),{name:'HMAC',hash:'SHA-256'},false,['sign'])
   const derived=Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',salt,encode('trmnl-user/'+user))),
     b=>b.toString(16).padStart(2,'0')).join('')
-  const reader=await hash(derived)
-  await db.prepare('INSERT OR IGNORE INTO installs VALUES(?,?)').bind(reader,await hash('phone/'+derived)).run()
-  return {token:derived,reader}
+  return {token:derived,reader:await hash(derived),account:true}
+}
+
+// Limits apply per Cloudflare location and are approximate. They only need to
+// stop runaway polling and invented account numbers, not count exactly.
+async function within(limiter,key){
+  if(!limiter)return true
+  try{return (await limiter.limit({key})).success}catch{return true}
+}
+const tooMany=()=>new Response('Too many requests',{status:429,headers:{...headers,'Retry-After':'60'}})
+
+// Write once a day per account at most. A first visit creates it.
+async function register({token,reader},install,today,db,env){
+  if(!install){
+    if(!await within(env.NEW_ACCOUNTS,'new'))return false
+    await db.prepare('INSERT OR IGNORE INTO installs VALUES(?,?)').bind(reader,await hash('phone/'+token)).run()
+  }
+  if(!(install?.seen>=today))await db.prepare(`INSERT INTO accounts VALUES(?1,?2)
+    ON CONFLICT(reader) DO UPDATE SET seen=excluded.seen`).bind(reader,today).run()
+  return true
 }
 
 const fail = status => new Response('Unavailable',{status,headers})
@@ -85,18 +103,21 @@ async function notify(env, reader) {
 // result points to the next round in that category, not a local race in between.
 async function nextCyclocross(db, today, race, selection, classifications) {
   const classes = race.classification === 'CDM' ? ['CDM'] : classifications
-  const row = await db.prepare(`SELECT a.day, event.value AS next_event
-    FROM agenda a, json_each(a.races) event
-    WHERE a.day > ?1 AND json_extract(event.value,'$.discipline')='cx'
-      AND json_extract(event.value,'$.category')=?2
-      AND NOT coalesce(json_extract(event.value,'$.rest_day'),0)
-      AND NOT coalesce(json_extract(event.value,'$.cancelled'),0)
-      AND (?3='[]' OR json_extract(event.value,'$.id') IN (SELECT value FROM json_each(?3)))
-      AND (?4='[]' OR json_extract(event.value,'$.classification') IN (SELECT value FROM json_each(?4)))
-    ORDER BY a.day, json_extract(event.value,'$.start_utc') IS NULL,
-      json_extract(event.value,'$.start_utc'), json_extract(event.value,'$.name')
-    LIMIT 1`).bind(today,race.category,JSON.stringify([...selection]),JSON.stringify(classes)).first()
-  if(row)return scheduleSummary(row.day,JSON.parse(row.next_event))
+  const key='next-cx/'+(await hash(JSON.stringify([today,race.category,[...selection],classes]))).slice(0,32)
+  return memo(db,key,async()=>{
+    const row = await db.prepare(`SELECT a.day, event.value AS next_event
+      FROM agenda a, json_each(a.races) event
+      WHERE a.day > ?1 AND json_extract(event.value,'$.discipline')='cx'
+        AND json_extract(event.value,'$.category')=?2
+        AND NOT coalesce(json_extract(event.value,'$.rest_day'),0)
+        AND NOT coalesce(json_extract(event.value,'$.cancelled'),0)
+        AND (?3='[]' OR json_extract(event.value,'$.id') IN (SELECT value FROM json_each(?3)))
+        AND (?4='[]' OR json_extract(event.value,'$.classification') IN (SELECT value FROM json_each(?4)))
+      ORDER BY a.day, json_extract(event.value,'$.start_utc') IS NULL,
+        json_extract(event.value,'$.start_utc'), json_extract(event.value,'$.name')
+      LIMIT 1`).bind(today,race.category,JSON.stringify([...selection]),JSON.stringify(classes)).first()
+    return row&&scheduleSummary(row.day,JSON.parse(row.next_event))
+  })
 }
 
 // Advance by at most one observed refresh, even if a device sleeps through
@@ -136,7 +157,8 @@ export async function handle(request, db, today, env={}, ctx) {
     const code = qr(0,'L')
     code.addData(url.origin+'/results#'+image[1])
     code.make()
-    return new Response(code.createSvgTag(4),{headers:{...headers,'Content-Type':'image/svg+xml'}})
+    // The same address always draws the same code, so repeats need no drawing.
+    return new Response(code.createSvgTag(4),{headers:{...headers,'Cache-Control':'public, max-age=604800, immutable','Content-Type':'image/svg+xml'}})
   }
   if (url.pathname==='/open' && request.method==='POST') {
     if(request.headers.get('Origin')!==url.origin) return fail(403)
@@ -171,12 +193,15 @@ export async function handle(request, db, today, env={}, ctx) {
     return Response.json(result,{headers})
   }
   if(url.pathname!=='/feed'||request.method!=='GET') return fail(404)
-  const identity=await identify(request,url,db,env)
+  const identity=await identify(request,url,env)
   if(!identity)return fail(401)
   const {token,reader}=identity
-  const defaults=await db.prepare(`SELECT mode,hours FROM installs LEFT JOIN defaults_by_reader USING(reader)
-    WHERE reader=?`).bind(reader).first()
-  if(!defaults)return fail(401)
+  if(!await within(env.POLLS,reader))return tooMany()
+  const install=await db.prepare(`SELECT mode,hours,seen FROM installs LEFT JOIN defaults_by_reader USING(reader)
+    LEFT JOIN accounts USING(reader) WHERE reader=?`).bind(reader).first()
+  if(!install&&!identity.account)return fail(401)
+  if(identity.account&&!await register(identity,install,today,db,env))return tooMany()
+  const defaults=install||{}
   const device=url.searchParams.get('device')==='1'
   const replay=preferences(url.searchParams)
   if(replay===false)return fail(400)
@@ -195,15 +220,16 @@ export async function handle(request, db, today, env={}, ctx) {
   // Expand series once, before the same selection drives headers, today and previews.
   // Keep the synthetic tokens in the set so an empty series cannot match every race.
   if(device&&!replay&&[...selection].some(id=>id.startsWith('series:'))){
-    const {results}=await db.prepare(`SELECT DISTINCT json_extract(e.value,'$.id') AS id
+    const series=JSON.stringify(['road','cx','cup','worldtour'].map(name=>'series:'+name).filter(id=>selection.has(id)))
+    const ids=await memo(db,'series/'+series,async()=>(await db.prepare(`SELECT DISTINCT json_extract(e.value,'$.id') AS id
       FROM agenda a,json_each(a.races) e
       WHERE ('series:' || json_extract(e.value,'$.discipline')) IN (SELECT value FROM json_each(?1))
         OR (json_extract(e.value,'$.discipline')='cx' AND json_extract(e.value,'$.classification')='CDM'
             AND 'series:cup' IN (SELECT value FROM json_each(?1)))
         OR (json_extract(e.value,'$.discipline')='road' AND json_extract(e.value,'$.classification')
             IN ('1.UWT','2.UWT','1.WWT','2.WWT') AND 'series:worldtour' IN (SELECT value FROM json_each(?1)))`)
-      .bind(JSON.stringify([...selection])).all()
-    for(const {id} of results)selection.add(id)
+      .bind(series).all()).results.map(row=>row.id))
+    for(const id of ids)selection.add(id)
   }
   const accepts=r=>(!selection.size || selection.has(r.id)) &&
     ['category','discipline','classification'].every(k=>!url.searchParams.get(k)||url.searchParams.getAll(k).includes(r[k]))
@@ -215,9 +241,10 @@ export async function handle(request, db, today, env={}, ctx) {
     AND (?3='[]' OR json_extract(e.value,'$.discipline') IN (SELECT value FROM json_each(?3)))
     AND (?4='[]' OR json_extract(e.value,'$.classification') IN (SELECT value FROM json_each(?4)))`
   // A quiet day or an odd last page must not change the meaning of the badge.
-  const scope=headingScope((await db.prepare(`SELECT DISTINCT
+  const filterKey=(await hash(JSON.stringify(args))).slice(0,32)
+  const scope=await memo(db,'scope/'+filterKey,async()=>headingScope((await db.prepare(`SELECT DISTINCT
     json_extract(e.value,'$.category') AS category, json_extract(e.value,'$.discipline') AS discipline
-    FROM agenda a, json_each(a.races) e WHERE ${follows}`).bind(...args).all()).results)
+    FROM agenda a, json_each(a.races) e WHERE ${follows}`).bind(...args).all()).results))
   // Continue recovery on quiet days too. Only authenticated calendar polls
   // may trigger provider requests, and a replay never schedules recovery.
   if(device&&!replay&&env.LIVE_CX==='on'&&(!url.searchParams.get('discipline')||url.searchParams.getAll('discipline').includes('cx'))){
@@ -231,9 +258,12 @@ export async function handle(request, db, today, env={}, ctx) {
       mode==='timed' && hours>0 ? Math.floor(Date.now()/1000-hours*3600) : 0
   if(!filtered.length){
     const empty={date:today,total:0,page:0,pages:0,races:[]}
-    const nextDay=from=> db.prepare(`SELECT a.day,a.races FROM agenda a WHERE a.day>?5 AND EXISTS(
-      SELECT 1 FROM json_each(a.races) e WHERE NOT coalesce(json_extract(e.value,'$.rest_day'),0)
-      AND NOT coalesce(json_extract(e.value,'$.cancelled'),0) AND ${follows}) ORDER BY a.day LIMIT 1`).bind(...args,from).first()
+    const nextDay=async from=>{
+      const day=await memo(db,'next/'+from+'/'+filterKey,async()=>(await db.prepare(`SELECT a.day FROM agenda a WHERE a.day>?5 AND EXISTS(
+        SELECT 1 FROM json_each(a.races) e WHERE NOT coalesce(json_extract(e.value,'$.rest_day'),0)
+        AND NOT coalesce(json_extract(e.value,'$.cancelled'),0) AND ${follows}) ORDER BY a.day LIMIT 1`).bind(...args,from).first())?.day)
+      return day&&db.prepare('SELECT day,races FROM agenda WHERE day=?').bind(day).first()
+    }
     const upcomingEvents=row=>orderRaces(JSON.parse(row.races).filter(r=>accepts(r)&&!r.rest_day&&!r.cancelled))
     const next=await nextDay(today)
     if(next){
