@@ -1,5 +1,6 @@
 import {roadQueue,saveRoad} from './road-ingest.js'
 import {publishProgramme,duePreviews} from './previews.js'
+import {dueFinales,publishFinale} from './road-forecast.js'
 import {upkeep} from './upkeep.js'
 // The only authorized writer is the scheduled runner on the original main branch.
 import {createRemoteJWKSet,jwtVerify} from 'jose'
@@ -75,6 +76,8 @@ export async function ingest(request,db,today,env){
     return new Response(null,{status:403})
   if(request.method==='GET'&&request.headers.get('X-FR-Previews')==='due')
     return Response.json(await duePreviews(db,today,Date.now()),{headers:{'Cache-Control':'no-store'}})
+  if(request.method==='GET'&&request.headers.get('X-FR-Previews')==='finale')
+    return Response.json(await dueFinales(db,today,Date.now()),{headers:{'Cache-Control':'no-store'}})
   if(request.method==='GET'){
     await upkeep(db,today).catch(()=>console.warn('upkeep failed'))
     return Response.json(await pending(db,today,Date.now()),{headers:{'Cache-Control':'no-store'}})
@@ -84,6 +87,7 @@ export async function ingest(request,db,today,env){
   if(!length||length>4096)return new Response(null,{status:413})
   const data=await request.json().catch(()=>null)
   if(data?.kind==='programme')return new Response(null,{status:await publishProgramme(db,data)?204:422})
+  if(data?.kind==='finale')return new Response(null,{status:await publishFinale(db,data)?204:422})
   const jobs=await pending(db,today,Date.now())
   const job=jobs.find(j=>j.race===data?.race && j.day===data.day &&
     j.category===data.category && j.source===data.source)

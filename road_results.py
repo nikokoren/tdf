@@ -26,6 +26,22 @@ def build_index(client):
     return days
 
 
+def following(client,key,day):
+    """The next edition of a race. New editions are linked on Wikidata during the winter."""
+    last=client.load([key])[key]
+    linked={wd.value(s)['id'] for s in wd.statements(last,'P156')} or set(client.search('haswbstatement:P155='+key))
+    linked.discard(key)
+    hits=[]
+    for e in client.load(linked).values() if linked else []:
+        series=[wd.unique(x,'P3450') for x in (last,e)]
+        try:
+            if wd.day(e)==day and not (all(series) and series[0]['id']!=series[1]['id']):
+                hits.append(e['id'])
+        except ValueError:
+            continue
+    return hits[0] if len(hits)==1 else None
+
+
 def collect(job,client=None):
     if client is None:
         client=wd.Client('.race-cache/road')
@@ -33,6 +49,11 @@ def collect(job,client=None):
             and r['category']==job['category'] and r['slot']==job['slot']]
     key=entry['source']
     edition=entry['edition']
+    if key.startswith('after:'):
+        key=edition=following(client,key.removeprefix('after:'),job['day'])
+        if not key:
+            print(job['day'],job['category'],'edition not linked yet')
+            return None
     records=client.load([key,edition])
     e=records[key]
     if wd.day(e)!=job['day']:

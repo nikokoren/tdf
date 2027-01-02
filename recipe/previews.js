@@ -2,7 +2,7 @@ import courses from '../planning/cx-course-facts.json' with {type:'json'}
 import venues from '../planning/cx-venues.json' with {type:'json'}
 
 const forecastWindow=72*3600000
-const limits={temp_c:[-60,60],rain_pct:[0,100],precip_mm:[0,300],
+export const limits={temp_c:[-60,60],rain_pct:[0,100],precip_mm:[0,300],
   wind_kmh:[0,300],gust_kmh:[0,400],direction_deg:[0,360],prior_48h_mm:[0,1500]}
 
 function validEntries({count,days,riders,kind,individual=false},day){

@@ -20,7 +20,7 @@ def request(url, token, body=None, previews=False):
     req = Request(url, headers={'User-Agent':'FlammeRouge/0.1 (https://github.com/nikokoren/tdf)', 'Authorization': 'Bearer '+token, 'Content-Type': 'application/json'},
                   data=json.dumps(body).encode() if body is not None else None)
     if previews:
-        req.add_header("X-FR-Previews","due")
+        req.add_header("X-FR-Previews",previews if isinstance(previews,str) else "due")
     with build_opener(NoRedirect).open(req, timeout=20) as res:
         return json.load(res) if res.status != 204 else None
 
@@ -102,5 +102,7 @@ if __name__ == '__main__':
         due_days = dates.intersection(request(ENDPOINT,identity(),previews=True)) if dates and not manual else set()
         print('preview=' + str(manual or bool(due_days)).lower())
         print('days=' + ','.join(sorted(due_days)))
+        from road_forecast import near
+        print('finale=' + str(near(today)).lower())
     else:
         raise SystemExit(run())
