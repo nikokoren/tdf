@@ -1,9 +1,6 @@
 name: Route files
 on:
   workflow_dispatch:
-  push:
-    branches: [route-files]
-    paths: ['route_files.py', '.github/workflows/route-files.yml']
 permissions:
   contents: read
 jobs:
