@@ -225,7 +225,7 @@ export function classicModel(field,{now,day,days=0,tz,single}){
     return other?.finale&&!mine.finale&&near(other)===near(mine)&&near(mine)!=='[]'?other:null
   }
   const races=ordered.map((r,i)=>classicRace(r,{now,day,zone,racing,share:share(i)}))
-  const model={title:spoken(base(ordered[0].name)),over:/UWT|WWT/.test(ordered[0].classification||'')?'WORLD TOUR':'ROAD RACE',
+  const model={title:spoken(base(ordered[0].name)),over:/UWT|WWT/.test(ordered[0].classification||'')?'WORLD TOUR':ordered[0].classification==='CM'?'WORLD CHAMPIONSHIPS':'ROAD RACE',
     day,days,racing,two:races.length>1,named:races.length>1||!single,races}
   if(racing)return model
   const forecasts=ordered.map((r,i)=>forecastFor(r.finale?r:{...r,finale:share(i)?.finale},races[i].list.map(p=>+p.g),now))
