@@ -34,19 +34,29 @@ Added 1 January 2027. The recipe also has a layout for each mashup slot. Paste e
 | Half horizontal | [half_horizontal.liquid](half_horizontal.liquid) |
 | Half vertical | [half_vertical.liquid](half_vertical.liquid) |
 
-All three are generated from `small.template` and `small.css` by `node recipe/artwork.js`, which also takes the fonts, colours and time conversion from `layout.template`. They read the same feed as the full screen and follow its rotation. CX World Cup races have every screen. All other races show start time, podium or QR code only, without course profiles.
+All three are generated from `small.template` and `small.css` by `node recipe/artwork.js`, which also takes the fonts, colours and time conversion from `layout.template`. They read the same feed as the full screen and follow its rotation. CX World Cup races and one-day road races have every screen. All other races show start time, podium or QR code only.
 
 All four layouts work upright and on their side, on the OG and the X. Checked 2 January 2027 with every page in both orientations. An upright X takes the text step of an OG on its side (`lg:portrait:`), an upright OG goes one step further down (`portrait:`), and blocks stack instead of shrinking. In the small views `recipe/artwork.js` adds those steps to every text pair by itself. In `layout.template` they are written by hand, because that file is close to the 100 KB limit. Check both orientations after any layout change.
 
 QR codes are sized for a 49 module code, which fits a Worker address of 34 to 61 characters including `https://`. Any other length makes a code that no longer lands on whole pixels. In that case change the sizes in `small.css`.
 
+## One-day road races
+
+Added 2 January 2027. `recipe/classics.js` turns a race into everything the screens need: expected times, the graph of the last 40 km, which climb names fit, the pages of the week before and how the race was won. `classic.liquid` draws the full screen, `classic-small.liquid` with one file per size draws the small ones, and both share the graph in `finale.liquid`.
+
+- `road-2027.json` is the calendar. It holds one-day races only, with last year's podium. Stage races follow when their screens exist. Dates were checked on 2 January 2027. Paris-Roubaix may still move, see `open` in that file.
+- `road-replays.json` holds the two 2026 races used as replays, with their climbs, sectors and the podium of 2025.
+- `road-calendar.js` reads both and merges them into a day of the `agenda` table by id.
+- A page only appears once its facts are known. Until the routes are published a 2027 race shows its date and last year's podium.
+- A forecast page needs `finale_forecast` on the race, not older than 36 hours and at most three days ahead. Nothing fills that field yet.
+
 ## Update only the full-screen layout
 
-Open the existing private plugin’s markup editor. Replace the **Full** tab with the entire [ready-to-paste full.liquid](full.liquid), save, then refresh. In GitHub use **Copy raw file**. This preserves the polling URL, headers, preferences and QR progress. The first line identifies Flamme Rouge v13. On the men's Roubaix morning replay, look for **30 sectors**, **54.7 km** of cobbles and four numbered flags.
+Open the existing private plugin’s markup editor. Replace the **Full** tab with the entire [ready-to-paste full.liquid](full.liquid), save, then refresh. In GitHub use **Copy raw file**. This preserves the polling URL, headers, preferences and QR progress. The first line identifies Flamme Rouge v17. Choose **Replay · Omloop Nieuwsblad 2026** and **Race morning** and look for the graph of the last 40 km.
 
-Developers can edit `recipe/layout.template` and run `node recipe/artwork.js` from the repository root to regenerate `recipe/full.liquid` from the public review schedule. The command needs no private data. For a custom calendar snapshot, run `node recipe/build.js` after importing the data and use `.race-cache/device/full.liquid` from that build.
+Developers can edit `recipe/layout.template` and run `node recipe/artwork.js` from the repository root to regenerate `recipe/full.liquid`. The command needs no data, every course is drawn from the feed.
 
-Liquid draws the first frame, including the course profile, with scripting disabled. The small script only converts clocks to the device time zone. If it cannot run, **Venue start** and the estimated sector times use the race venue’s time zone. The replay profiles for Roubaix and Tour stages 19 and 20 include detailed route annotations. Other road profiles use the geometry provided by the feed.
+Liquid draws the first frame, including the course profile, with scripting disabled. The small script only converts clocks to the device time zone. If it cannot run, **Venue start** and the estimated sector times use the race venue’s time zone. Course profiles use the geometry provided by the feed.
 
 ## World Cup rotation in v13
 
@@ -90,8 +100,8 @@ Save the settings and enter only the 64-character value from `reader.txt` under 
 ## What to check
 
 - On December 16, 2026 the full selection shows the Antwerp World Cup on December 19 and Koksijde on December 20. Both race times are shown in your TRMNL zone where available. Otherwise the display labels the venue time. The Worker uses the setup computer's zone as a fallback for midnight.
-- Select **Spoiler-free**, **Replay · Tour stage 19** and **Morning**. A QR for an unread **earlier** stage is labeled with that stage. Change to **After the finish** to get stage 19's QR. Scanning opens the real historical result and unlocks the screen on its next poll. Switch to **Tour stage 20** and **Morning** with the same replay number to see what carries forward.
-- Try **Both Paris–Roubaix races** after the finish. Open only one code. The other result should remain protected. The men's solo replay uses the same result and progress. Change the replay number to start over. Replay scans are separate from live progress. **Delay elapsed** simulates the end of a timer in timed mode.
+- Select **Spoiler-free**, **Replay · Omloop Nieuwsblad 2026** and step through the phases: **The week before**, **Race morning**, **During the finale**, **After the finish**. The last one shows a code for each race. Scanning one opens the real result and unlocks that race on the next poll. The other stays hidden.
+- The men's and women's replays of the same race share their progress. Change the replay number to start over. Replay scans are separate from live progress. **Reveal delay over** simulates the end of a timer in timed mode.
 - Return to **Today and upcoming races** before the weekend. Expect a poll every 15 minutes. A hardware wake-up can take longer. Anyone with a visible QR can reveal its race for this installation.
 
 ## Data and timing

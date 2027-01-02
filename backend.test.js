@@ -383,7 +383,8 @@ test('TRMNL fields use column-zero keynames and multiline options in the ZIP and
   ]
   const bio=parse(fieldsYaml([about]))[0]
   assert.equal(bio.field_type,'author_bio')
-  assert.equal(bio.github_url,'https://github.com/nikokoren/tdf')
+  assert.equal(bio.email_address,'isarworks@gmail.com')
+  assert.equal(bio.category,'sports,calendar')
   assert.match(bio.description,/Flamme-Rouge-device\/reader\.txt/)
   const editor=fieldsYaml(fields)
   assert.deepEqual(editor.match(/^- keyname: .+$/gm),['- keyname: picks','- keyname: delay_hours'])
@@ -407,66 +408,36 @@ test('TRMNL polling header authenticates a saved reader key and fails closed on 
   }
 })
 
-test('device markup includes the review artwork and only public route annotations',async()=>{
+test('the Full file copied directly from Git contains the fonts and draws courses from the feed',async()=>{
   const {artwork}=await import('./recipe/artwork.js')
   const {forDevice}=await import('./recipe/device.js')
   const {Liquid}=await import('liquidjs')
-  const {sql}=fixture()
-  const race={name:'Paris-Roubaix',category:'men',distance_km:258.3,elevation_m:Array(101).fill(42),
-    departure:'Compiègne',arrival:'Roubaix',header:{title:'Paris-Roubaix',facts:'258.3 km · 1 sector'},
-    cobbles:[{number:19,name:'Arenberg',km:163,metres:2300}],result:'FORBIDDEN-RESULT',
-    qr_url:'FORBIDDEN-QR',tables:{Podium:['FORBIDDEN-PODIUM']}}
-  sql.prepare('UPDATE agenda SET races=? WHERE day=?').run(JSON.stringify([race]),day)
-  const template=artwork(sql)
-  assert.doesNotMatch(template,/replaceChildren|document.fonts|data-races=|JSON.parse/)
-  const engine=new Liquid({strictFilters:true})
-  const card=forDevice({...race,view:'course',result:null,qr_url:null,tables:null})
-  const hill=forDevice({distance_km:10,elevation_m:[40,250,1010],
-    climbs:['Summit - 10 kilometres at 9.7% - finish - category 1']})
-  assert.deepEqual([hill.course.low,hill.course.peak],[40,1010])
-  assert.deepEqual(hill.course.legend,['Summit · 10 km / 9.7%'])
-  const firstFrame=engine.parseAndRenderSync(template,{date:day,total:1,races:[card]}).split('<script>')[0]
-  assert.match(firstFrame,/<svg class="fr-profile"/)
-  assert.match(firstFrame,/Arenberg/)
-  assert.match(firstFrame,/PARIS-ROUBAIX/)
-  assert.doesNotMatch(firstFrame,/Unlock results|FORBIDDEN/)
-  assert.match(template,/Arenberg/)
-  assert.doesNotMatch(template,/FORBIDDEN-|%%[A-Z]+%%/)
-  assert.equal(forDevice(race).distance_km,258.3)
-  const html=new Liquid({strictFilters:true}).parseAndRenderSync(template,{
-    date:day,races:[{header:{title:'Test "route" </script>'}}]})
-  assert.equal(html.match(/<\/script>/g).length,1)
-  assert.match(html,/data:font\/woff2;base64,/)
-})
-
-test('the Full file copied directly from Git contains the fonts and maps both Roubaix profiles',async()=>{
-  const {artwork}=await import('./recipe/artwork.js')
-  const {Liquid}=await import('liquidjs')
   const raw=readFileSync('recipe/full.liquid','utf8')
   assert.ok(raw===artwork(),'Run node recipe/artwork.js to refresh the public Full markup')
-  assert.doesNotMatch(raw,/%%[A-Z]+%%/)
+  assert.doesNotMatch(raw,/%%[A-Z]+%%|replaceChildren|document.fonts|data-races=|JSON.parse/)
+  assert.ok(Buffer.byteLength(raw)<=100000)
   const fonts=[...raw.matchAll(/data:font\/woff2;base64,([A-Za-z0-9+/=]+)/g)]
   assert.equal(fonts.length,3)
   for(const [i,name] of ['barlow','display','display-ext'].entries()){
     assert.ok(Buffer.from(fonts[i][1],'base64').equals(readFileSync('recipe/'+name+'.woff2')))
   }
   const engine=new Liquid({strictFilters:true})
-  const template=engine.parse(raw)
-  for(const [category,first,other] of [['men','Troisvilles à Inchy','Solesmes à Haussy'],['women','Solesmes à Haussy','Troisvilles à Inchy']]){
-    // The deployed Worker omits distance_km. Header formatting must never select the artwork.
-    const race={name:'Paris–Roubaix',category,start_day:'2026-04-12',course:{peak:149},
-      header:{title:'Paris-Roubaix',facts:'',route:'Start → Roubaix',context:''},start_local:'10:50'}
-    const render=()=>engine.renderSync(template,{date:'2026-04-12',replay:'morning',total:1,races:[race]})
-    const html=render()
-    assert.ok(html.includes(first)&&!html.includes(other))
-    assert.match(html,/class="fr-profile"/)
-    assert.match(html,/FIRST COBBLES/)
-    assert.doesNotMatch(html,/HIGH POINT|Unlock results|\/\s+\//)
-    race.start_day='2027-04-11'
-    const fallback=render()
-    assert.doesNotMatch(fallback,/FIRST COBBLES/)
-    assert.match(fallback,/class="fr-summary flex flex--col /)
-  }
+  const race={name:'Test Race',category:'men',distance_km:258.3,elevation_m:Array(101).fill(42),
+    departure:'Compiègne',arrival:'Roubaix',header:{title:'Test Race',facts:'258.3 km · 1 sector'},
+    classic:{last:{podium:['FORBIDDEN-LAST']}},finale_forecast:{},result:'FORBIDDEN-RESULT'}
+  const card=forDevice({...race,view:'course',result:null,qr_url:null,tables:null})
+  assert.ok(!('classic' in card)&&!('finale_forecast' in card))
+  assert.equal(card.distance_km,258.3)
+  const hill=forDevice({distance_km:10,elevation_m:[40,250,1010],
+    climbs:['Summit - 10 kilometres at 9.7% - finish - category 1']})
+  assert.deepEqual([hill.course.low,hill.course.peak],[40,1010])
+  assert.deepEqual(hill.course.legend,['Summit · 10 km / 9.7%'])
+  const firstFrame=engine.parseAndRenderSync(raw,{date:day,total:1,races:[card]}).split('<script>')[0]
+  assert.match(firstFrame,/<svg class="fr-mini/)
+  assert.match(firstFrame,/TEST RACE/)
+  assert.doesNotMatch(firstFrame,/Unlock results|FORBIDDEN/)
+  const html=engine.parseAndRenderSync(raw,{date:day,races:[{header:{title:'Test "route" </script>'}}]})
+  assert.equal(html.match(/<\/script>/g).length,1)
 })
 
 test('series picks combine with individual races, deduplicate and respect viewer filters',async()=>{

@@ -1,0 +1,73 @@
+<div class="fc">{%assign c = classic%}{%assign shades = 'white,#888' | split: ','%}{%assign ticks = '30,20,10' | split: ','%}
+{%capture tri%}<i class="fc-t"></i>{%endcapture%}{%capture box%}<i class="fc-q"></i>{%endcapture%}
+{%assign mk = 'value value--xsmall lg:value--small'%}{%assign lo = 0%}{%assign po = 2%}{%assign wind = false%}
+{%if c.racing and c.two%}{%assign lo = 1%}{%assign po = 1%}{%assign mk = 'value value--xxsmall lg:value--small lg:portrait:value--xsmall'%}{%endif%}
+{%if c.panel == 'forecast'%}{%assign wind = true%}{%endif%}
+{%capture graphs%}{%for f in c.races%}{%if f.graph%}{%assign sub = 'km'%}{%if wind%}{%assign sub = ''%}{%elsif c.racing and f.list.first.t != ''%}{%assign sub = 'time'%}{%endif%}
+%%FINALE%%{%endif%}~~{%endfor%}{%endcapture%}{%assign graphs = graphs | split: '~~'%}
+{%if c.racing%}
+{%if c.two%}<div class="fr-row flex flex--row flex--between gap--none flex-none fr-strip value value--xsmall lg:title--large"><span>{{c.day | date: "%A %-d %B" | upcase}}</span><span class="fr-accent">{%if replay%}REPLAY{%else%}TODAY{%endif%}</span></div>{%endif%}
+{%for f in c.races%}
+<section class="fr-card flex flex--col flex--stretch-x gap--none grow basis--0{%if c.two%} fr-small{%endif%}">
+<div class="fr-head flex flex--row flex--between flex-none">
+{%if c.two%}<div class="fr-tag value value--small lg:value--base flex flex--row gap--none flex-none text--center">{{f.c}}</div>
+<div class="fr-grow grow basis--0"><div class="fr-title fr-clip title title--large lg:title--xxlarge">{{c.title | escape}}</div></div>
+{%if f.km.size > 0%}<div class="fr-grow basis--0 fc-l" style="flex-grow:.5"><div class="fr-clip fr-facts value value--small">{{f.km}} KM</div></div>{%endif%}
+{%else%}<div class="fr-grow grow basis--0"><div class="fr-clip fr-sub value value--xsmall lg:title--large">{%if c.named%}{{f.c}} / {%else%}{{c.over}} / {%endif%}{%if replay%}REPLAY / {%endif%}<span class="fc-l">{{c.day | date: "%A %-d %B" | upcase}}</span><span class="fc-u">{{c.day | date: "%a %-d %b" | upcase}}</span></div><div class="fr-title fr-clip title title--xlarge lg:value--large">{{c.title | escape}}</div></div>{%endif%}
+<div class="fr-clock fc-c title title--large lg:title--xxlarge text--right flex-none">{{f.status | replace: 'START ', '<span class="fr-sub">START</span> '}}</div>
+</div>
+<div class="fr-body flex flex--row flex--stretch-y grow basis--0">
+{%if f.state == 'time'%}
+<div class="{%if c.two%}fc-pair{%else%}fc-solo{%endif%}">
+<div class="fc-h"><div><div class="fr-title fr-sub value {%if c.two%}value--xsmall lg:value--small{%else%}value--small lg:value--base{%endif%}">{{f.hero[0] | escape}}</div><div class="fc-big value {%if c.two%}value--large lg:value--xlarge{%else%}value--xxlarge lg:value--xxxlarge portrait:value--xlarge lg:portrait:value--xxxlarge{%endif%}">{%if f.hero[2] == '~'%}<s>~</s>{%endif%}{{f.hero[1]}}</div></div>
+{%if c.two != true and f.finish.size > 0 and f.hero[0] != 'FINISH'%}<div class="text--right"><div class="fr-title fr-sub value value--small lg:value--base">FINISH</div><div class="fc-big value value--large lg:value--xxlarge"><s>~</s>{{f.finish}}</div></div>{%endif%}</div>
+{%if f.graph%}{{graphs[forloop.index0]}}
+{%elsif f.route%}<div class="fc-g"><div class="fc-a"><div class="fc-p"><svg viewBox="0 0 1000 100" preserveAspectRatio="none"><polygon points="{{f.route.a}},100 {{f.route.p}} 1000,100" fill="white"/></svg></div></div><div class="fc-x fr-title value value--xxsmall lg:value--xsmall"><span>START</span><span>{{f.km}} KM</span></div></div>
+{%else%}<div class="fc-g fr-title fr-sub value value--small lg:value--base" style="justify-content:center">ROUTE PROFILE TBC</div>{%endif%}
+</div>
+{%elsif f.state == 'hidden'%}
+{%assign rows = '10,43,77' | split: ','%}{%assign cols = '4,38,72' | split: ','%}{%capture lock%}{%if c.two%}%%TEXTURE%%{%else%}<svg width="100%" height="100%"><defs><pattern id="fcp" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0h6v5H0z" fill="currentColor"/></pattern></defs>{%for y in rows%}{%for x in cols%}<rect x="{{x}}%" y="{{y}}%" width="24%" height="13%" fill="url(#fcp)"/>{%endfor%}{%endfor%}</svg>{%endif%}<div class="{%if c.two%}title lg:title--large{%else%}value value--small lg:value--base{%endif%} fr-hidden flex flex--row relative bg--black text--white">%%LOCK%%{{f.lock}}</div>{%endcapture%}
+{%if c.two%}<div class="fr-riders flex flex--col flex--stretch-x flex--evenly gap--none grow basis--0"><div class="fr-mask flex flex--row relative gap--none grow basis--0">{{lock}}</div></div>
+<div class="fr-qr description description--large lg:value--small flex flex--col flex--center flex-none text--center"><img class="aspect--1/1 flex-none bg--white" src="{{f.qr | escape}}" alt="Unlock results"><span>UNLOCK RESULTS</span></div>
+{%else%}<div class="fc-lock"><div class="fr-mask flex flex--row relative gap--none grow basis--0">{{lock}}</div><div class="text--center"><img src="{{f.qr | escape}}" alt="Unlock results"><div class="fr-title value value--small lg:value--base">UNLOCK RESULTS</div></div></div>{%endif%}
+{%elsif f.state == 'show'%}
+<div class="fr-results flex grow basis--0 flex--col flex--stretch-x"><div class="fr-columns flex grow basis--0 flex--row flex--stretch-y fr-solo"><div class="fr-col flex gap--none flex--evenly grow basis--0 flex--col flex--stretch-x fr-podium">
+<div class="fr-banner value value--xsmall lg:value--base flex flex--row flex--between"><span>FINAL PODIUM</span><span>{{f.podium.how}}</span></div>
+{%for p in f.podium.rows%}<div class="fr-rank {%if c.two%}title title--large lg:title--xxlarge{%else%}value value--base lg:value--large{%endif%} flex flex--row flex--left gap--none stretch"><span class="fr-place flex-none w--[6cqw]">{{forloop.index}}</span><span class="fr-clip grow basis--0">{{p.n | escape}}</span><span class="fr-gap flex-none description">{{p.g}}</span></div>{%endfor%}
+</div></div></div>
+{%else%}<div class="fr-panel flex flex--col flex--stretch-x flex--center-y grow basis--0"><div class="title title--xxlarge fr-venue">{{f.status}}</div></div>{%endif%}
+</div></section>
+{%unless forloop.last%}<div class="fr-divider flex flex--row flex-none h--[4cqh]"></div>{%endunless%}
+{%endfor%}
+{%else%}
+{%assign f = c.races.first%}
+<div class="fr-focus flex flex--col flex--stretch-x h--full gap--none">
+<div class="fr-fixed flex flex--row flex--between flex-none"><div><div class="fr-count value value--xlarge lg:value--xxlarge">{%if c.days == 1%}TOMORROW{%else%}IN {{c.days}} DAYS{%endif%}</div><div class="fr-sub value value--xsmall lg:title--large"><span class="fc-l">{{c.day | date: "%A %-d %B" | upcase}}</span><span class="fc-u">{{c.day | date: "%a %-d %b" | upcase}}</span></div></div>
+<div class="text--right"><div class="fr-series value value--xsmall lg:title--large">{{c.over}}</div><div class="fr-title value {%if c.title.size > 18%}value--small lg:value--base{%else%}value--base lg:value--large{%endif%} portrait:value--small lg:portrait:value--base">{{c.title | escape}}</div></div></div>
+<div class="fr-dots flex flex--row flex--center flex-none">{%if c.total > 1%}{%for p in (1..c.total)%}<i{%if p == c.position%} class="fr-on"{%endif%}></i>{%endfor%}{%endif%}</div>
+{%capture who%}{%if c.named%} · {{f.c}}{%endif%}{%endcapture%}
+<div class="fr-tabs flex flex--row flex--between flex-none"><span class="fr-ribbon value value--xsmall lg:value--base">{%case c.panel%}{%when 'course'%}COURSE{%unless c.two%}{{who}}{%endunless%}{%when 'last'%}LAST YEAR’S PODIUM{%unless c.two%}{{who}}{%endunless%}{%when 'finale'%}FINALE{{who}}{%else%}<span{%if c.named%} class="fc-l"{%endif%}>FINALE </span>FORECAST{{who}}{%endcase%}</span>
+<span class="fr-title value value--xsmall lg:value--base">{%if c.panel == 'course'%}{%if c.two%}{%if c.races[0].route or c.races[1].route%}<span class="fc-l"><i class="fc-k"></i>LAST 40 KM</span>{%endif%}{%elsif f.km.size > 0%}{{f.km}} KM{%endif%}{%elsif c.panel == 'last'%}{%unless c.two%}{{f.last.how}}{%endunless%}{%elsif f.from.size > 0%}<span class="fr-sub">LAST 40 KM FROM</span> ~{{f.from}}{%endif%}</span></div>
+<div class="fc-b">
+{%if c.panel == 'course'%}
+{%for f in c.races%}<div class="fc-r{%if c.two%} fc-two{%endif%}">
+{%capture count%}{%if f.climbs > 0%}<span>{{tri}} {{f.climbs}} CLIMBS</span>{%endif%}{%if f.sectors > 0%}<span class="fr-sub">{{box}} {{f.sectors}} {{f.surface}}{%if c.two%}{%if f.surface == 'COBBLE'%}S{%endif%}{%else%} SECTORS{%endif%}</span>{%endif%}{%endcapture%}
+{%if c.two%}<div class="fc-h fr-title value value--small lg:value--base"><span>{{f.c}} <span class="fr-sub">{%if f.km.size > 0%}{{f.km}} KM{%endif%}</span></span><span class="fc-s value value--xsmall lg:value--small">{{count}}</span></div>{%else%}<div class="fc-s fr-title value value--base lg:value--large portrait:value--small lg:portrait:value--base">{{count}}</div>{%endif%}
+<div class="fc-a fc-full">{%if f.route%}<div class="fr-title fc-last value value--xxsmall lg:value--xsmall" style="left:{{f.cut}}%">LAST 40 KM</div><div class="fc-p">{%for shade in shades%}{%if shade == "white" or f.route.part != true%}<svg viewBox="0 0 1000 100" preserveAspectRatio="none"{%if shade != "white"%} style="clip-path:inset(0 {{100 | minus: f.cut}}% 0 0)"{%endif%}><polygon points="{{f.route.a}},100 {{f.route.p}} 1000,100" fill="{{shade}}"/></svg>{%endif%}{%endfor%}</div>{%endif%}
+{%if f.route == nil or f.route.part%}<div class="fr-title fr-sub fc-tbc value value--xsmall lg:value--small">ROUTE PROFILE TBC</div>{%endif%}</div>
+<div class="fc-ticks">{%for x in f.up%}<i class="fc-t" style="left:{{x}}%"></i>{%endfor%}{%for x in f.rough%}<i class="fc-q" style="left:{{x}}%"></i>{%endfor%}</div></div>{%endfor%}
+{%elsif c.panel == 'last'%}
+<div class="fc-years">{%for f in c.races%}{%if f.last%}<div class="fc-year">{%if c.two%}<div class="fc-h fr-title value value--small lg:value--base"><span>{{f.c}}</span><span class="fr-accent">{{f.last.how}}</span></div>{%endif%}<div class="fc-rows">
+{%for p in f.last.rows%}<div class="fc-row fr-title value {%if c.two%}value--xsmall lg:value--base portrait:value--small lg:portrait:value--base{%else%}value--base lg:value--large{%endif%}"><span class="fr-sub">{{forloop.index}}</span><span class="fr-clip grow">{%if c.two%}<span class="fc-l">{{p.n | slice: 0}}. {{p.s | escape}}</span><span class="fc-u">{{p.n | escape}}</span>{%else%}{{p.n | escape}}{%endif%}</span><span class="fr-sub">{{p.g}}</span></div>{%endfor%}</div></div>{%endif%}{%endfor%}</div>
+{%else%}
+{%if c.panel == 'finale'%}
+<div class="flex-none"><div class="fr-accent fr-title fc-big value value--large lg:value--xxlarge">{%if f.list.size > 0%}{{f.list.size}} {{f.kind}}{%if f.kind == 'CLIMBS'%} IN 40 KM{%endif%}{%else%}THE LAST 40 KM{%endif%}</div>{%if f.list.size > 0%}<div class="value value--xsmall lg:value--base">LAST ONE: {{f.list.last.n | escape}}, {{f.list.last.g}} KM TO GO</div>{%endif%}</div>
+{%else%}{%assign w = f.forecast%}
+<div class="fc-h"><div><div class="fr-title fr-sub value value--xsmall lg:value--base">LIKELY A</div><div class="fr-accent fr-title fc-big value value--large lg:value--xxlarge">{{w.h}} FINALE</div></div><div class="fc-sky value value--xsmall lg:value--small lg:portrait:value--base">{{w.wind}} · GUSTS {{w.gust | remove: ' KM/H'}}<span class="fc-u"> · </span><br class="fc-l">{{w.temp}} · {{w.rain}} RAIN</div></div>{%endif%}
+{{graphs[0]}}
+{%endif%}
+<div class="fr-starts flex flex--row flex--between flex--bottom gap--medium">
+{%if c.two and c.races.size > 1%}{%for f in c.races%}<div class="flex flex--row flex--bottom gap--small value value--base lg:value--large"><span class="fr-sub">{{f.c}}</span><span>{{f.start | default: 'TBC'}}</span></div>{%endfor%}
+{%else%}<div class="flex flex--row flex--bottom gap--small value value--base lg:value--large"><span class="fr-sub">START</span><span>{{f.start | default: 'TBC'}}</span></div><div class="flex flex--row flex--bottom gap--small value value--base lg:value--large"><span class="fr-sub">FINISH</span><span>{%if f.finish.size > 0%}<s>~</s>{{f.finish}}{%else%}TBC{%endif%}</span></div>{%endif%}
+</div></div></div>
+{%endif%}</div>

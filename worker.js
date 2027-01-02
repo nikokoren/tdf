@@ -1,4 +1,5 @@
 import {cxPanels} from './recipe/cx-panels.js'
+import {classicField,classicModel,classicPage} from './recipe/classics.js'
 import {memo} from './recipe/memo.js'
 import {cupPreview} from './recipe/cup-preview.js'
 import {passages} from './recipe/road-ingest.js'
@@ -148,6 +149,23 @@ async function cxSlide(db,reader,view,today,field,shared,cup,raceDay,scope){
   return {panel:panels[position-1],position,total:panels.length,single_category:!scope.categories&&field.length===1}
 }
 
+// The week before a one-day road race turns its pages like the CX previews do.
+async function classicSlide(db,reader,view,today,field,options){
+  const model=classicModel(field,options)
+  if(!model)return
+  const total=model.panels?.length||1
+  const key=JSON.stringify(['classic',field.map(r=>r.id),model.panels])
+  return classicPage(model,model.racing?1:await rotationPage(db,reader,view,today,[{id:key}],null,total))
+}
+// A replay stands still at a telling moment: in the morning, or half an hour before the first finish.
+function replayClock(replay,races){
+  if(!replay)return Date.now()
+  const moments=races.flatMap(r=>[Date.parse(r.start_utc),Date.parse(r.finish_utc)]).filter(Number.isFinite)
+  const finish=Math.min(...races.map(r=>Date.parse(r.finish_utc)).filter(Number.isFinite))
+  if(replay.phase==='racing'&&Number.isFinite(finish))return finish-28*60000
+  return moments.length?Math.min(...moments)-3*3600000:Date.now()
+}
+
 export async function handle(request, db, today, env={}, ctx) {
   const url = new URL(request.url)
   if(url.pathname==="/ingest")return ingest(request,db,today,env)
@@ -279,6 +297,9 @@ export async function handle(request, db, today, env={}, ctx) {
           header:device?deviceHeading(r,scope,empty.shared):raceHeading(r,scope)}))}
     }
     if(device && next){
+      const all=upcomingEvents(next)
+      if(classicField(all))empty.classic=await classicSlide(db,reader,view,today,all,{now:Date.now(),day:next.day,
+        days:empty.upcoming.days,tz:url.searchParams.get('tz'),single:!scope.categories&&all.length===1})
       empty.cx_slide=await cxSlide(db,reader,view,today,empty.upcoming.races,empty.shared,empty.cup,false,scope)
       const following=await nextDay(next.day)
       if(following){
@@ -310,6 +331,11 @@ export async function handle(request, db, today, env={}, ctx) {
     await refreshCross(db,today,races)
   }
   const shared=device?pageHeading(races,scope):null
+  if(device&&replay?.phase==='week'&&classicField(races)){
+    const classic=await classicSlide(db,reader,view,today,races,{now:Date.parse(today)-7*86400000,day:today,days:7,
+      tz:url.searchParams.get('tz'),single:races.length===1})
+    return Response.json({date:today,total:0,page:0,pages:0,races:[],classic,replay:'week'},{headers})
+  }
   let cup
   if(device&&!replay&&pages===1&&races.some(r=>r.entry_preview)&&
      races.every(r=>Date.parse(r.start_utc)>Date.now())&&['live','timed','hidden','smart'].includes(mode)){
@@ -339,7 +365,7 @@ export async function handle(request, db, today, env={}, ctx) {
       WHERE r.day<=? AND r.race IN (SELECT value FROM json_each(?)) ORDER BY r.stage DESC`)
       .bind(progressReader,today,JSON.stringify(races.map(r=>r.id))).all()
     for(const race of races) {
-      const rows=results.filter(r=>r.race===race.id&&!(r.day===today&&(race.cancelled||replay?.phase==='morning')))
+      const rows=results.filter(r=>r.race===race.id&&!(r.day===today&&(race.cancelled||['morning','racing'].includes(replay?.phase))))
       // An estimated finish is never proof of a result.
       if(rows[0]?.day===today)race.status='finished'
       const elapsed=r=>replay ? mode==='timed'&&(r.day<today||replay.phase==='elapsed') : r.at&&r.at<=cutoff
@@ -408,8 +434,10 @@ export async function handle(request, db, today, env={}, ctx) {
       if(next)race.next_stage={...scheduleSummary(tomorrow,next),header:raceHeading(next,scope),ascent_m:next.ascent_m}
     }
   }
+  const classic=device&&pages===1&&classicField(races)?await classicSlide(db,reader,view,today,races,
+    {now:replayClock(replay,races),day:today,tz:url.searchParams.get('tz'),single:!scope.categories&&races.length===1}):undefined
   const cx_slide=device&&!replay&&pages===1?await cxSlide(db,reader,view,today,races,shared,cup,true,scope):undefined
-  return Response.json({date:today,total,page,pages,...(device?{shared,cx_slide,cup}:{}),races:device?races.map(forDevice):races,
+  return Response.json({date:today,total,page,pages,...(device?{shared,cx_slide,cup,classic}:{}),races:device?races.map(forDevice):races,
     ...(replay?{replay:replay.phase}:{})},{headers})
 }
 
