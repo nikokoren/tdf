@@ -25,7 +25,7 @@ jobs:
       - id: plan
         run: python3 ingest.py --plan >> "$GITHUB_OUTPUT"
       - name: Install PDF and HTML parsers
-        if: steps.plan.outputs.active == 'true' || steps.plan.outputs.preview == 'true'
+        if: steps.plan.outputs.active == 'true' || steps.plan.outputs.preview == 'true' || steps.plan.outputs.finale == 'true'
         run: |
           command -v pdftotext || (sudo apt-get update -qq && sudo apt-get install -y poppler-utils)
           python3 -m pip install 'lxml==6.0.2'
@@ -39,3 +39,7 @@ jobs:
           PREVIEW_DAYS: ${{ steps.plan.outputs.days }}
           MANUAL: ${{ github.event_name == 'workflow_dispatch' && '--all' || '' }}
         run: python3 previews.py --publish $MANUAL
+
+      - name: Refresh forecasts for road finales
+        if: always() && steps.plan.outputs.finale == 'true'
+        run: python3 road_forecast.py

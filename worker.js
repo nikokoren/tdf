@@ -1,4 +1,5 @@
 import {cxPanels} from './recipe/cx-panels.js'
+import {admitted} from './recipe/trmnl-servers.js'
 import {classicField,classicModel,classicPage} from './recipe/classics.js'
 import {memo} from './recipe/memo.js'
 import {cupPreview} from './recipe/cup-preview.js'
@@ -213,6 +214,8 @@ export async function handle(request, db, today, env={}, ctx) {
   if(url.pathname!=='/feed'||request.method!=='GET') return fail(404)
   const identity=await identify(request,url,env)
   if(!identity)return fail(401)
+  // An installation with its own key has proved itself. Account numbers can be guessed.
+  if(identity.account&&!await admitted(request,db,env,ctx))return fail(403)
   const {token,reader}=identity
   if(!await within(env.POLLS,reader))return tooMany()
   const install=await db.prepare(`SELECT mode,hours,seen FROM installs LEFT JOIN defaults_by_reader USING(reader)

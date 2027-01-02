@@ -45,6 +45,19 @@ class Client:
         return {k:json.loads(p.read_text()) for k,p in paths.items()}
 
 
+    def search(self, query):
+        """Item numbers matching a Wikidata search such as haswbstatement:P155=Q1."""
+        if self.offline:
+            return []
+        params = urlencode(dict(action='query', list='search', srsearch=query, srlimit=10, srprop='', format='json'))
+        time.sleep(max(0, self.last+3-time.monotonic()))
+        response = subprocess.check_output(['curl','-fsS','--max-time','60','--retry','2',
+            '-A','FlammeRouge/0.1 (https://github.com/nikokoren/tdf; private cycling calendar)',
+            'https://www.wikidata.org/w/api.php?'+params])
+        self.last = time.monotonic()
+        return [hit['title'] for hit in json.loads(response)['query']['search']]
+
+
 def statements(entity, prop):
     return [s for s in entity.get('claims',{}).get(prop,[]) if
             s.get('rank')!='deprecated' and 'datavalue' in s['mainsnak']]

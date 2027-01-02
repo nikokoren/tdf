@@ -82,3 +82,9 @@ CREATE TABLE IF NOT EXISTS accounts(
 ) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS upkeep(id INTEGER PRIMARY KEY CHECK(id=1), day TEXT NOT NULL);
 INSERT OR IGNORE INTO upkeep VALUES(1,'');
+
+-- Addresses TRMNL polls from, see recipe/trmnl-servers.js. The counter holds no addresses.
+CREATE TABLE IF NOT EXISTS trmnl_servers(id INTEGER PRIMARY KEY CHECK(id=1),
+  tried INTEGER NOT NULL DEFAULT 0, checked INTEGER NOT NULL DEFAULT 0, list TEXT NOT NULL DEFAULT '[]');
+INSERT OR IGNORE INTO trmnl_servers(id) VALUES(1);
+CREATE TABLE IF NOT EXISTS trmnl_polls(day TEXT NOT NULL, listed TEXT NOT NULL, polls INTEGER NOT NULL, PRIMARY KEY(day,listed));
