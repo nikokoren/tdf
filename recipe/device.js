@@ -1,5 +1,10 @@
 // Test dates are a fixed allowlist. Live date and race selection stay independent.
 const tests = new Map([
+  ['omloop', ['2026-02-28','Omloop Nieuwsblad']],
+  ['omloop_men', ['2026-02-28','Omloop Nieuwsblad','men']],
+  ['omloop_women', ['2026-02-28','Omloop Nieuwsblad','women']],
+  ['strade', ['2026-03-07','Strade Bianche']],
+  // Stage races are not in the calendar yet. Their replays stay for the tests.
   ['tour19', ['2026-07-24','Tour de France','men']],
   ['tour20', ['2026-07-25','Tour de France','men']],
   ['roubaix', ['2026-04-12','Paris-Roubaix','men']],
@@ -22,7 +27,7 @@ export function preferences(params) {
   }
   if(!test)return null
   const phase=params.get('phase')||'morning'
-  if(!['morning','finish','elapsed'].includes(phase))return false
+  if(!['week','morning','racing','finish','elapsed'].includes(phase))return false
   for(const field of ['category','discipline','classification','race','priority'])params.delete(field)
   const [day,name,category]=test
   params.set('discipline','road')
@@ -34,7 +39,7 @@ export function preferences(params) {
 
 // Send only geometry needed by the small display, keeping the poll response compact.
 export function forDevice(r) {
-  const {cobbles,climbs,elevation_m:points,finale,unlocked,...card}=r
+  const {cobbles,climbs,elevation_m:points,finale,classic,finale_forecast,unlocked,...card}=r
   const km=card.distance_km
   if(r.view==='results'||!points?.length||!km)return card
   const min=Math.min(...points),max=Math.max(...points)

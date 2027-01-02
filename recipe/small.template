@@ -12,15 +12,20 @@
 {%capture count%}{%if replay%}REPLAY{%elsif races.size > 0 or upcoming == nil%}TODAY{%elsif upcoming.days == 1%}TOMORROW{%else%}IN {{upcoming.days}} DAYS{%endif%}{%endcapture%}
 {%capture series%}{%if mixed%}{%if pages > 1%}PAGE {{page}}/{{pages}}{%else%}FOLLOWED{%endif%}{%elsif race.classification == 'CM'%}CX WORLD CHAMPIONSHIPS{%elsif race.classification == 'CDM' and race.cup_round%}CX WORLD CUP · R{{race.cup_round}}/{{race.cup_total}}{%elsif race.discipline == 'cx' or h.context contains 'CX' or h.context contains 'Class '%}CYCLOCROSS{%elsif h.badge contains 'Stage' or h.badge == 'Prologue' or h.badge == 'Rest day'%}{{h.badge | upcase}}{%elsif race.discipline == 'road'%}ROAD{%endif%}{%endcapture%}
 {%capture title%}{%if mixed%}{{total | default: field.size}} RACES{%elsif race.classification == 'CDM' or race.classification == 'CM'%}{{place | upcase}}{%else%}{{h.title | default: race.name | upcase}}{%endif%}{%endcapture%}
+{%if classic%}{%assign cx_slide = nil%}{%capture count%}{%if replay and classic.racing%}REPLAY{%elsif classic.racing%}TODAY{%elsif classic.days == 1%}TOMORROW{%else%}IN {{classic.days}} DAYS{%endif%}{%endcapture%}{%assign title = classic.title%}{%capture series%}{%if classic.panel == 'last'%}LAST YEAR’S PODIUM{%else%}{{classic.over}}{%if classic.racing and classic.named and classic.two == false%} · {{classic.races[0].c}}{%endif%}{%endif%}{%endcapture%}{%endif%}
+{%assign turn = cx_slide%}{%if classic%}{%assign turn = classic%}{%endif%}
 <div class="layout layout--col fr p--0 bg--black text--white" data-fr-zone="{{trmnl.user.time_zone_iana | escape}}"><div class="fr-board w--full h--full text--left">
 <div class="fr-page fr-s fr-{{size}} flex flex--col flex--stretch-x gap--none h--full">
 <div class="flex flex--row flex--between flex--bottom gap--small flex-none">
 <div><div class="fr-count value {%if size == 'half_horizontal'%}value--base lg:value--xlarge{%else%}value--small lg:value--base{%endif%}">{{count | strip}}</div>
-<div class="fr-sub fr-nar {%if size == 'half_horizontal'%}label label--large lg:title--large{%else%}label lg:label--xlarge{%endif%}">{{upcoming.day | default: date | date: "%a %d %b" | upcase}}</div></div>
+<div class="fr-sub fr-nar {%if size == 'half_horizontal'%}label label--large lg:title--large{%else%}label lg:label--xlarge{%endif%}">{%assign when = upcoming.day | default: date%}{{classic.day | default: when | date: "%a %-d %b" | upcase}}</div></div>
 <div class="fr-where text--right"><div class="fr-clip fr-series fr-nar {%if size == 'half_horizontal'%}label label--large lg:title--large{%else%}label lg:label--xlarge lg:portrait:label--large portrait:label--small{%endif%}">{{series | strip | escape}}</div>
 <div class="fr-title fr-clip value {%if size == 'half_horizontal'%}{%if title.size > 26%}value--xsmall lg:value--base{%elsif title.size > 18%}value--small lg:value--large{%else%}value--base lg:value--xlarge{%endif%}{%elsif title.size > 16%}value--xsmall lg:value--small{%else%}value--small lg:value--base{%endif%}">{{title | strip | escape}}</div></div>
 </div>
-<div class="fr-dots flex flex--row flex--center flex-none">{%if cx_slide.total > 1%}{%for p in (1..cx_slide.total)%}<i{%if p == cx_slide.position%} class="fr-on"{%endif%}></i>{%endfor%}{%endif%}</div>
+<div class="fr-dots flex flex--row flex--center flex-none">{%if turn.total > 1%}{%for p in (1..turn.total)%}<i{%if p == turn.position%} class="fr-on"{%endif%}></i>{%endfor%}{%endif%}</div>
+{%if classic%}
+%%CLASSIC%%
+{%else%}
 <div class="fr-mid grow flex flex--col flex--stretch-x flex--evenly gap--none">
 {%if field.size == 0 or field == nil%}<div class="text--center"><div class="fr-nar value value--small lg:value--base">NO UPCOMING RACES</div></div>
 {%elsif cx_slide.panel == 'course'%}
@@ -71,7 +76,7 @@
 <div class="fr-cap"><span class="fr-accent fr-nar label lg:label--xlarge">NEXT ROUNDS</span></div>
 {%if size == 'half_horizontal'%}<div class="fr-cols grow flex flex--row flex--stretch-y portrait:flex--col portrait:flex--stretch-x">{%endif%}
 {%for m in cup.dates limit:3%}
-<div class="fr-rider flex {%if size == 'quadrant'%}flex--row flex--between gap--small{%else%}flex--col flex--stretch-x gap--xsmall{%if size == 'half_horizontal'%} portrait:flex--row portrait:flex--between{%endif%}{%endif%}"><div class="fr-nar fr-clip value {%if size == 'quadrant'%}value--small lg:value--base{%else%}value--base lg:value--large{%endif%}">{{m.venue | upcase | escape}}</div><div class="fr-nar fr-accent flex-none value {%if size == 'quadrant'%}value--small lg:value--base{%elsif size == 'half_horizontal'%}value--xsmall lg:value--small{%else%}value--small lg:value--base{%endif%}">{{m.day | date: "%a %d %b" | upcase}}</div></div>
+<div class="fr-rider flex {%if size == 'quadrant'%}flex--row flex--between gap--small{%else%}flex--col flex--stretch-x gap--xsmall{%if size == 'half_horizontal'%} portrait:flex--row portrait:flex--between{%endif%}{%endif%}"><div class="fr-nar fr-clip value {%if size == 'quadrant'%}value--small lg:value--base{%else%}value--base lg:value--large{%endif%}">{{m.venue | upcase | escape}}</div><div class="fr-nar fr-accent flex-none value {%if size == 'quadrant'%}value--small lg:value--base{%elsif size == 'half_horizontal'%}value--xsmall lg:value--small{%else%}value--small lg:value--base{%endif%}">{{m.day | date: "%a %-d %b" | upcase}}</div></div>
 {%endfor%}
 {%if size == 'half_horizontal'%}</div>{%endif%}
 </div>
@@ -114,4 +119,5 @@
 {%if cx_slide and cx_slide.panel != 'times'%}<div class="fr-starts flex flex--row flex--between flex--bottom gap--small">
 {%for r in field%}<div class="flex flex--row flex--bottom gap--xsmall value value--xsmall lg:value--base"><span class="fr-sub">{%if cx_slide.single_category%}START{%else%}{{r.category | upcase}}{%endif%}</span><span>{%if r.start_local%}<span data-fr-time="{{r.start_utc | escape}}" data-day="{{r.start_day | default: r.day | escape}}">{{r.start_local | escape}}</span>{%else%}TBC{%endif%}</span></div>{%endfor%}
 </div>{%elsif cx_slide == nil and next and field.size == 1%}<div class="fr-starts flex flex--row flex--between flex--bottom gap--small"><div class="fr-nar fr-clip value value--xsmall lg:value--base"><span class="fr-sub">NEXT</span> {{next.name | remove: 'UCI World Cup ' | remove: 'UCI World Championships ' | upcase | escape}}</div><div class="fr-nar flex-none value value--xsmall lg:value--base">{{next.day | date: '%a %d %b' | upcase}}</div></div>{%endif%}
+{%endif%}
 </div></div></div>

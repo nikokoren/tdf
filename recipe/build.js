@@ -37,7 +37,7 @@ export function build(origin,{shared=false}={}){
       editions.set(r.id,r.name+' · '+(r.category==='women'?'Women':'Men'))
     }
   }
-  const markup=artwork(db)
+  const markup=artwork()
   db.close()
   const poll=(origin||'https://{{ worker_host }}')+'/feed?device=1&mode={{ result_mode }}&hours={{ delay_hours }}'+
     '&category={{ division }}&discipline={{ sport }}&priority={{ priority }}'+

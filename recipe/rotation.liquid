@@ -14,7 +14,7 @@
 <div class="fr-focus flex flex--col flex--stretch-x h--full gap--none">
 <div class="fr-fixed flex flex--row flex--between flex-none">
 <div><div class="fr-count value value--xlarge lg:value--xxlarge portrait:value--large lg:portrait:value--xlarge">{%if races.size > 0%}TODAY{%elsif upcoming.days == 1%}TOMORROW{%else%}IN {{upcoming.days}} DAYS{%endif%}</div>
-<div class="fr-sub value value--xsmall lg:title--large">{{upcoming.day | default: date | date: "%A %d %B" | upcase}}</div></div>
+<div class="fr-sub value value--xsmall lg:title--large">{{upcoming.day | default: date | date: "%A %-d %B" | upcase}}</div></div>
 <div class="text--right">
 <div class="fr-series value value--xsmall lg:title--large">{%if race.classification == 'CM'%}CX WORLD CHAMPIONSHIPS{%else%}CX WORLD CUP · R{{current}}/{{count}}{%endif%}</div>
 <div class="fr-title value value--large lg:value--xxlarge portrait:value--base lg:portrait:value--xlarge">{{place | upcase | escape}}</div>
@@ -88,7 +88,7 @@
 {%for meeting in cup.dates limit:3%}
 <div class="flex flex--row flex--between value value--base lg:value--large">
 <span class="fr-title fr-clip">{{meeting.venue | upcase | escape}}</span>
-<span class="fr-accent flex-none">{{meeting.day | date: "%a %d %b" | upcase}}</span>
+<span class="fr-accent flex-none">{{meeting.day | date: "%a %-d %b" | upcase}}</span>
 </div>
 {%endfor%}
 {%endif%}

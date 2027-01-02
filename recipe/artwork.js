@@ -1,81 +1,11 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
-import {routeDetail,course,keySectors,cobbleSummary,lockTexture,lockIcon} from '../studio/race-art.js'
-
-// Compile the review board's SVG at build time. The display renderer may
-// capture the very first frame or skip inline scripts altogether.
-const colors={
-  '#090b0b':'black','#e5eae7':'var(--paper)','#ffda00':'var(--accent)',
-  '#f3f5ef':'white','#d83222':'var(--flag)','#1b6593':'var(--start)',
-  '#17884d':'var(--sprint)','#46504e':'black','#d2a900':'var(--hatch)'
-}
-// Share repeated SVG presentation attributes across the embedded courses.
-// The Full tab has a 100 KB cap. Keep geometry, text and label lengths intact.
-const svgStyles={
-  'text-anchor:middle':'m','text-anchor:end':'e','font-family:Race,"FR Narrow","Inter Variable",Arial,sans-serif':'r',
-  'fill:white':'w','fill:var(--accent)':'a','fill:none':'n','stroke:black':'k',
-  'stroke-dasharray:2 3':'d','font-size:12px':'s','font-size:14px':'b','font-size:16px':'l'
-}
-function compactTag(tag){
-  const classes=[]
-  const result=tag.replace(/ (text-anchor|fill|stroke|stroke-dasharray|font-size|class)="([^"]+)"/g,(attr,name,value)=>{
-    const style=name==='class'&&value==='fr-condensed'?'r':
-      svgStyles[name+':'+value+(name==='font-size'?'px':'')]
-    if(!style)return attr
-    classes.push(style)
-    return ''
-  })
-  return classes.length?result.replace(/^<\w+/,start=>start+' class="'+classes.join(' ')+'"'):result
-}
-function profile(day,r){
-  const svg=course(r,{date:day,panel:'color'})
-  // Shorten repeated attributes and round only SVG geometry (never labels).
-  return svg.replace('fill="#ffda00" stroke=',r.cobbles?'fill="var(--pave)" stroke=':'fill="var(--ground)" stroke=')
-    .replace(/<svg [^>]+>/,'<svg class="fr-profile" viewBox="18 6 764 274" preserveAspectRatio="none">')
-    .replace(/<[^>]+>/g,tag=>tag
-      .replace(/(d|x|y|width|height|transform)="([^"]*)"/g,a=>a.replace(/\d+\.\d{2,}/g,v=>String(+Number(v).toFixed(1))))
-      .replace(/#[0-9a-f]{6}/g,c=>colors[c]||c)
-      .replace(' font-family="Barlow,Arial,sans-serif"','')
-      .replace(' font-family="Race,Arial,sans-serif"',' class="fr-condensed"')
-      .replace(' text-anchor="start"','').replace(' letter-spacing="0"','')
-      .replace(' stroke="none" stroke-width="1"','')
-      .replace(' fill="black"','')
-      .replace(' stroke-width="1"','')
-      .replace(/^<text x="0" y="0"/,'<text'))
-    // The long elevation trace retains sub-pixel geometry in the studio.
-    .replace(/d="M30 221L[^"]+"/g,d=>d.replace(/\d+\.\d+/g,n=>String(Math.round(n))))
-    .replace(/<(?:text|path|rect|circle) [^>]+>/g,compactTag)
-    // Keep room for the responsive markup under TRMNL's byte cap. Adjacent
-    // sector bars of the same colour can share one path without moving a bar.
-    .replace(/(?:<rect class="[aw]" x="[\d.]+" y="224" width="[\d.]+" height="\d+"\/>)+/g,bars=>{
-      let color='',path=''
-      for(const [,fill,x,width,height] of bars.matchAll(/class="(.)" x="([^"]+)" y="224" width="([^"]+)" height="([^"]+)"/g)){
-        if(color!==fill)path+=(color?'"/>':'')+'<path class="'+fill+'" d="'
-        color=fill
-        path+='M'+x+' 224h'+width+'v'+height+'H'+x+'Z'
-      }
-      return path+'"/>'
-    })
-    .replaceAll('{','&#123;')
-}
-function cobbleNotes(r){
-  const featured=keySectors(r)
-  return [featured[0],featured.at(-1),r.cobbles.at(-1)].map((c,i)=>{
-    const label=['First cobbles',c.name,'Last cobbles'][i].toUpperCase()
-      .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('{','&#123;')
-    const window=c.window_local?.map((t,j)=>{
-      const utc=c.window_utc?.[j]
-      if(!/^\d{2}:\d{2}$/.test(t))return ''
-      return /^[0-9T:+.Z-]+$/.test(utc)?'<span data-fr-time="'+utc+'">'+t+'</span>':t
-    }).join('–')
-    return '<div><small class="label lg:label--large">'+label+'</small><b class="title lg:title--large">'+ +(r.distance_km-c.km).toFixed(1)+' km to go</b>'+
-      (window?'<div class="fr-est description description--large lg:value--small">Est. '+window+'</div>':'')+'</div>'
-  }).join('')
-}
+import {lockTexture,lockIcon} from '../studio/race-art.js'
 
 const read=file=>readFileSync(file,'utf8')
 const font=name=>readFileSync('recipe/'+name+'.woff2').toString('base64')
-const license=()=>read('studio/Barlow-OFL.txt').replace(/[ \t]+$/gm,'')
+// The whole license travels in the name table of barlow.woff2, where OFL allows it.
+const license=()=>read('studio/Barlow-OFL.txt').split('\n')[0]+'\nSIL Open Font License 1.1, full text inside the first font below and at https://openfontlicense.org'
 const squeeze=markup=>markup.replace(/^[ \t]+/gm,'').replace(/\n{2,}/g,'\n')
   .replace(/({[%{]) +| +([%}]})/g,'$1$2')
 
@@ -92,58 +22,55 @@ const name=`{% assign family = '' %}{% assign given = '' %}{% assign words = who
 {% for w in words %}{% assign caps = w | upcase %}{% if given == '' and w == caps %}{% assign family = family | append: ' ' | append: w %}{% else %}{% assign given = given | append: ' ' | append: w %}{% endif %}{% endfor %}
 {% if given != '' and family.size > 3 %}{% assign who = given | append: family | strip %}{% if who.size > 24 %}{% assign who = given | strip | split: ' ' | first | append: family %}{% endif %}{% endif %}`
 
-// The file shipped in Git is reproducible with just the public review data.
-// The private setup kit can also build from its own D1 calendar snapshot.
-export function artwork(db){
-  const profiles=[],notes=[],facts=[],annotated=[]
-  const agenda=db
-    ? db.prepare('SELECT day,races FROM agenda ORDER BY day').all().map(row=>[row.day,JSON.parse(row.races)])
-    : Object.entries(JSON.parse(readFileSync('studio/review-schedule.json','utf8')))
-  for(const [day,races] of agenda){
-    for(const r of races){
-      if(!r.elevation_m?.length||!r.distance_km)continue
-      const roubaix=r.name==='Paris-Roubaix'&&r.cobbles?.length
-      if(!roubaix&&!r.climbs?.length)continue
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!['men','women'].includes(r.category))continue
-      const key=[day,r.name.toLowerCase(),r.category,r.stage||''].join('/')
-      const when="{% when '"+key+"' %}"
-      // The on-device chart handles every route. Spend the optional SVG
-      // budget on the most annotated, complete 101-sample courses first.
-      if(!roubaix){
-        if(r.elevation_m.length===101)annotated.push({day,r,when,score:routeDetail(r,day)})
-        continue
-      }
-      profiles.push(when+profile(day,r))
-      if(roubaix){
-        notes.push(when+cobbleNotes(r))
-        const summary=cobbleSummary(r)
-        facts.push(when+'{% assign sectors = '+summary.sectors+' %}{% assign pave = "'+summary.km+'" %}')
-      }
-    }
-  }
-  const resources={
-    NAME:name,
+const fill=(markup,resources)=>markup.replace(/%%([A-Z]+)%%/g,(_,key)=>{
+  if(!Object.hasOwn(resources,key))throw Error('Missing layout resource '+key)
+  return resources[key]
+})
+const classic=file=>read(file).replaceAll('%%FINALE%%',read('recipe/finale.liquid').trim())
+// The two big times above the graph, and the top three, in the steps each small view uses.
+const steps={quadrant:['value value--base lg:value--large lg:portrait:value--large portrait:value--base','value value--small lg:value--base lg:portrait:value--base portrait:value--xsmall'],
+  half_horizontal:['value value--large lg:value--xxlarge lg:portrait:value--xxlarge portrait:value--large','value value--base lg:value--large lg:portrait:value--large portrait:value--base'],
+  half_vertical:['value value--xlarge lg:value--xxlarge lg:portrait:value--xlarge portrait:value--large','value value--small lg:value--base lg:portrait:value--base portrait:value--xsmall']}
+const tilde="{%if f.hero[2] == '~'%}<s>~</s>{%endif%}"
+const hero=size=>'<div class="fc-h"><div><div class="fr-nar fr-sub {{lb}}">{{f.hero[0] | escape}}</div><div class="fr-nar fc-big '+
+  (size==='half_vertical'?'{%if c.two%}value value--base lg:value--large lg:portrait:value--large portrait:value--base{%else%}'+steps[size][0]+'{%endif%}':steps[size][0])+
+  '">'+tilde+"{{f.hero[1]}}</div></div>{%if f.hero[0] != 'FINISH' and f.hero[0] != 'START'%}<div class=\"text--right\">{%if c.two != true and f.status contains 'START '%}"+
+  '<div class="fr-nar fr-sub {{lb}}">START</div><div class="fr-nar fc-big '+steps[size][1]+'">{{f.start}}</div>{%else%}<div class="fr-nar fr-sub {{lb}}">FINISH</div><div class="fr-nar fc-big '+steps[size][1]+
+  '"><s>~</s>{{f.finish}}</div>{%endif%}</div>{%endif%}</div>'
+const podium=size=>'<div class="grow flex flex--col flex--stretch-x flex--evenly gap--none">{%for p in rows%}<div class="fr-who flex flex--row gap--none '+
+  (size==='quadrant'?'value value--small lg:value--small lg:portrait:value--small portrait:value--xsmall':'value {%if c.racing%}value--small{%else%}value--xsmall{%endif%} lg:value--base lg:portrait:value--base portrait:value--small')+
+  '"><span class="fr-nar fr-no fr-accent flex-none">{{forloop.index}}</span><span class="fr-nar fr-clip grow">'+
+  (size==='quadrant'?'<span class="fc-l">{{p.n | escape}}</span><span class="fc-u">{{p.s | escape}}</span>':'{{p.n | escape}}')+
+  '</span><span class="fr-nar fr-sub flex-none">{{p.g}}</span></div>{%endfor%}</div>'
+const time='<div class="fs-time"><div class="fr-nar fr-sub {{lb}}">{{f.hero[0] | escape}}</div><div class="fr-nar fc-big {{cls}}">'+tilde+
+  "{{f.hero[1]}}</div>{%if f.finish.size > 0 and f.hero[0] != 'FINISH'%}<div class=\"fr-nar {{lb}}\"><span class=\"fr-sub\">FINISH</span> ~{{f.finish}}</div>{%endif%}</div>"
+const smallClassic=size=>classic('recipe/classic-small.liquid').replace('%%BODY%%',()=>read('recipe/classic-'+size+'.liquid'))
+  .replaceAll('%%HERO%%',hero(size)).replaceAll('%%PODIUM%%',podium(size)).replaceAll('%%TIME%%',time)
+const shared=()=>({LICENSE:license(),BARLOW:font('barlow'),DISPLAY:font('display'),DISPLAYEXT:font('display-ext'),
+  CLASSICCSS:read('recipe/classics.css'),TEXTURE:lockTexture(),LOCK:lockIcon(),NAME:name})
+
+// Long class lists that come back many times are written once. TRMNL's limit
+// counts every byte, and the sources stay readable.
+function shorten(markup){
+  const at=markup.indexOf('</style>')+9
+  let body=markup.slice(at),names=''
+  const lists=['flex flex--row flex--between','flex flex--col flex--stretch-x','flex flex--row','value value--xsmall lg:value--base',
+    'value value--small lg:value--base','value value--base lg:value--large','value value--xsmall lg:value--small','description description--large']
+  lists.forEach((list,i)=>{
+    const name='k'+i
+    body=body.replace(/class="[^"]*"/g,attr=>attr.replace(RegExp('(?<=["\\s}])'+list+'(?=["\\s{])'),'{{'+name+'}}'))
+    names+="{%assign "+name+" = '"+list+"'%}"
+  })
+  return markup.slice(0,at)+names+'\n'+body
+}
+
+// Every course is drawn from the feed, so this file depends on nothing but the repo.
+export function artwork(){
+  const markup=shorten(squeeze(fill(read('recipe/layout.template').replace('%%CX%%',read('recipe/rotation.liquid'))
+    .replace('%%CLASSIC%%',classic('recipe/classic.liquid')),{...shared(),
     CIRCUIT:read('recipe/circuit.liquid'),CARDMAP:read('recipe/circuit-card.liquid'),
     RIDER:rank+name+'<span class="fr-clip grow basis--0">{{ who | upcase | escape }}</span><span class="fr-gap flex-none description description--large lg:value--small">{{ gap | escape }}</span>',
-    PERSON:rank+name+'<span class="fr-clip grow basis--0">{{ who | upcase | escape }}</span><b class="flex-none description description--large lg:value--small">{% if gap.size == 0 and forloop.first %}Leader{% else %}{{ gap | escape }}{% endif %}</b>',
-    SVGSTYLE:Object.entries(svgStyles).map(([rule,c])=>'.fr-profile .'+c+'{'+rule+'}').join(''),
-    TEXTURE:lockTexture(),LOCK:lockIcon(),
-    PROFILES:profiles.join(''),NOTES:notes.join(''),FACTS:facts.join(''),
-    LICENSE:license(),BARLOW:font('barlow'),DISPLAY:font('display'),DISPLAYEXT:font('display-ext')
-  }
-  const render=()=>squeeze(read('recipe/layout.template').replace('%%CX%%',read('recipe/rotation.liquid')).replace(/%%([A-Z]+)%%/g,(_,name)=>{
-    if(!Object.hasOwn(resources,name))throw Error('Missing layout resource '+name)
-    return resources[name]
-  }))
-  let markup=render()
-  for(const {day,r,when} of annotated.filter(a=>a.score>3).sort((a,b)=>b.score-a.score)){
-    const drawing=when+profile(day,r)
-    resources.PROFILES=profiles.join('')+drawing
-    const candidate=render()
-    if(Buffer.byteLength(candidate)>100000)continue
-    profiles.push(drawing)
-    markup=candidate
-  }
+    PERSON:rank+name+'<span class="fr-clip grow basis--0">{{ who | upcase | escape }}</span><b class="flex-none description description--large lg:value--small">{% if gap.size == 0 and forloop.first %}Leader{% else %}{{ gap | escape }}{% endif %}</b>'})))
   if(Buffer.byteLength(markup)>100000)throw Error('Full layout exceeds TRMNL size limit '+Buffer.byteLength(markup))
   return markup
 }
@@ -151,10 +78,6 @@ export function artwork(db){
 // Quarter, wide half and tall half share one template, and take their fonts,
 // colours and time conversion from the full layout.
 export const sizes=['quadrant','half_horizontal','half_vertical']
-const fill=(markup,resources)=>markup.replace(/%%([A-Z]+)%%/g,(_,key)=>{
-  if(!Object.hasOwn(resources,key))throw Error('Missing small layout resource '+key)
-  return resources[key]
-})
 // An X held upright is about as wide as an OG on its side, so it takes the OG's
 // step. An upright OG is narrower still and goes one further down. Markup that
 // names its own portrait step right after the pair keeps it.
@@ -171,9 +94,9 @@ export function smallView(size){
   const stat=(label,value)=>'<div class="fr-row3 flex flex--row flex--between flex--center-y"><span class="fr-sub label lg:label--xlarge">'+label+
     '</span><span class="value value--xsmall lg:value--base">'+value+'</span></div>'
   const markup=squeeze('{% comment %}Flamme Rouge · '+size+' · Ready to paste into TRMNL. Generated by node recipe/artwork.js.{% endcomment %}\n'+
-    '<style>'+fill(style,{LICENSE:license(),BARLOW:font('barlow'),DISPLAY:font('display'),DISPLAYEXT:font('display-ext'),SVGSTYLE:''})+
+    '<style>'+fill(style,shared())+
     read('recipe/small.css')+'</style>\n{% assign size = "'+size+'" %}\n'+
-    portrait(fill(read('recipe/small.template'),{NAME:name,RANK:rank,
+    portrait(fill(read('recipe/small.template').replace('%%CLASSIC%%',()=>smallClassic(size)),{NAME:name,RANK:rank,
       STATS:stat('TEMPERATURE','{{ w.temp_c | round }}°C')+stat('RAIN AT START','{{ w.rain_pct | round }}%')+stat('WIND','{{ w.wind_kmh | round }} km/h')}))+
     script+'\n')
   if(Buffer.byteLength(markup)>100000)throw Error(size+' exceeds TRMNL size limit')
